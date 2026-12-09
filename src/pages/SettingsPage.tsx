@@ -7,7 +7,8 @@ import { GhostButton, SecondaryButton } from '../components/ui/Button';
 import { AccountCard } from '../components/AccountCard';
 import { AppVersionCard } from '../components/AppVersionCard';
 import { ThaiWord } from '../components/quiz/ThaiWord';
-import { CONTOUR, TONE_ORDER, TONE_STYLE } from '../components/quiz/tone-style';
+import { ToneContour } from '../components/quiz/ToneContour';
+import { TONE_ORDER, TONE_STYLE } from '../components/quiz/tone-style';
 
 const FONT_STYLES: { id: ThaiFontStyle; label: string }[] = [
   { id: 'looped', label: 'Looped' },
@@ -93,9 +94,7 @@ export function SettingsPage() {
         <div className="mt-3 grid grid-cols-5 gap-1.5">
           {TONE_ORDER.map(({ tone, label }) => (
             <div key={tone} className={`flex flex-col items-center gap-1 rounded-lg py-2 ${TONE_STYLE[tone].chip}`}>
-              <svg viewBox="0 0 20 12" className="w-6 h-4" aria-hidden>
-                <path d={CONTOUR[tone]} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
+              <ToneContour tone={tone} className="w-12 h-7" staff />
               <span className="text-[11px] font-semibold">{label}</span>
             </div>
           ))}

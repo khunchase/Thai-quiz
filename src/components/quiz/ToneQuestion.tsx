@@ -7,7 +7,8 @@ import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-sto
 import { GhostButton } from '../ui/Button';
 import { ExerciseLayout, type ExerciseFrame } from './ExerciseLayout';
 import { SyllableRow } from './ToneExplanation';
-import { CONTOUR, TONE_LABEL as LABEL, TONE_ORDER } from './tone-style';
+import { ToneContour } from './ToneContour';
+import { TONE_LABEL as LABEL, TONE_ORDER } from './tone-style';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
@@ -16,9 +17,7 @@ interface Props extends ExerciseFrame {
 
 function Contour({ tone, className = 'w-7 h-4' }: { tone: Tone; className?: string }) {
   return (
-    <svg viewBox="0 0 20 12" className={className} aria-hidden>
-      <path d={CONTOUR[tone]} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
+    <ToneContour tone={tone} className={className} />
   );
 }
 

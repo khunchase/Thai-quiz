@@ -8,7 +8,8 @@ import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-sto
 import { GhostButton } from '../ui/Button';
 import { ExerciseLayout, type ExerciseFrame } from './ExerciseLayout';
 import { ToneChip } from './ToneExplanation';
-import { CONTOUR, TONE_LABEL, TONE_ORDER, TONE_STYLE } from './tone-style';
+import { ToneContour } from './ToneContour';
+import { TONE_LABEL, TONE_ORDER, TONE_STYLE } from './tone-style';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
@@ -100,9 +101,7 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
                 onClick={() => setPick(tone)}
                 className="rounded-xl border border-border bg-app-card py-3 flex flex-col items-center gap-1 text-txt-primary active:scale-95 active:bg-app-surface transition"
               >
-                <svg viewBox="0 0 20 12" className="w-7 h-4" aria-hidden>
-                  <path d={CONTOUR[tone]} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
+                <ToneContour tone={tone} className="w-7 h-4" />
                 <span className="text-sm font-bold">{label}</span>
               </button>
             ))}
