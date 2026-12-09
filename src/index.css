@@ -15,6 +15,13 @@
   --color-danger: #ff5c5c;
   --color-connector: #7cc4fa;
 
+  /* Tone colors: one per Thai tone, used to color each syllable by its tone. */
+  --color-tone-mid: #d6dce5;
+  --color-tone-low: #5aa9ff;
+  --color-tone-falling: #ff6b5c;
+  --color-tone-high: #4ade80;
+  --color-tone-rising: #c38bff;
+
   --color-txt-primary: #faf7f0;
   --color-txt-secondary: #b8ae9c;
   --color-txt-tertiary: #7a7364;
