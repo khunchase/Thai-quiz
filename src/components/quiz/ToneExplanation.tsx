@@ -2,14 +2,13 @@ import { useMemo, useState, type ReactNode } from 'react';
 import type { Word } from '../../types/word';
 import { explainTones, TONE_MARK_NAMES, type SyllableTone, type Tone } from '../../lib/tone';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
-import { CONTOUR, TONE_STYLE } from './tone-style';
+import { ToneContour } from './ToneContour';
+import { TONE_STYLE } from './tone-style';
 
 export function ToneChip({ tone }: { tone: Tone }) {
   return (
     <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold ${TONE_STYLE[tone].chip}`}>
-      <svg viewBox="0 0 20 12" className="w-4 h-3" aria-hidden>
-        <path d={CONTOUR[tone]} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      </svg>
+      <ToneContour tone={tone} className="w-4 h-3" />
       {tone}
     </span>
   );
