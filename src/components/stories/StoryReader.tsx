@@ -4,6 +4,7 @@ import type { Story, StoryWord } from '../../types/story';
 import { AudioButton } from '../quiz/AudioButton';
 import { AccentButton, GhostButton } from '../ui/Button';
 import { ProgressBar } from '../ui/ProgressBar';
+import { ToneColoredThai } from '../quiz/ThaiWord';
 import { ExerciseHeader } from '../quiz/ExerciseLayout';
 
 // Conjunctions, prepositions and relative pronouns (ที่, ว่า, และ, แต่…) glue clauses together.
@@ -96,7 +97,7 @@ function WordSheet({ word, onClose }: { word: StoryWord; onClose: () => void }) 
       <div className="flex items-start gap-4">
         <div className="flex-1 min-w-0">
           <div className={`font-thai-looped font-semibold text-3xl leading-tight ${isConnector(word) ? 'text-connector' : ''}`}>
-            {word.thai}
+            <ToneColoredThai text={word.thai} pronunciation={word.pronunciation} />
           </div>
           <div className="text-txt-secondary text-lg mt-1">{word.pronunciation || word.romanization}</div>
         </div>

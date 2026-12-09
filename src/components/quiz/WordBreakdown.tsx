@@ -4,50 +4,94 @@ import type { Word, WordPart } from '../../types/word';
 import { useAllWords, useAllCategories } from '../../stores/deck-store';
 import { AudioButton } from './AudioButton';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
-
-const PART_COLORS = [
-  { text: 'text-accent', tile: 'border-accent/50 bg-accent/10' },
-  { text: 'text-teal-400', tile: 'border-teal-400/50 bg-teal-400/10' },
-  { text: 'text-purple-400', tile: 'border-purple-400/50 bg-purple-400/10' },
-];
-
-const partColor = (i: number) => PART_COLORS[i % PART_COLORS.length];
+import { explainTones, type SyllableTone } from '../../lib/tone';
+import { TONE_STYLE } from './tone-style';
+import { ToneColoredThai } from './ThaiWord';
 
 function partsSpellWord(word: Word): boolean {
   const strip = (s: string) => s.replace(/\s+/g, '').normalize('NFC');
   return !!word.breakdown && strip(word.breakdown.map((p) => p.thai).join('')) === strip(word.thai);
 }
 
-/** The headword in a single font, each breakdown part tinted to match its tile below. */
+/**
+ * The word's syllables (with their tones) grouped by breakdown part, or null
+ * when the tones can't be worked out or the syllables don't line up with the parts.
+ */
+function partSyllables(word: Word): SyllableTone[][] | null {
+  if (!word.breakdown || word.breakdown.length < 2 || !partsSpellWord(word)) return null;
+  const sylls = explainTones(word.thai, word.pronunciation);
+  if (!sylls) return null;
+  const groups: SyllableTone[][] = [];
+  let k = 0;
+  for (const part of word.breakdown) {
+    const target = part.thai.replace(/\s+/g, '').normalize('NFC');
+    const group: SyllableTone[] = [];
+    let got = '';
+    while (k < sylls.length && got.length < target.length) {
+      got += sylls[k].thai;
+      group.push(sylls[k++]);
+    }
+    if (got !== target) return null;
+    groups.push(group);
+  }
+  return k === sylls.length ? groups : null;
+}
+
+function useToneColors(): boolean {
+  return useSettingsStore((s) => s.settings.toneColors);
+}
+
+/** Thai syllables, each in its tone's color. */
+function ToneSyllables({ syllables }: { syllables: SyllableTone[] }) {
+  return (
+    <>
+      {syllables.map((s, i) => (
+        <span key={i} className={TONE_STYLE[s.tone].text}>
+          {s.thai}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/**
+ * The headword in a single font, each syllable in its tone's color, with a
+ * little space between the smaller words it's made of.
+ */
 export function BreakdownHeadword({ word, className = '' }: { word: Word; className?: string }) {
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
-  const colored = word.breakdown && word.breakdown.length > 1 && partsSpellWord(word);
+  const toneColors = useToneColors();
+  const groups = useMemo(() => partSyllables(word), [word]);
+  const split = word.breakdown && word.breakdown.length > 1 && partsSpellWord(word);
   return (
     <div className={`${singleThaiFontClass(fontStyle)} font-bold text-center leading-tight ${className}`}>
-      {colored
-        ? word.breakdown!.map((part, i) => (
-            <span key={i} className={partColor(i).text}>
-              {part.thai}
-            </span>
-          ))
-        : word.thai}
+      {split ? (
+        <span className="inline-flex flex-wrap justify-center gap-x-[0.3em]">
+          {word.breakdown!.map((part, i) => (
+            <span key={i}>{toneColors && groups ? <ToneSyllables syllables={groups[i]} /> : part.thai}</span>
+          ))}
+        </span>
+      ) : (
+        <ToneColoredThai text={word.thai} pronunciation={word.pronunciation} />
+      )}
     </div>
   );
 }
 
 /** The deck word a part refers to, or a stand-in built from the part when it isn't in the deck. */
-function usePartWord(): (part: WordPart) => Word {
+function usePartWord(): (part: WordPart, pronunciation?: string) => Word {
   const words = useAllWords();
   const byThai = useMemo(() => {
     const map = new Map<string, Word>();
     for (const w of words) if (!map.has(w.thai)) map.set(w.thai, w);
     return map;
   }, [words]);
-  return (part) =>
+  return (part, pronunciation) =>
     byThai.get(part.thai) ?? {
       id: `part:${part.thai}`,
       thai: part.thai,
       romanization: part.romanization,
+      pronunciation,
       english: part.english,
       categoryId: '',
     };
@@ -60,12 +104,14 @@ function usePartWord(): (part: WordPart) => Word {
 export function WordBreakdown({ word }: { word: Word }) {
   const [trail, setTrail] = useState<Word[]>([]);
   const toWord = usePartWord();
+  const groups = useMemo(() => partSyllables(word), [word]);
   if (!word.breakdown || word.breakdown.length < 2) return null;
+  const pron = (i: number) => groups?.[i].map((s) => s.pronunciation).join(' ');
 
   return (
     <div className="w-full flex flex-col gap-2">
       <div className="text-txt-primary text-lg font-bold">Made of</div>
-      <PartList parts={word.breakdown} onOpen={(part) => setTrail([toWord(part)])} />
+      <PartList parts={word.breakdown} groups={groups} onOpen={(part, i) => setTrail([toWord(part, pron(i))])} />
       {trail.length > 0 &&
         createPortal(
           <WordPeek
@@ -73,7 +119,9 @@ export function WordBreakdown({ word }: { word: Word }) {
             canGoBack={trail.length > 1}
             onBack={() => setTrail((t) => t.slice(0, -1))}
             onClose={() => setTrail([])}
-            onOpen={(part) => setTrail((t) => [...t, toWord(part)])}
+            onOpen={(part, i, groups) =>
+              setTrail((t) => [...t, toWord(part, groups?.[i].map((s) => s.pronunciation).join(' '))])
+            }
           />,
           document.body
         )}
@@ -81,8 +129,16 @@ export function WordBreakdown({ word }: { word: Word }) {
   );
 }
 
-function PartList({ parts, onOpen }: { parts: WordPart[]; onOpen: (part: WordPart) => void }) {
+interface PartListProps {
+  parts: WordPart[];
+  /** Each part's syllables with their tones, when known. */
+  groups: SyllableTone[][] | null;
+  onOpen: (part: WordPart, index: number) => void;
+}
+
+function PartList({ parts, groups, onOpen }: PartListProps) {
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
+  const toneColors = useToneColors();
   return (
     <ul className="w-full flex flex-col gap-2">
       {parts.map((part, i) => (
@@ -92,18 +148,20 @@ function PartList({ parts, onOpen }: { parts: WordPart[]; onOpen: (part: WordPar
             onClick={(e) => {
               // Keep the tap from also flipping or closing whatever card this list sits in.
               e.stopPropagation();
-              onOpen(part);
+              onOpen(part, i);
             }}
             className="w-full flex items-center gap-4 rounded-xl border border-border bg-app-surface/60 px-4 py-3 text-left active:scale-[0.98] active:bg-app-surface transition"
           >
             <span
-              className={`${singleThaiFontClass(fontStyle)} shrink-0 min-w-16 text-3xl font-semibold leading-snug ${partColor(i).text}`}
+              className={`${singleThaiFontClass(fontStyle)} shrink-0 min-w-16 text-3xl font-semibold leading-snug`}
             >
-              {part.thai}
+              {toneColors && groups ? <ToneSyllables syllables={groups[i]} /> : part.thai}
             </span>
             <span className="flex-1 min-w-0">
               <span className="block text-txt-primary text-base font-semibold leading-snug">{part.english}</span>
-              <span className="block text-txt-secondary text-sm">{part.romanization}</span>
+              <span className="block text-txt-secondary text-sm">
+                {groups ? groups[i].map((s) => s.pronunciation).join(' ') : part.romanization}
+              </span>
             </span>
             <span aria-hidden className="shrink-0 text-txt-tertiary text-2xl leading-none">
               ›
@@ -120,14 +178,14 @@ interface PeekProps {
   canGoBack: boolean;
   onBack: () => void;
   onClose: () => void;
-  onOpen: (part: WordPart) => void;
+  onOpen: (part: WordPart, index: number, groups: SyllableTone[][] | null) => void;
 }
 
 /** A word's card on top of everything: the word, how to say it, what it means, and what it's made of. */
 function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
-  const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
   const category = useAllCategories().find((c) => c.id === word.categoryId);
   const parts = word.breakdown && word.breakdown.length >= 2 ? word.breakdown : null;
+  const groups = useMemo(() => partSyllables(word), [word]);
 
   return (
     <div
@@ -161,9 +219,7 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
           ✕
         </button>
 
-        <div className={`${singleThaiFontClass(fontStyle)} text-5xl font-bold text-accent text-center leading-tight`}>
-          {word.thai}
-        </div>
+        <BreakdownHeadword word={word} className="text-5xl" />
         <div className="text-txt-secondary text-lg">{word.pronunciation ?? word.romanization}</div>
         <div className="text-txt-primary text-2xl font-bold text-center">{word.english}</div>
         <AudioButton text={word.thai} />
@@ -176,7 +232,7 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
         {parts && (
           <div className="w-full flex flex-col gap-2 mt-4 pt-4 border-t border-border">
             <div className="text-txt-primary text-lg font-bold">Made of</div>
-            <PartList parts={parts} onOpen={onOpen} />
+            <PartList parts={parts} groups={groups} onOpen={(part, i) => onOpen(part, i, groups)} />
           </div>
         )}
       </div>
