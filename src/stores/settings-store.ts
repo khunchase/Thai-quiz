@@ -8,12 +8,15 @@ export interface QuizSettings {
   scriptPracticeMode: boolean;
   audioEnabled: boolean;
   thaiFontStyle: ThaiFontStyle;
+  /** Color each Thai syllable by its tone (mid, low, falling, high, rising). */
+  toneColors: boolean;
 }
 
 const DEFAULT_SETTINGS: QuizSettings = {
   scriptPracticeMode: false,
   audioEnabled: true,
   thaiFontStyle: 'looped',
+  toneColors: true,
 };
 
 export function singleThaiFontClass(style: ThaiFontStyle): string {
@@ -31,7 +34,7 @@ export const useSettingsStore = create<SettingsStore>()(
     (set) => ({
       settings: DEFAULT_SETTINGS,
 
-      updateSettings: (partial) => set((state) => ({ settings: { ...state.settings, ...partial } })),
+      updateSettings: (partial) => set((state) => ({ settings: { ...DEFAULT_SETTINGS, ...state.settings, ...partial } })),
 
       resetSettings: () => set({ settings: DEFAULT_SETTINGS }),
     }),
@@ -39,6 +42,11 @@ export const useSettingsStore = create<SettingsStore>()(
       name: 'thai-quiz-settings',
       storage: createJSONStorage(() => localStorage),
       version: 1,
+      // Fill in settings added after the user's copy was saved (e.g. toneColors).
+      merge: (persisted, current) => {
+        const p = persisted as Partial<SettingsStore> | undefined;
+        return { ...current, ...p, settings: { ...DEFAULT_SETTINGS, ...p?.settings } };
+      },
       // v0 had a 'both' style that stacked looped above loopless; it's now looped-only.
       migrate: (persisted, version) => {
         const state = persisted as { settings: Omit<QuizSettings, 'thaiFontStyle'> & { thaiFontStyle: string } };

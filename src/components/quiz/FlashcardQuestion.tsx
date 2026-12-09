@@ -52,7 +52,7 @@ export function FlashcardQuestion({ question, onAnswered, ...frame }: Props) {
         >
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-lg bg-app-card border border-border [backface-visibility:hidden]">
             {direction === 'th-en' ? (
-              <ThaiWord text={front} size="lg" />
+              <ThaiWord text={front} pronunciation={word.pronunciation} size="lg" />
             ) : (
               <div className="text-4xl font-semibold">{front}</div>
             )}
@@ -63,7 +63,7 @@ export function FlashcardQuestion({ question, onAnswered, ...frame }: Props) {
             style={{ transform: 'rotateY(180deg)' }}
           >
             {direction === 'en-th' ? (
-              <ThaiWord text={back} size="md" className="text-accent" />
+              <ThaiWord text={back} pronunciation={word.pronunciation} size="md" className="text-accent" />
             ) : (
               <div className="text-3xl font-semibold text-accent">{back}</div>
             )}

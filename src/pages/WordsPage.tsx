@@ -11,6 +11,7 @@ import { Badge } from '../components/ui/Badge';
 import { AccentButton, GhostButton, SecondaryButton } from '../components/ui/Button';
 import { AudioButton } from '../components/quiz/AudioButton';
 import { FlashcardDeck } from '../components/flashcards/FlashcardDeck';
+import { ToneColoredThai } from '../components/quiz/ThaiWord';
 
 type ViewMode = 'list' | 'flashcards';
 
@@ -217,7 +218,9 @@ export function WordsPage() {
                 <Card key={word.id} className="flex items-center gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className={`${singleThaiFontClass(fontStyle)} text-2xl`}>{word.thai}</span>
+                      <span className={`${singleThaiFontClass(fontStyle)} text-2xl`}>
+                        <ToneColoredThai text={word.thai} pronunciation={word.pronunciation} />
+                      </span>
                       <span className="text-txt-secondary text-base">{word.pronunciation ?? word.romanization}</span>
                     </div>
                     <div className="text-txt-secondary text-sm truncate">{word.english}</div>

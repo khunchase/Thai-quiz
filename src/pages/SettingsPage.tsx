@@ -7,6 +7,7 @@ import { GhostButton, SecondaryButton } from '../components/ui/Button';
 import { AccountCard } from '../components/AccountCard';
 import { AppVersionCard } from '../components/AppVersionCard';
 import { ThaiWord } from '../components/quiz/ThaiWord';
+import { CONTOUR, TONE_ORDER, TONE_STYLE } from '../components/quiz/tone-style';
 
 const FONT_STYLES: { id: ThaiFontStyle; label: string }[] = [
   { id: 'looped', label: 'Looped' },
@@ -67,12 +68,37 @@ export function SettingsPage() {
           ))}
         </div>
         <div className="flex justify-center py-4">
-          <ThaiWord text="สวัสดี" size="sm" />
+          <ThaiWord text="สวัสดี" pronunciation="sà wàt dii" size="sm" />
         </div>
         <div className="text-txt-tertiary text-[11px] text-center -mt-2">
           {settings.thaiFontStyle === 'looped'
             ? 'Traditional letterforms everywhere'
             : 'Modern, simplified letterforms everywhere'}
+        </div>
+      </Card>
+
+      <Card>
+        <label className="flex items-center justify-between py-1">
+          <div>
+            <div>Tone colors</div>
+            <div className="text-txt-tertiary text-xs mt-0.5">Color each Thai syllable by its tone</div>
+          </div>
+          <input
+            type="checkbox"
+            checked={settings.toneColors}
+            onChange={(e) => updateSettings({ toneColors: e.target.checked })}
+            className="w-5 h-5 accent-accent shrink-0 ml-3"
+          />
+        </label>
+        <div className="mt-3 grid grid-cols-5 gap-1.5">
+          {TONE_ORDER.map(({ tone, label }) => (
+            <div key={tone} className={`flex flex-col items-center gap-1 rounded-lg py-2 ${TONE_STYLE[tone].chip}`}>
+              <svg viewBox="0 0 20 12" className="w-6 h-4" aria-hidden>
+                <path d={CONTOUR[tone]} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+              <span className="text-[11px] font-semibold">{label}</span>
+            </div>
+          ))}
         </div>
       </Card>
 

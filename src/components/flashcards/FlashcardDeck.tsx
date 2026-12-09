@@ -9,6 +9,7 @@ import { ToneExplanation } from '../quiz/ToneExplanation';
 import { ClassifierNote } from '../quiz/ClassifierNote';
 import { AccentButton } from '../ui/Button';
 import { ExerciseLayout } from '../quiz/ExerciseLayout';
+import { ToneColoredThai } from '../quiz/ThaiWord';
 
 interface Props {
   words: Word[];
@@ -146,7 +147,7 @@ function FlashcardFace({ word, flipped, onFlip, onSwipe }: FaceProps) {
         {!flipped ? (
           <>
             <div className={`${singleThaiFontClass(fontStyle)} text-5xl font-semibold text-center leading-tight`}>
-              {word.thai}
+              <ToneColoredThai text={word.thai} pronunciation={word.pronunciation} />
             </div>
             <div className="text-txt-tertiary text-sm mt-6">👆 Tap to reveal</div>
           </>

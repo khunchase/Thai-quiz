@@ -1,11 +1,12 @@
 import type { Tone } from '../../lib/tone';
 
+/** One color per tone, so a syllable's color tells you how it's said. */
 export const TONE_STYLE: Record<Tone, { text: string; chip: string }> = {
-  mid: { text: 'text-txt-secondary', chip: 'bg-app-surface text-txt-secondary' },
-  low: { text: 'text-connector', chip: 'bg-connector/15 text-connector' },
-  falling: { text: 'text-warning', chip: 'bg-warning/15 text-warning' },
-  high: { text: 'text-success', chip: 'bg-success/15 text-success' },
-  rising: { text: 'text-purple-400', chip: 'bg-purple-400/15 text-purple-400' },
+  mid: { text: 'text-tone-mid', chip: 'bg-tone-mid/15 text-tone-mid' },
+  low: { text: 'text-tone-low', chip: 'bg-tone-low/15 text-tone-low' },
+  falling: { text: 'text-tone-falling', chip: 'bg-tone-falling/15 text-tone-falling' },
+  high: { text: 'text-tone-high', chip: 'bg-tone-high/15 text-tone-high' },
+  rising: { text: 'text-tone-rising', chip: 'bg-tone-rising/15 text-tone-rising' },
 };
 
 /** Pitch shapes on a 20×12 box, top = high. */

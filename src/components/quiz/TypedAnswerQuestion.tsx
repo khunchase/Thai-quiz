@@ -68,7 +68,7 @@ export function TypedAnswerQuestion({ question, onAnswered, ...frame }: Props) {
         playDisabled={direction === 'en-th' && !result}
       >
         {direction === 'th-en' ? (
-          <ThaiWord text={promptText} size="lg" align="left" />
+          <ThaiWord text={promptText} pronunciation={word.pronunciation} size="lg" align="left" />
         ) : (
           <div className="text-3xl font-bold">{promptText}</div>
         )}

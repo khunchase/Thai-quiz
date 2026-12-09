@@ -89,7 +89,7 @@ export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, ...fr
         playDisabled={direction === 'en-th' && !answered}
       >
         {direction === 'th-en' ? (
-          <ThaiWord text={promptText} size="lg" align="left" />
+          <ThaiWord text={promptText} pronunciation={word.pronunciation} size="lg" align="left" />
         ) : (
           <div className="text-3xl font-bold">{promptText}</div>
         )}
@@ -190,7 +190,7 @@ function OptionCard({
       <div className="flex-1 min-w-0 px-4 py-4 flex items-center gap-3">
         <div className="flex-1 min-w-0">
           {direction === 'en-th' ? (
-            <ThaiWord text={option.text} size="sm" align="left" />
+            <ThaiWord text={option.text} pronunciation={option.word.pronunciation} size="sm" align="left" />
           ) : (
             option.text
           )}
