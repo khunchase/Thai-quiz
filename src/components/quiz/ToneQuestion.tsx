@@ -7,6 +7,7 @@ import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-sto
 import { GhostButton } from '../ui/Button';
 import { ExerciseLayout, type ExerciseFrame } from './ExerciseLayout';
 import { SyllableRow } from './ToneExplanation';
+import { WordDetails } from './ItemSheet';
 import { ToneContour } from './ToneContour';
 import { TONE_LABEL as LABEL, TONE_ORDER } from './tone-style';
 
@@ -145,6 +146,10 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
             {syllables.map((s, i) => (
               <SyllableRow key={i} s={s} thaiFont={thaiFont} />
             ))}
+          </div>
+          {/* The word itself: what it means, its parts and an example. */}
+          <div className="mt-2 rounded-xl border border-border bg-app-card px-4">
+            <WordDetails word={word} />
           </div>
         </div>
       )}

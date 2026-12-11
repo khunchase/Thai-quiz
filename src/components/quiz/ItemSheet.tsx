@@ -121,14 +121,15 @@ export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pe
           style={{ opacity: detailsOpacity }}
           className="flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
         >
-          <ItemDetails word={word} />
+          <WordDetails word={word} />
         </motion.div>
       </motion.div>
     </>
   );
 }
 
-function ItemDetails({ word }: { word: Word }) {
+/** Everything about a word: headword, pronunciation, meaning, category, parts, classifier and example. */
+export function WordDetails({ word }: { word: Word }) {
   const categories = useAllCategories();
   const category = categories.find((c) => c.id === word.categoryId);
   const hasBreakdown = !!word.breakdown && word.breakdown.length >= 2;
