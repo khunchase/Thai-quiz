@@ -325,6 +325,8 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
         </div>
       )}
 
+      {answered && sentence.grammar && <GrammarNote grammar={sentence.grammar} thaiFont={thaiFont} />}
+
       {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
 
       {/* The held block follows the finger. */}
@@ -339,5 +341,48 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
           document.body
         )}
     </ExerciseLayout>
+  );
+}
+
+/** Thai runs (with the spaces between them) in the Thai font and accent color; the rest as plain text. */
+function WithThai({ text, thaiFont, thaiClass = 'text-accent' }: { text: string; thaiFont: string; thaiClass?: string }) {
+  return (
+    <>
+      {text.split(/([\u0E00-\u0E7F]+(?:\s+[\u0E00-\u0E7F]+)*)/).map((part, i) =>
+        i % 2 ? (
+          <span key={i} className={`${thaiFont} ${thaiClass} font-semibold`}>
+            {part}
+          </span>
+        ) : (
+          part
+        )
+      )}
+    </>
+  );
+}
+
+/** After answering: the sentence's pattern and a short note on how it's built. */
+function GrammarNote({ grammar, thaiFont }: { grammar: { pattern: string; note: string }; thaiFont: string }) {
+  return (
+    <div className="rounded-xl border border-border bg-app-surface/60 px-4 py-3 flex flex-col gap-2">
+      <div className="text-txt-primary text-sm font-bold">How it's built</div>
+      <div className="flex flex-wrap items-center gap-1.5 text-sm">
+        {grammar.pattern.split(' + ').map((piece, i) => (
+          <span key={i} className="flex items-center gap-1.5">
+            {i > 0 && <span className="text-txt-tertiary">+</span>}
+            <span
+              className={`rounded-md px-2 py-0.5 ${
+                /[\u0E00-\u0E7F]/.test(piece) ? 'bg-accent/15' : 'bg-app-card text-txt-secondary'
+              }`}
+            >
+              <WithThai text={piece} thaiFont={`${thaiFont} text-base`} />
+            </span>
+          </span>
+        ))}
+      </div>
+      <p className="text-txt-secondary text-sm leading-relaxed">
+        <WithThai text={grammar.note} thaiFont={thaiFont} thaiClass="text-txt-primary" />
+      </p>
+    </div>
   );
 }
