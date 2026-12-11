@@ -6,6 +6,9 @@ import { closestOrder, isCorrectOrder } from '../../data/word-order';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { AccentButton, GhostButton } from '../ui/Button';
 import { ExerciseLayout, type ExerciseFrame } from './ExerciseLayout';
+import { WordPopup } from './WordBreakdown';
+import { useWordLookup } from './use-word-lookup';
+import type { Word } from '../../types/word';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
@@ -43,6 +46,9 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
   const [placed, setPlaced] = useState<number[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
+  /** The word whose card is open, after answering. */
+  const [peek, setPeek] = useState<Word | null>(null);
+  const lookup = useWordLookup();
   /** The block pressed, where, and the answer row as it was then (it can't change mid-drag). */
   const press = useRef<{
     block: number;
@@ -68,7 +74,10 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
   const thaiFont = singleThaiFontClass(fontStyle);
 
   function tap(block: number) {
-    if (answered) return;
+    if (answered) {
+      setPeek(lookup(sentence!.chunks[block]));
+      return;
+    }
     setPlaced((p) => (p.includes(block) ? p.filter((b) => b !== block) : [...p, block]));
   }
 
@@ -240,10 +249,9 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
                 else answerBlockRefs.current.delete(item);
               }}
               type="button"
-              disabled={answered}
-              aria-label={`${sentence.chunks[item]}, position ${pos + 1}`}
-              className={`${blockBase} ${style} ${answered ? '' : 'cursor-grab active:scale-95'}`}
-              {...handlers(item, 'answer')}
+              aria-label={answered ? `${sentence.chunks[item]}: show meaning` : `${sentence.chunks[item]}, position ${pos + 1}`}
+              className={`${blockBase} ${style} ${answered ? 'active:scale-95' : 'cursor-grab active:scale-95'}`}
+              {...(answered ? { onClick: () => tap(item) } : handlers(item, 'answer'))}
             >
               {sentence.chunks[item]}
             </button>
@@ -295,15 +303,31 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
             {result === 'right' ? 'Correct!' : result === 'wrong' ? 'Not quite' : 'The answer is'}
           </div>
           {result !== 'right' && (
-            <div className={`${thaiFont} text-3xl font-semibold text-txt-primary`}>{sentence.chunks.join(' ')}</div>
+            <div className="flex flex-wrap justify-center gap-2 mt-1">
+              {sentence.chunks.map((chunk, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setPeek(lookup(chunk))}
+                  className={`${blockBase} bg-app-card border-border text-txt-primary active:scale-95`}
+                >
+                  {chunk}
+                </button>
+              ))}
+            </div>
           )}
           {result === 'right' && built.join('') !== fullThai && (
             <div className="text-txt-tertiary text-xs">
               Also right: <span className={thaiFont}>{sentence.chunks.join(' ')}</span>
             </div>
           )}
+          <div className="text-txt-tertiary text-xs mt-2">Tap a word to see what it means</div>
         </div>
       )}
+
+      {answered && sentence.grammar && <GrammarNote grammar={sentence.grammar} thaiFont={thaiFont} />}
+
+      {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
 
       {/* The held block follows the finger. */}
       {drag &&
@@ -317,5 +341,48 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
           document.body
         )}
     </ExerciseLayout>
+  );
+}
+
+/** Thai runs (with the spaces between them) in the Thai font and accent color; the rest as plain text. */
+function WithThai({ text, thaiFont, thaiClass = 'text-accent' }: { text: string; thaiFont: string; thaiClass?: string }) {
+  return (
+    <>
+      {text.split(/([\u0E00-\u0E7F]+(?:\s+[\u0E00-\u0E7F]+)*)/).map((part, i) =>
+        i % 2 ? (
+          <span key={i} className={`${thaiFont} ${thaiClass} font-semibold`}>
+            {part}
+          </span>
+        ) : (
+          part
+        )
+      )}
+    </>
+  );
+}
+
+/** After answering: the sentence's pattern and a short note on how it's built. */
+function GrammarNote({ grammar, thaiFont }: { grammar: { pattern: string; note: string }; thaiFont: string }) {
+  return (
+    <div className="rounded-xl border border-border bg-app-surface/60 px-4 py-3 flex flex-col gap-2">
+      <div className="text-txt-primary text-sm font-bold">How it's built</div>
+      <div className="flex flex-wrap items-center gap-1.5 text-sm">
+        {grammar.pattern.split(' + ').map((piece, i) => (
+          <span key={i} className="flex items-center gap-1.5">
+            {i > 0 && <span className="text-txt-tertiary">+</span>}
+            <span
+              className={`rounded-md px-2 py-0.5 ${
+                /[\u0E00-\u0E7F]/.test(piece) ? 'bg-accent/15' : 'bg-app-card text-txt-secondary'
+              }`}
+            >
+              <WithThai text={piece} thaiFont={`${thaiFont} text-base`} />
+            </span>
+          </span>
+        ))}
+      </div>
+      <p className="text-txt-secondary text-sm leading-relaxed">
+        <WithThai text={grammar.note} thaiFont={thaiFont} thaiClass="text-txt-primary" />
+      </p>
+    </div>
   );
 }
