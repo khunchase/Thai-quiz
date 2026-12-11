@@ -2,6 +2,9 @@
 // quiz shuffles for you to put back together. Thai is written without spaces,
 // so the blocks are split by hand here rather than by code.
 //
+// The Order quiz uses the everyday DAILY sentences at the bottom; the earlier
+// ones are kept as CLASSIC_ORDER_SENTENCES.
+//
 // Each sentence practises one starter word (`wordId`) and is graded through
 // that word's spaced-repetition progress. `alsoOk` lists other orders that are
 // just as natural (time words can usually go first or last), so they're marked
@@ -370,19 +373,138 @@ const MORE: [string, string, string, ...string[]][] = [
   ['transport-boat', 'เรา นั่ง เรือ ไป เกาะ', 'We took a boat to the island.'],
 ];
 
-const split = (blocks: string) => blocks.split(' ');
-for (const [wordId, blocks, english, ...alsoOk] of MORE) {
-  SENTENCES.push({ wordId, chunks: split(blocks), english, ...(alsoOk.length ? { alsoOk: alsoOk.map(split) } : {}) });
-}
+// Everyday conversation: parents chatting about their kids, and friends
+// catching up on each other's lives. These are what the Order quiz asks.
+const DAILY: [string, string, string, ...string[]][] = [
+  // Parents chatting about their kids
+  ['fam-child', 'ลูก คุณ อายุ เท่าไหร่ แล้ว', 'How old is your child now?'],
+  ['school-kindergarten', 'ลูก ฉัน เพิ่ง เข้า อนุบาล', 'My kid just started kindergarten.'],
+  ['verb-sleep', 'เมื่อคืน ลูก ไม่ ยอม นอน เลย', "Last night my kid wouldn't sleep at all.", 'ลูก ไม่ ยอม นอน เลย เมื่อคืน'],
+  ['adj-enough', 'ช่วงนี้ ฉัน นอน ไม่ ค่อย พอ', "I haven't been getting enough sleep lately."],
+  ['verb-wake-up', 'ลูก ตื่น ตั้งแต่ ตีห้า', 'The kids are up from 5 a.m.'],
+  ['school-homework', 'ลูก คุณ มี การบ้าน เยอะ ไหม', 'Does your kid get a lot of homework?'],
+  ['place-school', 'คุณ ส่ง ลูก ไป โรงเรียน กี่ โมง', 'What time do you drop your kid off at school?'],
+  ['place-school', 'วันนี้ ใคร ไป รับ ลูก ที่ โรงเรียน', 'Who is picking the kids up from school today?'],
+  ['food-vegetable', 'ลูก ฉัน ไม่ ยอม กิน ผัก', 'My kid refuses to eat vegetables.'],
+  ['food-snack', 'อย่า ให้ ลูก กิน ขนม เยอะ', "Don't let the kids eat too many sweets."],
+  ['food-milk', 'ลูก ยัง กิน นม แม่ อยู่', 'The baby is still breastfeeding.'],
+  ['body-sick', 'ลูก ป่วย เลย ไม่ ได้ ไป โรงเรียน', "My kid is sick, so they didn't go to school."],
+  ['health-fever', 'ลูก มี ไข้ ตั้งแต่ เมื่อคืน', 'My kid has had a fever since last night.'],
+  ['health-cold', 'ลูก เป็น หวัด อีก แล้ว', 'The kid has a cold again.'],
+  ['health-doctor', 'พรุ่งนี้ ต้อง พา ลูก ไป หา หมอ', 'Tomorrow I have to take the kid to the doctor.', 'ต้อง พา ลูก ไป หา หมอ พรุ่งนี้'],
+  ['verbs-play', 'ลูก ชอบ เล่น กับ หมา', 'The kids love playing with the dog.', 'หมา ชอบ เล่น กับ ลูก'],
+  ['time-saturday', 'วันเสาร์ เรา จะ พา ลูก ไป สวนสาธารณะ', "On Saturday we're taking the kids to the park.", 'เรา จะ พา ลูก ไป สวนสาธารณะ วันเสาร์'],
+  ['emotions-proud', 'ฉัน ภูมิใจ ใน ตัว ลูก มาก', "I'm so proud of my kid."],
+  ['school-pass-exam', 'ลูก ฉัน สอบผ่าน แล้ว', 'My kid passed the exam.'],
+  ['emotions-worried', 'ฉัน กังวล เรื่อง ลูก นิดหน่อย', "I'm a little worried about my kid."],
+  ['adj-cute', 'ลูก คุณ น่ารัก มาก เลย', 'Your kid is so cute.'],
+  ['fam-daughter', 'ลูกสาว ฉัน ชอบ วาดรูป', 'My daughter loves drawing.'],
+  ['fam-son', 'ลูกชาย ฉัน ติด เกม มาก', 'My son is really hooked on games.'],
+  ['family-grandmother', 'ยาย ช่วย เลี้ยง ลูก ให้', 'Grandma helps look after the kids.'],
+  ['fam-parents', 'พ่อแม่ ฉัน มา เยี่ยม หลาน ทุก อาทิตย์', 'My parents come to see the grandkids every week.'],
+  ['fam-grandchild', 'ยาย คิดถึง หลาน มาก', 'Grandma misses the grandkids a lot.'],
+  ['verb-shower', 'ได้ เวลา อาบน้ำ แล้ว นะ ลูก', "It's bath time, sweetie."],
+  ['verb-sleep', 'ไป นอน ได้ แล้ว พรุ่งนี้ ต้อง ตื่น เช้า', 'Off to bed, you have to get up early tomorrow.'],
+  ['time-tonight', 'คืนนี้ ใคร จะ อ่าน นิทาน ให้ ลูก ฟัง', "Who's reading the kids a bedtime story tonight?"],
+  ['emotions-happy', 'เลี้ยง ลูก เหนื่อย แต่ มีความสุข', 'Raising kids is tiring, but it makes me happy.'],
+  ['body-cry', 'ลูก ร้องไห้ ทั้ง คืน', 'The baby cried all night.'],
+  ['fam-husband', 'สามี ช่วย ทำ งานบ้าน ทุก วัน', 'My husband helps with the housework every day.'],
+  ['fam-wife', 'ภรรยา ผม ทำอาหาร เก่ง มาก', 'My wife is a great cook.'],
+  ['fam-neighbor', 'เพื่อนบ้าน ฉัน มี ลูก อายุ เท่า กัน', 'My neighbor has a kid the same age.'],
+  ['verb-invite', 'ชวน ลูก คุณ มา เล่น ที่ บ้าน สิ', 'Bring your kid over to play at our place.'],
+  ['time-birthday', 'วันเสาร์ นี้ เป็น วันเกิด ลูกสาว ฉัน', "This Saturday is my daughter's birthday."],
+  ['school-term-break', 'ปิดเทอม นี้ จะ พา ลูก ไป ไหน', 'Where are you taking the kids this school break?'],
+  ['adj-tall', 'ลูก สูง กว่า ฉัน แล้ว', 'My kid is already taller than me.'],
+  ['verb-love', 'แม่ รัก ลูก นะ', 'Mommy loves you.'],
+  ['verb-hug', 'มา กอด แม่ หน่อย', 'Come give Mommy a hug.'],
+  ['school-teacher', 'ครู บอก ว่า ลูก ตั้งใจ เรียน', 'The teacher says my kid works hard in class.'],
+  ['school-to-read', 'ลูก เริ่ม อ่าน หนังสือ ได้ แล้ว', 'My kid has started to read.'],
+  ['food-full', 'กิน อิ่ม หรือ ยัง ลูก', 'Are you full yet, sweetie?'],
+  ['food-hungry', 'หนู หิว แล้ว แม่', "I'm hungry, Mom."],
+  ['household-bed', 'ลูก ยัง นอน เตียง เดียว กับ เรา', 'Our kid still sleeps in our bed.'],
+  ['adj-quiet', 'เงียบ หน่อย น้อง กำลัง หลับ', "Shh, the baby's asleep."],
+  ['emotions-bored', 'ลูก บอก ว่า เบื่อ ไม่ มี อะไร ทำ', "The kids say they're bored and have nothing to do."],
+  ['emotions-angry', 'อย่า โกรธ ลูก เลย เขา ยัง เด็ก', "Don't be angry with them, they're still little."],
+  ['adj-kind', 'ครู ของ ลูก ใจดี มาก', "My kid's teacher is really kind."],
+  ['verb-swim', 'ลูก ว่ายน้ำ เป็น แล้ว', 'My kid can swim now.'],
+  ['verb-practice', 'ลูก ฝึก เปียโน ทุก วัน', 'My kid practices piano every day.'],
+  ['emotions-excited', 'ลูก ตื่นเต้น มาก ที่ จะ ได้ ไป ทะเล', "The kids are so excited to go to the beach."],
+  ['verb-forget', 'ฉัน ลืม ซื้อ นม ให้ ลูก', 'I forgot to buy milk for the kids.'],
+  ['verb-wait', 'รอ แป๊บนึง นะ ลูก', 'Wait a second, sweetie.'],
+  ['adjectives-expensive', 'ค่าเทอม ลูก แพง มาก', "The kids' school fees are really expensive."],
+  ['health-take-medicine', 'อย่า ลืม กินยา ก่อน นอน นะ', "Don't forget to take your medicine before bed."],
+  ['fam-child', 'ลูก สอง คน ทะเลาะ กัน ทุก วัน', 'My two kids fight every day.'],
 
-/** Word-order sentences for each word id that has any. */
-export const ORDER_SENTENCES: Record<string, OrderSentence[]> = SENTENCES.reduce<Record<string, OrderSentence[]>>(
-  (acc, s) => {
+  // Catching up and sharing personal life
+  ['time-long-time', 'ไม่ ได้ เจอ กัน นาน เลย', 'Long time no see.'],
+  ['emotions-glad', 'ดีใจ ที่ ได้ เจอ คุณ อีก', 'So glad to see you again.'],
+  ['fam-family', 'ครอบครัว คุณ สบายดี ไหม', 'Is your family doing well?'],
+  ['work-busy', 'ช่วงนี้ งาน ยุ่ง มาก', 'Work has been really busy lately.', 'งาน ยุ่ง มาก ช่วงนี้'],
+  ['work-free', 'เสาร์อาทิตย์ นี้ คุณ ว่าง ไหม', 'Are you free this weekend?'],
+  ['time-weekend', 'เสาร์อาทิตย์ ที่แล้ว ทำ อะไร บ้าง', 'What did you get up to last weekend?'],
+  ['emotions-stressed', 'ช่วงนี้ ฉัน เครียด เรื่อง งาน', "I've been stressed about work lately.", 'ฉัน เครียด เรื่อง งาน ช่วงนี้'],
+  ['body-tired', 'วันนี้ ฉัน เหนื่อย มาก', "I'm really tired today.", 'ฉัน เหนื่อย มาก วันนี้'],
+  ['health-rest', 'ฉัน อยาก พักผ่อน บ้าง', "I'd like to get some rest."],
+  ['health-exercise', 'ฉัน ออกกำลังกาย ทุก เช้า', 'I exercise every morning.', 'ทุก เช้า ฉัน ออกกำลังกาย'],
+  ['time-new-year', 'ปีใหม่ นี้ เรา จะ ไปเที่ยว ญี่ปุ่น', "We're going to Japan this New Year."],
+  ['verb-move', 'เรา เพิ่ง ย้าย บ้าน เดือน ที่แล้ว', 'We just moved house last month.'],
+  ['food-dinner', 'อาหารเย็น วันนี้ กิน อะไร ดี', 'What should we have for dinner tonight?'],
+  ['emotions-miss', 'ฉัน คิดถึง บ้าน มาก', 'I really miss home.'],
+  ['emotions-lonely', 'บางที ฉัน ก็ รู้สึก เหงา', 'Sometimes I feel lonely.'],
+  ['time-ever', 'คุณ เคย ไป เชียงใหม่ ไหม', 'Have you ever been to Chiang Mai?'],
+  ['verb-change', 'ฉัน อยาก เปลี่ยน งาน', 'I want to change jobs.'],
+  ['verb-decide', 'เรา ยัง ตัดสินใจ ไม่ ได้', "We still can't decide."],
+  ['verb-plan', 'ปีหน้า เรา วางแผน จะ มี ลูก อีก คน', "We're planning to have another baby next year."],
+  ['verb-meet', 'ไว้ เจอ กัน ใหม่ นะ', 'See you again soon.'],
+  ['pron-friend', 'เพื่อน ฉัน เพิ่ง คลอด ลูก', 'My friend just had a baby.'],
+  ['verb-work', 'คุณ ทำงาน อะไร', 'What do you do for work?'],
+  ['food-coffee', 'ฉัน ขาด กาแฟ ไม่ ได้', "I can't live without coffee."],
+  ['verb-watch', 'คืนนี้ ดู หนัง ด้วยกัน ไหม', 'Want to watch a movie together tonight?'],
+  ['household-rent', 'ค่าเช่า บ้าน ขึ้น อีก แล้ว', 'The rent went up again.'],
+  ['fam-siblings', 'คุณ มี พี่น้อง กี่ คน', 'How many siblings do you have?'],
+  ['verb-return', 'ฉัน จะ กลับ บ้าน ช้า หน่อย นะ', "I'll be home a bit late."],
+  ['time-later', 'เดี๋ยว ค่อย คุย กัน ทีหลัง', "Let's talk later."],
+  ['verb-tell', 'ฉัน มี เรื่อง จะ บอก คุณ', 'I have something to tell you.'],
+  ['verb-go-shopping', 'เย็นนี้ ฉัน ต้อง ไป ซื้อของ', 'I have to go shopping this evening.'],
+  ['time-sometimes', 'บางครั้ง ฉัน ก็ อยาก อยู่ คน เดียว', 'Sometimes I just want to be alone.'],
+  ['time-often', 'คุณ กลับ บ้าน ต่างจังหวัด บ่อย ไหม', 'Do you often go back to your hometown?'],
+  ['fam-relative', 'สงกรานต์ นี้ เรา จะ กลับ ไป หา ญาติ', "This Songkran we're going back to see family."],
+  ['fam-partner', 'แฟน ฉัน ทำงาน ที่ กรุงเทพฯ', 'My partner works in Bangkok.'],
+  ['fam-married', 'เรา แต่งงาน กัน มา สิบ ปี แล้ว', "We've been married for ten years."],
+  ['work-day-off', 'วันหยุด ฉัน ชอบ อยู่ บ้าน', 'On my days off I like staying home.'],
+  ['household-cook', 'ฉัน เพิ่ง หัด ทำอาหาร ไทย', "I've just started learning to cook Thai food."],
+  ['emotions-relaxed', 'ได้ นวด แล้ว รู้สึก ผ่อนคลาย มาก', 'I feel so relaxed after a massage.'],
+  ['health-healthy', 'ขอ ให้ แข็งแรง นะ', 'Wishing you good health.'],
+  ['emotions-fun', 'เมื่อวาน ไป งานเลี้ยง สนุก มาก', 'The party yesterday was so much fun.'],
+  ['verb-dream', 'ฉัน ฝัน อยาก มี บ้าน ริม ทะเล', 'I dream of having a house by the sea.'],
+  ['adj-comfortable', 'อยู่ ที่นี่ สบาย ดี ไหม', 'Are you comfortable living here?'],
+  ['time-future', 'ใน อนาคต ฉัน อยาก เปิด ร้าน กาแฟ', 'In the future I want to open a coffee shop.'],
+  ['emotions-sorry-sad', 'ฉัน เสียใจ ด้วย นะ', "I'm so sorry to hear that."],
+  ['health-worry-not', 'ไม่ต้องห่วง ทุกอย่าง โอเค', "Don't worry, everything's okay."],
+  ['verb-agree', 'ฉัน เห็นด้วย กับ คุณ', 'I agree with you.'],
+];
+
+const split = (blocks: string) => blocks.split(' ');
+const fromRows = (rows: [string, string, string, ...string[]][]): OrderSentence[] =>
+  rows.map(([wordId, blocks, english, ...alsoOk]) => ({
+    wordId,
+    chunks: split(blocks),
+    english,
+    ...(alsoOk.length ? { alsoOk: alsoOk.map(split) } : {}),
+  }));
+SENTENCES.push(...fromRows(MORE));
+
+const byWord = (sentences: OrderSentence[]) =>
+  sentences.reduce<Record<string, OrderSentence[]>>((acc, s) => {
     (acc[s.wordId] ??= []).push(s);
     return acc;
-  },
-  {}
-);
+  }, {});
+
+/** Daily-life word-order sentences for each word id that has any: what the Order quiz uses. */
+export const ORDER_SENTENCES: Record<string, OrderSentence[]> = byWord(fromRows(DAILY));
+
+/** The earlier textbook-style sentences (travel, shopping, single words), kept out of the quiz for now. */
+export const CLASSIC_ORDER_SENTENCES: Record<string, OrderSentence[]> = byWord(SENTENCES);
 
 /** Every order of the blocks that counts as right, the main one first. */
 export function acceptedOrders(sentence: OrderSentence): string[][] {
