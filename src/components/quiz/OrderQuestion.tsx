@@ -6,6 +6,9 @@ import { closestOrder, isCorrectOrder } from '../../data/word-order';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { AccentButton, GhostButton } from '../ui/Button';
 import { ExerciseLayout, type ExerciseFrame } from './ExerciseLayout';
+import { WordPopup } from './WordBreakdown';
+import { useWordLookup } from './use-word-lookup';
+import type { Word } from '../../types/word';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
@@ -43,6 +46,9 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
   const [placed, setPlaced] = useState<number[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
+  /** The word whose card is open, after answering. */
+  const [peek, setPeek] = useState<Word | null>(null);
+  const lookup = useWordLookup();
   /** The block pressed, where, and the answer row as it was then (it can't change mid-drag). */
   const press = useRef<{
     block: number;
@@ -68,7 +74,10 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
   const thaiFont = singleThaiFontClass(fontStyle);
 
   function tap(block: number) {
-    if (answered) return;
+    if (answered) {
+      setPeek(lookup(sentence!.chunks[block]));
+      return;
+    }
     setPlaced((p) => (p.includes(block) ? p.filter((b) => b !== block) : [...p, block]));
   }
 
@@ -240,10 +249,9 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
                 else answerBlockRefs.current.delete(item);
               }}
               type="button"
-              disabled={answered}
-              aria-label={`${sentence.chunks[item]}, position ${pos + 1}`}
-              className={`${blockBase} ${style} ${answered ? '' : 'cursor-grab active:scale-95'}`}
-              {...handlers(item, 'answer')}
+              aria-label={answered ? `${sentence.chunks[item]}: show meaning` : `${sentence.chunks[item]}, position ${pos + 1}`}
+              className={`${blockBase} ${style} ${answered ? 'active:scale-95' : 'cursor-grab active:scale-95'}`}
+              {...(answered ? { onClick: () => tap(item) } : handlers(item, 'answer'))}
             >
               {sentence.chunks[item]}
             </button>
@@ -295,15 +303,29 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
             {result === 'right' ? 'Correct!' : result === 'wrong' ? 'Not quite' : 'The answer is'}
           </div>
           {result !== 'right' && (
-            <div className={`${thaiFont} text-3xl font-semibold text-txt-primary`}>{sentence.chunks.join(' ')}</div>
+            <div className="flex flex-wrap justify-center gap-2 mt-1">
+              {sentence.chunks.map((chunk, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setPeek(lookup(chunk))}
+                  className={`${blockBase} bg-app-card border-border text-txt-primary active:scale-95`}
+                >
+                  {chunk}
+                </button>
+              ))}
+            </div>
           )}
           {result === 'right' && built.join('') !== fullThai && (
             <div className="text-txt-tertiary text-xs">
               Also right: <span className={thaiFont}>{sentence.chunks.join(' ')}</span>
             </div>
           )}
+          <div className="text-txt-tertiary text-xs mt-2">Tap a word to see what it means</div>
         </div>
       )}
+
+      {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
 
       {/* The held block follows the finger. */}
       {drag &&

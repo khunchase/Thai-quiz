@@ -489,6 +489,80 @@ export const ORDER_SENTENCES: Record<string, OrderSentence[]> = byWord(fromRows(
 /** The earlier textbook-style sentences (travel, shopping, single words), kept out of the quiz for now. */
 export const CLASSIC_ORDER_SENTENCES: Record<string, OrderSentence[]> = byWord(SENTENCES);
 
+/**
+ * Pronunciation and meaning of the sentence blocks that aren't words in the
+ * deck, so tapping any block can show what it means.
+ */
+const GLOSSARY: [string, string, string][] = [
+  ['กัน', 'kan', 'each other; together'],
+  ['กำลัง', 'kam laŋ', 'in the middle of (doing)'],
+  ['ก็', 'kɔ̂ɔ', 'then; also (links clauses)'],
+  ['ขอ', 'khɔ̌ɔ', 'to ask for'],
+  ['ของเล่น', 'khɔ̌ɔŋ lêen', 'toy'],
+  ['ข้างนอก', 'khâaŋ nɔ̂ɔk', 'outside'],
+  ['ข้าวเย็น', 'khâau yen', 'dinner'],
+  ['คบ', 'khóp', 'to date; to be friends with'],
+  ['คืน', 'khɯɯn', 'night'],
+  ['คุย', 'khui', 'to chat'],
+  ['ค่อย', 'khɔ̂i', 'really (ไม่ค่อย = hardly, not very)'],
+  ['ค่าเทอม', 'khâa thəəm', 'school fees'],
+  ['งานแต่ง', 'ŋaan tɛ̀ŋ', 'wedding'],
+  ['ช่วงนี้', 'chûuaŋ níi', 'lately; these days'],
+  ['ซ่อน', 'sɔ̂ɔn', 'to hide'],
+  ['ญี่ปุ่น', 'yîi pùn', 'Japan'],
+  ['ดีกว่า', 'dii kwàa', "better (let's … instead)"],
+  ['ตั้งใจ', 'tâŋ cai', 'to try hard; to pay attention'],
+  ['ติด', 'tìt', 'to be stuck; to be hooked on'],
+  ['ตีหก', 'tii hòk', '6 a.m.'],
+  ['ต่างจังหวัด', 'tàaŋ caŋ wàt', 'the provinces (outside Bangkok)'],
+  ['ทัน', 'than', 'in time'],
+  ['ทันที', 'than thii', 'immediately'],
+  ['ทั้ง', 'tháŋ', 'whole; all (ทั้งคืน = all night)'],
+  ['ทำงานพิเศษ', 'tham ŋaan phí sèet', 'to work a part-time job'],
+  ['ทีวี', 'thii wii', 'TV'],
+  ['ที่ทำงาน', 'thîi tham ŋaan', 'workplace'],
+  ['ทุกอย่าง', 'thúk yàaŋ', 'everything'],
+  ['นิทาน', 'ní thaan', 'story; tale'],
+  ['บ้าง', 'bâaŋ', 'some; sometimes; a bit'],
+  ['ปรับตัว', 'pràp tuua', 'to adjust; to settle in'],
+  ['ปีนี้', 'pii níi', 'this year'],
+  ['ปีหน้า', 'pii nâa', 'next year'],
+  ['พก', 'phók', 'to carry (with you)'],
+  ['พอดแคสต์', 'phɔ́ɔt khâat', 'podcast'],
+  ['พา', 'phaa', 'to take (someone) along'],
+  ['ฟุตบอล', 'fút bɔn', 'football'],
+  ['มือถือ', 'mɯɯ thɯ̌ɯ', 'mobile phone'],
+  ['ยอม', 'yɔɔm', 'to be willing; to give in'],
+  ['ยิน', 'yin', 'to hear (ได้ยิน)'],
+  ['ยิม', 'yim', 'gym'],
+  ['ล้าง', 'láaŋ', 'to wash'],
+  ['วาดรูป', 'wâat rûup', 'to draw'],
+  ['สายตา', 'sǎai taa', 'eyesight'],
+  ['สิ', 'sì', '(particle) go on, do'],
+  ['สุขภาพ', 'sùk khà phâap', 'health'],
+  ['หลับ', 'làp', 'to fall asleep'],
+  ['เกิด', 'kə̀ət', 'to happen; to be born'],
+  ['เก็บ', 'kèp', 'to keep; to save (money)'],
+  ['เมื่อคืน', 'mɯ̂ɯa khɯɯn', 'last night'],
+  ['เรื่อง', 'rɯ̂ɯaŋ', 'about; matter; story'],
+  ['เลย', 'ləəi', 'at all; really (emphasis)'],
+  ['เลิก', 'lə̂ək', 'to finish (work); to quit'],
+  ['เลื่อน', 'lɯ̂ɯan', 'to move (เลื่อนตำแหน่ง = get promoted)'],
+  ['เอง', 'eeŋ', 'oneself'],
+  ['แกล้ง', 'klɛ̂ɛŋ', 'to tease; to pick on'],
+  ['แค่ไหน', 'khɛ̂ɛ nǎi', 'how much; however (much)'],
+  ['แปดโมง', 'pɛ̀ɛt mooŋ', "8 o'clock"],
+  ['แปรงฟัน', 'prɛɛŋ fan', 'to brush your teeth'],
+  ['โดน', 'doon', 'to get (something done to you)'],
+  ['โต', 'too', 'to grow up'],
+  ['โอเค', 'oo khee', 'okay'],
+  ['ไว้', 'wái', 'to keep; to leave (somewhere)'],
+];
+
+export const BLOCK_GLOSSARY: Record<string, { pronunciation: string; english: string }> = Object.fromEntries(
+  GLOSSARY.map(([thai, pronunciation, english]) => [thai, { pronunciation, english }])
+);
+
 /** Every order of the blocks that counts as right, the main one first. */
 export function acceptedOrders(sentence: OrderSentence): string[][] {
   return [sentence.chunks, ...(sentence.alsoOk ?? [])];

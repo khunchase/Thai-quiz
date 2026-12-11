@@ -7,6 +7,7 @@ import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-sto
 import { explainTones, type SyllableTone } from '../../lib/tone';
 import { TONE_STYLE } from './tone-style';
 import { ToneColoredThai } from './ThaiWord';
+import { ToneExplanation } from './ToneExplanation';
 
 function partsSpellWord(word: Word): boolean {
   const strip = (s: string) => s.replace(/\s+/g, '').normalize('NFC');
@@ -102,7 +103,7 @@ function usePartWord(): (part: WordPart, pronunciation?: string) => Word {
  * that word's card, and its own parts can be tapped in turn.
  */
 export function WordBreakdown({ word }: { word: Word }) {
-  const [trail, setTrail] = useState<Word[]>([]);
+  const [opened, setOpened] = useState<Word | null>(null);
   const toWord = usePartWord();
   const groups = useMemo(() => partSyllables(word), [word]);
   if (!word.breakdown || word.breakdown.length < 2) return null;
@@ -111,21 +112,31 @@ export function WordBreakdown({ word }: { word: Word }) {
   return (
     <div className="w-full flex flex-col gap-2">
       <div className="text-txt-primary text-lg font-bold">Made of</div>
-      <PartList parts={word.breakdown} groups={groups} onOpen={(part, i) => setTrail([toWord(part, pron(i))])} />
-      {trail.length > 0 &&
-        createPortal(
-          <WordPeek
-            word={trail[trail.length - 1]}
-            canGoBack={trail.length > 1}
-            onBack={() => setTrail((t) => t.slice(0, -1))}
-            onClose={() => setTrail([])}
-            onOpen={(part, i, groups) =>
-              setTrail((t) => [...t, toWord(part, groups?.[i].map((s) => s.pronunciation).join(' '))])
-            }
-          />,
-          document.body
-        )}
+      <PartList parts={word.breakdown} groups={groups} onOpen={(part, i) => setOpened(toWord(part, pron(i)))} />
+      {opened && <WordPopup word={opened} onClose={() => setOpened(null)} />}
     </div>
+  );
+}
+
+/**
+ * A word's card in a popup over everything. Its parts can be tapped to open
+ * their own cards, with Back to return.
+ */
+export function WordPopup({ word, onClose }: { word: Word; onClose: () => void }) {
+  const [trail, setTrail] = useState<Word[]>([]);
+  const toWord = usePartWord();
+  const shown = trail.length ? trail[trail.length - 1] : word;
+  return createPortal(
+    <WordPeek
+      word={shown}
+      canGoBack={trail.length > 0}
+      onBack={() => setTrail((t) => t.slice(0, -1))}
+      onClose={onClose}
+      onOpen={(part, i, groups) =>
+        setTrail((t) => [...t, toWord(part, groups?.[i].map((s) => s.pronunciation).join(' '))])
+      }
+    />,
+    document.body
   );
 }
 
@@ -220,8 +231,14 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
         </button>
 
         <BreakdownHeadword word={word} className="text-5xl" />
-        <div className="text-txt-secondary text-lg">{word.pronunciation ?? word.romanization}</div>
-        <div className="text-txt-primary text-2xl font-bold text-center">{word.english}</div>
+        {(word.pronunciation ?? word.romanization) && (
+          <div className="text-txt-secondary text-lg">{word.pronunciation ?? word.romanization}</div>
+        )}
+        {word.english ? (
+          <div className="text-txt-primary text-2xl font-bold text-center">{word.english}</div>
+        ) : (
+          <div className="text-txt-tertiary text-sm text-center">Not in your word list yet. Tap play to hear it.</div>
+        )}
         <AudioButton text={word.thai} />
         {category && (
           <span className="mt-1 px-3 py-1 rounded-lg bg-accent/15 text-accent text-sm font-semibold">
@@ -235,6 +252,7 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
             <PartList parts={parts} groups={groups} onOpen={(part, i) => onOpen(part, i, groups)} />
           </div>
         )}
+        {word.pronunciation && <ToneExplanation word={word} className="mt-3" />}
       </div>
     </div>
   );
