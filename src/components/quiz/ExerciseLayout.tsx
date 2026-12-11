@@ -129,8 +129,9 @@ export function ExerciseLayout({
   return (
     <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
       <ExerciseHeader {...header} onHelp={() => setOpenFor(word.id)} helpLabel="Show word info" />
-      {/* Bottom padding clears the collapsed sheet. */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-2 pb-[calc(9rem+env(safe-area-inset-bottom))] flex flex-col gap-4">
+      {/* Bottom padding clears the collapsed sheet. Children never shrink: when the content is taller than the
+          screen it scrolls, instead of squashing a box (like the Order answer row) so its blocks spill out. */}
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-2 pb-[calc(9rem+env(safe-area-inset-bottom))] flex flex-col gap-4 [&>*]:shrink-0">
         {children}
       </div>
       <ItemSheet
