@@ -8,6 +8,7 @@ import { AccentButton, GhostButton } from '../ui/Button';
 import { ExerciseLayout, type ExerciseFrame } from './ExerciseLayout';
 import { WordPopup } from './WordBreakdown';
 import { useWordLookup } from './use-word-lookup';
+import { ToneColoredThai } from './ThaiWord';
 import type { Word } from '../../types/word';
 
 interface Props extends ExerciseFrame {
@@ -49,6 +50,8 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
   /** The word whose card is open, after answering. */
   const [peek, setPeek] = useState<Word | null>(null);
   const lookup = useWordLookup();
+  /** A block's Thai, each syllable in its tone's color when tone colors are on. */
+  const colored = (thai: string) => <ToneColoredThai text={thai} pronunciation={lookup(thai).pronunciation} />;
   /** The block pressed, where, and the answer row as it was then (it can't change mid-drag). */
   const press = useRef<{
     block: number;
@@ -253,7 +256,7 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
               className={`${blockBase} ${style} ${answered ? 'active:scale-95' : 'cursor-grab active:scale-95'}`}
               {...(answered ? { onClick: () => tap(item) } : handlers(item, 'answer'))}
             >
-              {sentence.chunks[item]}
+              {colored(sentence.chunks[item])}
             </button>
           );
         })}
@@ -278,7 +281,7 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
                 className={`${blockBase} bg-app-surface border-border text-txt-primary cursor-grab active:scale-95`}
                 {...handlers(block, 'bank')}
               >
-                {sentence.chunks[block]}
+                {colored(sentence.chunks[block])}
               </button>
             );
           })}
@@ -311,7 +314,7 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
                   onClick={() => setPeek(lookup(chunk))}
                   className={`${blockBase} bg-app-card border-border text-txt-primary active:scale-95`}
                 >
-                  {chunk}
+                  {colored(chunk)}
                 </button>
               ))}
             </div>
@@ -336,7 +339,7 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
             className={`${blockBase} fixed z-[70] pointer-events-none bg-app-card border-accent text-txt-primary shadow-[0_8px_24px_rgba(0,0,0,0.5)] scale-105`}
             style={{ left: drag.x - drag.grabX, top: drag.y - drag.grabY, width: drag.width }}
           >
-            {heldText}
+            {colored(heldText)}
           </div>,
           document.body
         )}
