@@ -2,6 +2,9 @@
 // quiz shuffles for you to put back together. Thai is written without spaces,
 // so the blocks are split by hand here rather than by code.
 //
+// The Order quiz uses the everyday DAILY sentences at the bottom; the earlier
+// ones are kept as CLASSIC_ORDER_SENTENCES.
+//
 // Each sentence practises one starter word (`wordId`) and is graded through
 // that word's spaced-repetition progress. `alsoOk` lists other orders that are
 // just as natural (time words can usually go first or last), so they're marked
@@ -370,19 +373,121 @@ const MORE: [string, string, string, ...string[]][] = [
   ['transport-boat', 'เรา นั่ง เรือ ไป เกาะ', 'We took a boat to the island.'],
 ];
 
-const split = (blocks: string) => blocks.split(' ');
-for (const [wordId, blocks, english, ...alsoOk] of MORE) {
-  SENTENCES.push({ wordId, chunks: split(blocks), english, ...(alsoOk.length ? { alsoOk: alsoOk.map(split) } : {}) });
-}
+// Everyday conversation in longer sentences: parents talking about their
+// kids, and friends sharing their lives. Each joins two clauses with a
+// connector (because, so, that/which, due to, if, when, although…), and most
+// practise that connector. These are what the Order quiz asks.
+const DAILY: [string, string, string, ...string[]][] = [
+  // Parents talking about their kids
+  ['conj-because', 'วันนี้ ลูก ไม่ ได้ ไป โรงเรียน เพราะ มี ไข้ สูง', "My kid didn't go to school today because they have a high fever.", 'ลูก ไม่ ได้ ไป โรงเรียน วันนี้ เพราะ มี ไข้ สูง'],
+  ['conj-because', 'ฉัน ง่วง มาก เพราะ เมื่อคืน ลูก ร้องไห้ ทั้ง คืน', "I'm so sleepy because the baby cried all night."],
+  ['conj-because', 'ฉัน ไม่ ให้ ลูก เล่น มือถือ เพราะ กลัว เสีย สายตา', "I don't let my kid use the phone because I worry it'll hurt their eyes."],
+  ['conj-so', 'ลูก ไม่ ยอม กิน ผัก ฉัน ก็เลย ซ่อน ไว้ ใน ข้าวผัด', "My kid won't eat vegetables, so I hide them in the fried rice."],
+  ['conj-so', 'เมื่อวาน ฝน ตก หนัก เรา ก็เลย อยู่ บ้าน ทั้ง วัน', 'It rained hard yesterday, so we stayed home all day.'],
+  ['conj-therefore', 'ค่าเทอม แพง ขึ้น ทุก ปี ดังนั้น เรา ต้อง เก็บ เงิน ตั้งแต่ ตอนนี้', 'School fees go up every year, so we have to start saving now.'],
+  ['conj-due-to', 'เนื่องจาก โรงเรียน ปิด สัปดาห์ นี้ ยาย จะ มา ช่วย ดู ลูก', "Because school is closed this week, Grandma is coming to help with the kids."],
+  ['conj-thus', 'ลูก ตั้งใจ เรียน มาก จึง ได้ คะแนน ดี', 'My kid studied really hard, so they got good grades.'],
+  ['dir-that-rel', 'ครู ที่ สอน ลูก ฉัน ใจดี มาก', 'The teacher who teaches my kid is really kind.'],
+  ['dir-that-rel', 'ลูก ชอบ ของเล่น ที่ คุณ ซื้อ ให้ มาก', 'My kid really loves the toy that you bought them.'],
+  ['verb-say', 'หมอ บอก ว่า ลูก ต้อง พักผ่อน อีก สอง วัน', 'The doctor said my kid needs to rest for two more days.'],
+  ['verb-say', 'ลูก บอก ว่า ไม่ อยาก ไป โรงเรียน เพราะ โดน เพื่อน แกล้ง', "My kid says they don't want to go to school because other kids tease them."],
+  ['emotions-worried', 'ฉัน กังวล ว่า ลูก จะ ปรับตัว ที่ โรงเรียน ใหม่ ไม่ ได้', "I'm worried that my kid won't settle in at the new school."],
+  ['conj-if', 'ถ้า ลูก ทำ การบ้าน เสร็จ แล้ว ก็ ดู ทีวี ได้', 'If the kids have finished their homework, they can watch TV.'],
+  ['conj-if', 'ถ้า พรุ่งนี้ อากาศ ดี เรา จะ พา ลูก ไป ทะเล', "If the weather's nice tomorrow, we'll take the kids to the beach.", 'เรา จะ พา ลูก ไป ทะเล ถ้า พรุ่งนี้ อากาศ ดี'],
+  ['conj-when', 'เมื่อ ลูก โต ขึ้น เขา จะ เข้าใจ', "When the kids grow up, they'll understand."],
+  ['conj-when-time', 'ตอนที่ ลูก ยัง เล็ก ฉัน ไม่ ค่อย ได้ นอน เลย', 'When my kid was little, I hardly got any sleep.'],
+  ['conj-before', 'ก่อนที่ จะ นอน ลูก ต้อง แปรงฟัน ทุก คืน', 'Before bed, the kids have to brush their teeth every night.', 'ลูก ต้อง แปรงฟัน ทุก คืน ก่อนที่ จะ นอน'],
+  ['conj-after', 'หลังจากที่ ลูก หลับ แล้ว เรา ก็ ได้ ดู หนัง ด้วยกัน', 'After the kids fall asleep, we finally get to watch a movie together.'],
+  ['conj-while', 'ขณะที่ ฉัน ทำอาหาร สามี ก็ อาบน้ำ ให้ ลูก', 'While I cook, my husband gives the kids their bath.'],
+  ['conj-while-during', 'ระหว่างที่ เรา ไป ทำงาน ยาย จะ ดู ลูก ให้', "While we're at work, Grandma looks after the kids."],
+  ['conj-until', 'ลูก ไม่ ยอม นอน จนกว่า แม่ จะ อ่าน นิทาน ให้ ฟัง', "My kid won't go to sleep until Mommy reads them a story."],
+  ['conj-until-past', 'เมื่อคืน ลูก ไอ จนกระทั่ง เช้า ฉัน ก็เลย ไม่ ได้ นอน', "Last night my kid coughed until morning, so I didn't get any sleep."],
+  ['conj-since', 'ลูก ไอ ตั้งแต่ วันจันทร์ แล้ว ยัง ไม่ หาย เลย', "My kid has been coughing since Monday and still isn't better."],
+  ['conj-once', 'พอ ลูก เห็น ยาย ก็ วิ่ง ไป กอด ทันที', 'As soon as the kids saw Grandma, they ran over to hug her.'],
+  ['conj-as-soon-as', 'ทันทีที่ ถึง บ้าน ลูก ก็ วิ่ง ไป หา หมา', 'The moment they get home, the kids run to find the dog.'],
+  ['conj-every-time', 'ทุกครั้งที่ ไป ห้าง ลูก จะ ขอ ซื้อ ของเล่น', 'Every time we go to the mall, my kid asks for a toy.'],
+  ['conj-but', 'ลูก ฉัน ชอบ อ่าน หนังสือ แต่ ไม่ ชอบ เขียน', "My kid loves reading but doesn't like writing."],
+  ['conj-although', 'แม้ว่า เลี้ยง ลูก จะ เหนื่อย แต่ ก็ มีความสุข มาก', 'Although raising kids is tiring, it makes me very happy.'],
+  ['conj-even-though', 'ถึงแม้ว่า ลูก จะ ป่วย เขา ก็ ยัง อยาก ไป โรงเรียน', 'Even though my kid is sick, they still want to go to school.'],
+  ['conj-despite', 'ลูก กิน ขนม อีก แล้ว ทั้งที่ เพิ่ง กิน ข้าว ไป', 'The kids are eating snacks again even though they just had a meal.'],
+  ['conj-in-order-to', 'เรา ย้าย บ้าน มา ใกล้ โรงเรียน เพื่อ ให้ ลูก เดินทาง สะดวก', 'We moved closer to the school to make the trip easier for the kids.'],
+  ['conj-so-that', 'ฉัน ตื่น เช้า เพื่อที่จะ ทำ อาหารเช้า ให้ ลูก', 'I get up early so that I can make the kids breakfast.'],
+  ['conj-instead', 'แทนที่จะ เล่น เกม ลูก ควร ออก ไป เล่น ข้างนอก บ้าง', 'Instead of playing games, the kids should go play outside sometimes.'],
+  ['conj-as-long-as', 'ตราบใดที่ ลูก มีความสุข ฉัน ก็ พอใจ แล้ว', "As long as my kids are happy, I'm content."],
+  ['conj-in-case', 'ฉัน พก ยา ไว้ ในกรณีที่ ลูก ไม่ สบาย', 'I carry medicine in case the kids get sick.'],
+  ['conj-no-matter', 'ไม่ว่า จะ เหนื่อย แค่ไหน แม่ ก็ รัก ลูก เสมอ', 'No matter how tired I am, Mommy always loves you.'],
+  ['conj-whereas', 'ลูกชาย ชอบ เล่น ฟุตบอล ส่วน ลูกสาว ชอบ วาดรูป', 'My son loves football, whereas my daughter loves drawing.'],
+  ['conj-or', 'เสาร์อาทิตย์ นี้ จะ พา ลูก ไป สวนสัตว์ หรือ ไป ทะเล ดี', 'This weekend, should we take the kids to the zoo or to the beach?'],
+  ['conj-moreover', 'โรงเรียน นี้ ใกล้ บ้าน นอกจากนี้ ครู ก็ ใจดี ด้วย', "This school is close to home, and on top of that the teachers are kind."],
+  ['conj-and', 'ลูก ทำ การบ้าน เสร็จ แล้ว และ ช่วย ล้าง จาน ด้วย', 'The kids finished their homework and helped wash the dishes too.'],
 
-/** Word-order sentences for each word id that has any. */
-export const ORDER_SENTENCES: Record<string, OrderSentence[]> = SENTENCES.reduce<Record<string, OrderSentence[]>>(
-  (acc, s) => {
+  // Sharing personal life
+  ['conj-because', 'ฉัน มา สาย เพราะ รถ ติด มาก', "I'm late because the traffic was terrible."],
+  ['conj-because', 'ฉัน อยาก เปลี่ยน งาน เพราะ ไม่ ค่อย มี เวลา ให้ ครอบครัว', "I want to change jobs because I barely have time for my family."],
+  ['conj-because', 'ปีนี้ เรา ไม่ ได้ ไปเที่ยว เพราะ ต้อง เก็บ เงิน ซื้อ บ้าน', "We didn't travel this year because we're saving to buy a house."],
+  ['conj-so', 'ช่วงนี้ งาน ยุ่ง มาก ฉัน ก็เลย ไม่ ได้ ออกกำลังกาย เลย', "Work has been so busy lately that I haven't exercised at all."],
+  ['conj-so', 'ฉัน ลืม กุญแจ ไว้ ใน บ้าน ก็เลย เข้า บ้าน ไม่ ได้', "I left my keys inside, so I couldn't get into the house."],
+  ['conj-therefore', 'ค่าเช่า ขึ้น อีก แล้ว ดังนั้น เรา อาจจะ ต้อง ย้าย บ้าน', 'The rent went up again, so we might have to move.'],
+  ['conj-due-to', 'เนื่องจาก ช่วงนี้ เครียด เรื่อง งาน ฉัน ก็เลย นอน ไม่ หลับ', "Because I've been stressed about work lately, I can't sleep."],
+  ['conj-thus', 'เขา ทำงาน หนัก มาก จึง ได้ เลื่อน ตำแหน่ง', 'They worked really hard, so they got promoted.'],
+  ['dir-that-rel', 'ร้าน กาแฟ ที่ เพิ่ง เปิด ใหม่ อร่อย มาก', 'The coffee shop that just opened is really good.'],
+  ['dir-that-rel', 'เพื่อน ที่ ฉัน รู้จัก ตั้งแต่ เด็ก กำลัง จะ แต่งงาน', "A friend I've known since childhood is getting married."],
+  ['verb-say', 'แฟน ฉัน บอก ว่า อยาก ไปเที่ยว ญี่ปุ่น ปีหน้า', 'My partner says they want to go to Japan next year.'],
+  ['verb-say', 'ฉัน คิด ว่า เรา ควร ใช้ เวลา กับ ครอบครัว มาก ขึ้น', 'I think we should spend more time with family.'],
+  ['emotions-regret', 'ฉัน เสียดาย ที่ ไม่ ได้ ไป งานแต่ง ของ เพื่อน', "I'm sorry I missed my friend's wedding."],
+  ['emotions-sorry-sad', 'ฉัน เสียใจ ที่ ได้ ยิน ว่า คุณ ป่วย', "I'm sorry to hear that you've been sick."],
+  ['adj-sure', 'ฉัน ไม่ แน่ใจ ว่า จะ กลับ บ้าน ทัน กิน ข้าวเย็น หรือเปล่า', "I'm not sure I'll be home in time for dinner."],
+  ['conj-if', 'ถ้า คุณ ว่าง เสาร์อาทิตย์ นี้ มา กิน ข้าว ที่ บ้าน สิ', "If you're free this weekend, come have dinner at our place."],
+  ['conj-if', 'ถ้า ฉัน มี เวลา มาก กว่า นี้ ฉัน อยาก เรียน ทำอาหาร', "If I had more time, I'd like to learn to cook."],
+  ['conj-when', 'เมื่อ อายุ มาก ขึ้น ฉัน อยาก ย้าย ไป อยู่ ต่างจังหวัด', "When I'm older, I want to move to the countryside."],
+  ['conj-when-time', 'ตอนที่ ฉัน ยัง เป็น นักศึกษา ฉัน ทำงานพิเศษ ทุก คืน', 'When I was a student, I worked a part-time job every night.'],
+  ['conj-before', 'ก่อนที่ จะ แต่งงาน เรา คบ กัน ห้า ปี', 'Before we got married, we dated for five years.'],
+  ['conj-after', 'หลังจากที่ เลิก งาน ฉัน ชอบ ไป วิ่ง ที่ สวน', 'After work, I like going for a run in the park.'],
+  ['conj-while', 'ขณะที่ ฉัน ขับรถ กลับ บ้าน ฝน ก็ ตก หนัก มาก', 'While I was driving home, it started pouring.'],
+  ['conj-while-during', 'ระหว่างที่ รอ รถไฟฟ้า ฉัน ชอบ ฟัง พอดแคสต์', 'While waiting for the skytrain, I like listening to podcasts.'],
+  ['conj-until', 'ฉัน จะ ไม่ ซื้อ รถ ใหม่ จนกว่า จะ เก็บ เงิน ได้ พอ', "I won't buy a new car until I've saved enough."],
+  ['conj-since', 'เรา รู้จัก กัน ตั้งแต่ เรียน มหาวิทยาลัย', "We've known each other since university."],
+  ['conj-once', 'พอ ถึง วันศุกร์ ฉัน ก็ รู้สึก ผ่อนคลาย ขึ้น', 'Once Friday comes around, I feel more relaxed.'],
+  ['conj-as-soon-as', 'ทันทีที่ ถึง บ้าน ฉัน ก็ อาบน้ำ แล้ว นอน เลย', 'As soon as I got home, I showered and went straight to bed.'],
+  ['conj-every-time', 'ทุกครั้งที่ กลับ บ้าน แม่ จะ ทำ อาหาร ที่ ฉัน ชอบ', 'Every time I go home, Mom cooks my favorite food.'],
+  ['conj-but', 'ฉัน อยาก ไปเที่ยว แต่ ไม่ มี วันหยุด เลย', "I want to travel, but I don't have any days off."],
+  ['conj-but', 'งาน ใหม่ เงินเดือน ดี กว่า แต่ ไกล บ้าน มาก', 'The new job pays better, but it is really far from home.'],
+  ['conj-although', 'แม้ว่า จะ เหนื่อย จาก งาน ฉัน ก็ ยัง ไป ยิม', "Although I'm tired from work, I still go to the gym."],
+  ['conj-even-though', 'ถึงแม้ว่า เรา จะ อยู่ ไกล กัน เรา ก็ ยัง คุย กัน ทุก วัน', 'Even though we live far apart, we still talk every day.'],
+  ['conj-despite', 'เขา ยัง ไป ทำงาน ทั้งที่ ไม่ สบาย', "They still went to work even though they weren't well."],
+  ['conj-in-order-to', 'ฉัน เรียน ภาษาไทย เพื่อ คุย กับ ครอบครัว ของ แฟน', "I'm learning Thai to talk with my partner's family."],
+  ['conj-so-that', 'ฉัน เก็บ เงิน ทุก เดือน เพื่อที่จะ ซื้อ บ้าน', 'I save money every month so that I can buy a house.'],
+  ['conj-instead', 'แทนที่จะ สั่ง อาหาร เรา ลอง ทำ กิน เอง ดีกว่า', "Instead of ordering food, let's try cooking ourselves."],
+  ['conj-as-long-as', 'ตราบใดที่ เรา มี สุขภาพ ดี ทุกอย่าง ก็ โอเค', "As long as we're healthy, everything is okay."],
+  ['conj-in-case', 'ฉัน ซื้อ ประกัน ไว้ ในกรณีที่ เกิด อุบัติเหตุ', 'I took out insurance in case there is an accident.'],
+  ['conj-no-matter', 'ไม่ว่า จะ ยุ่ง แค่ไหน ฉัน ก็ โทร หา แม่ ทุก วัน', 'No matter how busy I am, I call my mom every day.'],
+  ['conj-whereas', 'ฉัน ชอบ ทะเล ส่วน แฟน ชอบ ภูเขา', 'I like the beach, whereas my partner likes the mountains.'],
+  ['conj-or', 'คืนนี้ จะ ดู หนัง ที่ บ้าน หรือ ออก ไป กิน ข้าว ข้างนอก', 'Tonight, shall we watch a movie at home or go out to eat?'],
+  ['conj-moreover', 'ที่ทำงาน ใหม่ ใกล้ บ้าน นอกจากนี้ หัวหน้า ก็ ใจดี', 'My new workplace is close to home, and on top of that my boss is nice.'],
+  ['conj-and', 'ฉัน ตื่น ตีหก และ ไป ถึง ที่ทำงาน แปดโมง', 'I wake up at six and get to work at eight.'],
+];
+
+const split = (blocks: string) => blocks.split(' ');
+const fromRows = (rows: [string, string, string, ...string[]][]): OrderSentence[] =>
+  rows.map(([wordId, blocks, english, ...alsoOk]) => ({
+    wordId,
+    chunks: split(blocks),
+    english,
+    ...(alsoOk.length ? { alsoOk: alsoOk.map(split) } : {}),
+  }));
+SENTENCES.push(...fromRows(MORE));
+
+const byWord = (sentences: OrderSentence[]) =>
+  sentences.reduce<Record<string, OrderSentence[]>>((acc, s) => {
     (acc[s.wordId] ??= []).push(s);
     return acc;
-  },
-  {}
-);
+  }, {});
+
+/** Daily-life word-order sentences for each word id that has any: what the Order quiz uses. */
+export const ORDER_SENTENCES: Record<string, OrderSentence[]> = byWord(fromRows(DAILY));
+
+/** The earlier textbook-style sentences (travel, shopping, single words), kept out of the quiz for now. */
+export const CLASSIC_ORDER_SENTENCES: Record<string, OrderSentence[]> = byWord(SENTENCES);
 
 /** Every order of the blocks that counts as right, the main one first. */
 export function acceptedOrders(sentence: OrderSentence): string[][] {
