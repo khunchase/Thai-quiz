@@ -102,6 +102,23 @@ export function SettingsPage() {
       </Card>
 
       <Card>
+        <label className="flex items-center justify-between py-1">
+          <div>
+            <div>Check the sounds too</div>
+            <div className="text-txt-tertiary text-xs mt-0.5">
+              In 🎤 Speak, also check the word itself with your phone's Thai speech recognition (needs internet).
+            </div>
+          </div>
+          <input
+            type="checkbox"
+            checked={settings.speakWordCheck}
+            onChange={(e) => updateSettings({ speakWordCheck: e.target.checked })}
+            className="w-5 h-5 accent-accent shrink-0 ml-3"
+          />
+        </label>
+      </Card>
+
+      <Card>
         <div className="flex items-center justify-between gap-3">
           <div>
             <div>Your normal pitch</div>
