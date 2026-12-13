@@ -108,8 +108,17 @@ function median(values: number[]): number {
  * (short gaps bridged), with octave jumps folded back and a median filter to
  * steady it. Null when there's too little voice to judge.
  */
-export function voicedContour(track: PitchPoint[]): number[] | null {
-  // Longest run of voiced frames, allowing gaps of up to 3 frames.
+/**
+ * Where the word is in a recording (seconds): the longest voiced stretch,
+ * the same one `voicedContour` reads. Null when nothing was voiced.
+ */
+export function voicedSpan(track: PitchPoint[]): { start: number; end: number } | null {
+  const run = longestVoicedRun(track);
+  return run ? { start: track[run[0]].t, end: track[run[1]].t } : null;
+}
+
+/** First and last frame index of the longest voiced run, allowing gaps of up to 3 frames. */
+function longestVoicedRun(track: PitchPoint[]): [number, number] | null {
   let bestStart = -1;
   let bestEnd = -1;
   let start = -1;
@@ -123,7 +132,13 @@ export function voicedContour(track: PitchPoint[]): number[] | null {
       bestEnd = lastVoiced;
     }
   }
-  if (bestStart === -1) return null;
+  return bestStart === -1 ? null : [bestStart, bestEnd];
+}
+
+export function voicedContour(track: PitchPoint[]): number[] | null {
+  const run = longestVoicedRun(track);
+  if (!run) return null;
+  const [bestStart, bestEnd] = run;
   let hz = track
     .slice(bestStart, bestEnd + 1)
     .map((p) => p.hz)

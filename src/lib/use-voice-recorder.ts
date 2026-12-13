@@ -12,8 +12,8 @@ export interface Recording {
   peak: number;
 }
 
-/** Never record longer than this, even if the button is still held. */
-const MAX_MS = 8000;
+/** Each try records this long (a tap on the mic stops it sooner); the word is found inside it afterwards. */
+export const RECORD_MS = 2500;
 
 const supported = () =>
   typeof navigator !== 'undefined' &&
@@ -24,8 +24,8 @@ const supported = () =>
 /** The microphone is opened for each try and closed straight after, so it's never left on. */
 
 /**
- * The microphone, for one short utterance at a time. `record()` listens until
- * `stop()` is called (the mic button is let go) and resolves with the pitch
+ * The microphone, for one short utterance at a time. `record()` listens for
+ * RECORD_MS (or until `stop()`) and resolves with the pitch
  * track and a playable recording.
  */
 export function useVoiceRecorder() {
@@ -36,7 +36,7 @@ export function useVoiceRecorder() {
   const urlRef = useRef<string | null>(null);
 
   const cancelRef = useRef<(() => void) | null>(null);
-  /** Let go before the mic had opened: stop as soon as it does. */
+  /** Stopped before the mic had opened: stop as soon as it does. */
   const stopEarlyRef = useRef(false);
   useEffect(
     () => () => {
@@ -179,7 +179,7 @@ export function useVoiceRecorder() {
         const hz = track.length < 2 ? null : detectPitch(frame, ctx.sampleRate, minRms);
         track.push({ t: now / 1000, hz, rms: level });
         if (track.length % 3 === 0) setLive([...track]);
-        if (now > MAX_MS || stopEarlyRef.current) {
+        if (now > RECORD_MS || stopEarlyRef.current) {
           finish();
           return;
         }

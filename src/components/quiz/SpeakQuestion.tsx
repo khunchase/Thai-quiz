@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { QuizQuestion, Grade } from '../../types/quiz';
 import type { Tone } from '../../lib/tone';
 import { toneQuizSyllables } from '../../lib/tone';
-import { classifyTone, TONE_TEMPLATES, voicedContour, type ToneGuess } from '../../lib/pitch';
-import { useVoiceRecorder, type Recording } from '../../lib/use-voice-recorder';
+import { classifyTone, TONE_TEMPLATES, voicedContour, voicedSpan, type ToneGuess } from '../../lib/pitch';
+import { RECORD_MS, useVoiceRecorder, type Recording } from '../../lib/use-voice-recorder';
 import { matchWord, startWordCheck, wordCheckSupported, type Heard, type WordCheck } from '../../lib/word-check';
 import { takeCalibrationOffer } from '../../lib/speak-calibration';
 import { GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
@@ -37,20 +37,23 @@ const CALIBRATION = { thai: 'มา', pronunciation: 'maa' };
 
 /** The sound check: not run, listening, didn't work, or what it heard. */
 type HeardState = null | 'listening' | 'failed' | Heard;
-type Attempt = { guess: ToneGuess; audioUrl?: string } | { error: string };
+/** One try: the tone heard, the recording, and where the word is in it (seconds). */
+type Attempt = { guess: ToneGuess; audioUrl?: string; span?: { start: number; end: number } } | { error: string };
 
 function analyse(recording: Recording, baselineHz: number | null): Attempt {
-  const length = recording.track.length ? recording.track[recording.track.length - 1].t : 0;
-  if (length < 0.35) return { error: 'Keep holding the mic down while you say the word, then let go.' };
   const contour = voicedContour(recording.track);
   if (!contour)
     return {
       error:
         recording.peak < 0.0005
           ? "The microphone isn't sending any sound. Check that no other app is using it, then try again."
-          : "Didn't catch that. Hold the mic while you say the word, and let go when you're done.",
+          : "Didn't catch that. Tap the mic, then say the word once, clearly.",
     };
-  return { guess: classifyTone(contour, baselineHz), audioUrl: recording.audioUrl };
+  return {
+    guess: classifyTone(contour, baselineHz),
+    audioUrl: recording.audioUrl,
+    span: voicedSpan(recording.track) ?? undefined,
+  };
 }
 
 /**
@@ -101,23 +104,24 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
   useEffect(() => () => checkRef.current?.cancel(), []);
   const canCheckSounds = wordCheckOn && wordCheckSupported();
 
-  /** Hold to say the word for the sound check; it listens until let go. */
-  function startSoundCheck() {
-    if (checkRef.current) return;
+  /** Tap to say the word for the sound check: it listens for a couple of seconds (tap again to stop sooner). */
+  async function soundCheck() {
+    if (checkRef.current) {
+      const check = checkRef.current;
+      checkRef.current = null;
+      setHeard((await check.finish()) ?? 'failed');
+      return;
+    }
     recorder.cancel();
     audioRef.current?.pause();
     const check = startWordCheck();
     if (!check) return setHeard('failed');
     checkRef.current = check;
     setHeard('listening');
-  }
-
-  async function endSoundCheck() {
-    const check = checkRef.current;
-    if (!check) return;
+    await new Promise((r) => setTimeout(r, RECORD_MS));
+    if (checkRef.current !== check) return;
     checkRef.current = null;
-    const result = await check.finish();
-    setHeard(result ?? 'failed');
+    setHeard((await check.finish()) ?? 'failed');
   }
 
   function stopSoundCheck() {
@@ -135,19 +139,19 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
 
   const busy = recorder.state === 'starting' || recorder.state === 'recording';
 
-  /** Hold the mic to say the word; it records until let go. */
-  function startSay() {
-    if (busy) return;
+  /** Tap the mic to say the word (tap again to stop sooner). */
+  function say() {
+    if (busy) return recorder.stop();
     void recordWord(baselineHz);
   }
 
   async function calibrate() {
-    if (busy) return;
+    if (busy) return recorder.stop();
     const recording = await recorder.record();
     if (!recording) return;
     const contour = voicedContour(recording.track);
     if (!contour) {
-      setCalibrationNote("Didn't catch that. Hold the mic down while you say มา, then let go.");
+      setCalibrationNote("Didn't catch that. Tap the mic and say มา once, a little louder.");
       return;
     }
     const sorted = [...contour].sort((a, b) => a - b);
@@ -172,12 +176,27 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
     setCalibrating(true);
   }
 
-  function playBack(url: string) {
+  /** Play back the try, just the word (a little either side), not the whole recording. */
+  function playBack(url: string, span?: { start: number; end: number }) {
     stopSoundCheck();
     recorder.cancel();
     audioRef.current?.pause();
-    audioRef.current = new Audio(url);
-    void audioRef.current.play();
+    const audio = new Audio(url);
+    audioRef.current = audio;
+    if (span) {
+      const from = Math.max(0, span.start - 0.15);
+      const length = span.end + 0.25 - from;
+      audio.currentTime = from;
+      audio.addEventListener(
+        'playing',
+        () => {
+          if (Math.abs(audio.currentTime - from) > 0.3) audio.currentTime = from;
+          setTimeout(() => audio.pause(), length * 1000);
+        },
+        { once: true },
+      );
+    }
+    void audio.play();
   }
 
   if (!syllable) return null;
@@ -227,11 +246,11 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
         <div className="rounded-xl border border-accent/50 bg-accent/5 px-4 py-4 flex flex-col items-center gap-3 text-center">
           <div className="text-txt-primary font-bold">Find your normal pitch</div>
           <div className="text-txt-secondary text-sm">
-            Hold the mic and say <span className={`${thaiFont} text-txt-primary text-xl font-semibold`}>{CALIBRATION.thai}</span> (
+            Tap the mic and say <span className={`${thaiFont} text-txt-primary text-xl font-semibold`}>{CALIBRATION.thai}</span> (
             {CALIBRATION.pronunciation}, a mid tone) once, in your relaxed everyday voice. That's all: it takes about
             5 seconds and is saved for next time. Then say the word above.
           </div>
-          <MicButton recording={busy} onPress={() => void calibrate()} onRelease={recorder.stop} />
+          <MicButton recording={busy} live={recorder.live} onClick={() => void calibrate()} />
           {recorder.state === 'recording' && <LevelMeter live={recorder.live} />}
           {calibrationNote && <div className="text-danger text-sm">{calibrationNote}</div>}
           <GhostButton onClick={() => setCalibrating(false)}>Not now</GhostButton>
@@ -242,14 +261,14 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
             <div className="text-danger text-sm text-center">{blocked}</div>
           ) : (
             <>
-              <MicButton recording={busy} onPress={startSay} onRelease={recorder.stop} />
+              <MicButton recording={busy} live={recorder.live} onClick={say} />
               {recorder.state === 'recording' && <LevelMeter live={recorder.live} />}
               <div className="text-txt-tertiary text-xs h-4">
                 {recorder.state === 'recording'
-                  ? 'Listening… let go when you’re done'
+                  ? 'Listening… say the word once'
                   : attempts.length
-                    ? 'Hold to try again'
-                    : 'Hold the mic and say the word'}
+                    ? 'Tap to try again'
+                    : 'Tap the mic and say the word'}
               </div>
             </>
           )}
@@ -280,24 +299,24 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
           )}
           {last.guess.tone !== target && <div className="text-txt-secondary text-sm leading-relaxed">{HOW_TO[target]}</div>}
           {last.audioUrl && (
-            <SecondaryButton onClick={() => playBack(last.audioUrl!)}>▶ Hear yourself</SecondaryButton>
+            <SecondaryButton onClick={() => playBack(last.audioUrl!, last.span)}>▶ Hear yourself</SecondaryButton>
           )}
           {canCheckSounds && (
             <div className="flex flex-col gap-2 border-t border-border pt-3">
               {heard !== null && heard !== 'listening' && <WordHeard heard={heard} thai={word.thai} thaiFont={thaiFont} />}
-              <HoldButton
-                onPress={startSoundCheck}
-                onRelease={() => void endSoundCheck()}
+              <button
+                type="button"
+                onClick={() => void soundCheck()}
                 className={`w-full rounded-xl px-4 py-3 font-semibold transition ${
                   heard === 'listening' ? 'bg-danger text-white' : 'bg-accent/15 text-accent'
                 }`}
               >
                 {heard === 'listening'
-                  ? `Listening… say ${word.thai}, then let go`
+                  ? `Listening… say ${word.thai} once`
                   : heard === null
-                    ? '🔤 Hold to check the sounds'
-                    : '🔤 Hold to check the sounds again'}
-              </HoldButton>
+                    ? '🔤 Check the sounds'
+                    : '🔤 Check the sounds again'}
+              </button>
             </div>
           )}
         </div>
@@ -354,77 +373,43 @@ function LevelMeter({ live }: { live: { hz: number | null; rms: number }[] }) {
   );
 }
 
-/**
- * A button that acts while it's held down: press to start, let go to stop.
- * Works with touch, mouse and the keyboard (Space or Enter).
- */
-function HoldButton({
-  onPress,
-  onRelease,
-  className,
-  children,
-  label,
+function MicButton({
+  recording,
+  live,
+  onClick,
 }: {
-  onPress: () => void;
-  onRelease: () => void;
-  className: string;
-  children: React.ReactNode;
-  label?: string;
+  recording: boolean;
+  live: { t: number }[];
+  onClick: () => void;
 }) {
-  const held = useRef(false);
-  const press = () => {
-    if (held.current) return;
-    held.current = true;
-    onPress();
-  };
-  const release = () => {
-    if (!held.current) return;
-    held.current = false;
-    onRelease();
-  };
+  // A ring that fills over the recording time.
+  const elapsed = recording && live.length ? Math.min(1, (live[live.length - 1].t * 1000) / RECORD_MS) : 0;
   return (
     <button
       type="button"
-      aria-label={label}
-      className={`select-none touch-none [-webkit-touch-callout:none] ${className}`}
-      onPointerDown={(e) => {
-        e.preventDefault();
-        e.currentTarget.setPointerCapture(e.pointerId);
-        press();
-      }}
-      onPointerUp={release}
-      onPointerCancel={release}
-      onLostPointerCapture={release}
-      onContextMenu={(e) => e.preventDefault()}
-      onKeyDown={(e) => {
-        if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
-          e.preventDefault();
-          press();
-        }
-      }}
-      onKeyUp={(e) => {
-        if (e.key === ' ' || e.key === 'Enter') release();
-      }}
-      onBlur={release}
-    >
-      {children}
-    </button>
-  );
-}
-
-function MicButton({ recording, onPress, onRelease }: { recording: boolean; onPress: () => void; onRelease: () => void }) {
-  return (
-    <HoldButton
-      onPress={onPress}
-      onRelease={onRelease}
-      label={recording ? 'Recording, let go to stop' : 'Hold to record'}
-      className={`relative w-20 h-20 rounded-full flex items-center justify-center text-3xl transition ${
-        recording ? 'bg-danger text-white scale-110' : 'bg-accent text-app-bg'
+      onClick={onClick}
+      aria-label={recording ? 'Stop recording' : 'Record'}
+      className={`relative w-20 h-20 rounded-full flex items-center justify-center text-3xl transition active:scale-95 ${
+        recording ? 'bg-danger text-white' : 'bg-accent text-app-bg'
       }`}
     >
-      {recording && <span className="absolute inset-0 rounded-full bg-danger/40 animate-ping" />}
+      {recording && (
+        <svg viewBox="0 0 40 40" className="absolute -inset-1.5 -rotate-90" aria-hidden>
+          <circle
+            cx="20"
+            cy="20"
+            r="19"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            className="text-danger"
+            pathLength={1}
+            strokeDasharray={`${elapsed} 1`}
+          />
+        </svg>
+      )}
       <span className="relative">🎤</span>
-    </HoldButton>
+    </button>
   );
 }
 
