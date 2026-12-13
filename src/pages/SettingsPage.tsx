@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { offerCalibrationAgain } from '../lib/speak-calibration';
 import { useSettingsStore, type ThaiFontStyle } from '../stores/settings-store';
 import { useProgressStore } from '../stores/progress-store';
 import { usePwaStore } from '../stores/pwa-store';
@@ -129,7 +130,14 @@ export function SettingsPage() {
             </div>
           </div>
           {settings.voiceBaselineHz !== null && (
-            <GhostButton onClick={() => updateSettings({ voiceBaselineHz: null })}>Reset</GhostButton>
+            <GhostButton
+              onClick={() => {
+                updateSettings({ voiceBaselineHz: null });
+                offerCalibrationAgain();
+              }}
+            >
+              Reset
+            </GhostButton>
           )}
         </div>
       </Card>

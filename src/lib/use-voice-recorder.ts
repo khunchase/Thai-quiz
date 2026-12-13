@@ -26,31 +26,15 @@ const supported = () =>
   !!(window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext);
 
 /**
- * The open microphone, shared by every speaking question so moving to the
- * next word doesn't ask for it again (or lose the running audio context).
- * It's released a little while after the last question using it leaves.
+ * The microphone is opened for each try and closed straight after, so it's
+ * never left on between words, while sounds play, or after leaving. Once it
+ * has been allowed in this visit, later tries can start without a tap.
  */
-const mic: {
-  ctx: AudioContext | null;
-  stream: MediaStream | null;
-  analyser: AnalyserNode | null;
-  users: number;
-  releaseTimer: ReturnType<typeof setTimeout> | null;
-} = { ctx: null, stream: null, analyser: null, users: 0, releaseTimer: null };
+let micAllowed = false;
 
-const RELEASE_AFTER_MS = 20000;
-
-function releaseMic() {
-  mic.stream?.getTracks().forEach((t) => t.stop());
-  void mic.ctx?.close();
-  mic.stream = null;
-  mic.ctx = null;
-  mic.analyser = null;
-}
-
-/** Whether the microphone is already open (so recording can start without a tap). */
+/** Whether the microphone has already been allowed in this visit (so listening can start without a tap). */
 export function micIsOpen(): boolean {
-  return !!mic.stream?.active;
+  return micAllowed;
 }
 
 /**
@@ -65,16 +49,14 @@ export function useVoiceRecorder() {
   const stopRef = useRef<(() => void) | null>(null);
   const urlRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    mic.users++;
-    if (mic.releaseTimer) clearTimeout(mic.releaseTimer);
-    mic.releaseTimer = null;
-    return () => {
-      stopRef.current?.();
+  const cancelRef = useRef<(() => void) | null>(null);
+  useEffect(
+    () => () => {
+      cancelRef.current?.();
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-      if (--mic.users === 0) mic.releaseTimer = setTimeout(releaseMic, RELEASE_AFTER_MS);
-    };
-  }, []);
+    },
+    [],
+  );
 
   const record = useCallback(async (): Promise<Recording | null> => {
     if (!supported()) {
@@ -83,32 +65,30 @@ export function useVoiceRecorder() {
     }
     setState('starting');
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    let stream: MediaStream;
     try {
-      if (!mic.stream?.active) {
-        releaseMic();
-        mic.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        // Make the audio context only now: on iOS a context made before the microphone opens can run at
-        // the wrong sample rate and hear nothing.
-        const ctx = new Ctx();
-        const source = ctx.createMediaStreamSource(mic.stream);
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 2048;
-        source.connect(analyser);
-        mic.ctx = ctx;
-        mic.analyser = analyser;
-      }
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      micAllowed = true;
     } catch {
       setState('denied');
       return null;
     }
-    const ctx = mic.ctx!;
+    // Make the audio context only now: on iOS a context made before the microphone opens can run at
+    // the wrong sample rate and hear nothing.
+    const ctx = new Ctx();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    ctx.createMediaStreamSource(stream).connect(analyser);
     try {
       await ctx.resume();
     } catch {
       // Still recorded below; the recording is analysed afterwards if the live audio stays silent.
     }
-    const analyser = mic.analyser!;
-    const stream = mic.stream!;
+    /** Turn the microphone off (the recording, if any, is already captured). */
+    const closeMic = () => {
+      stream.getTracks().forEach((t) => t.stop());
+      void ctx.close().catch(() => {});
+    };
 
     let recorder: MediaRecorder | null = null;
     const chunks: Blob[] = [];
@@ -137,16 +117,34 @@ export function useVoiceRecorder() {
     let noise = Infinity;
     let smooth = 0;
 
-    return new Promise<Recording>((resolve) => {
+    return new Promise<Recording | null>((resolve) => {
       let raf = 0;
       let done = false;
-      const finish = () => {
-        if (done) return;
+      const end = () => {
         done = true;
         cancelAnimationFrame(raf);
         stopRef.current = null;
+        cancelRef.current = null;
         setState('idle');
-        const settle = (audioUrl?: string) => resolve({ track, audioUrl, peak });
+      };
+      // Throw the try away (leaving, or starting over): no result.
+      cancelRef.current = () => {
+        if (done) return;
+        end();
+        if (recorder && recorder.state !== 'inactive') {
+          recorder.onstop = null;
+          recorder.stop();
+        }
+        closeMic();
+        resolve(null);
+      };
+      const finish = () => {
+        if (done) return;
+        end();
+        const settle = (audioUrl?: string) => {
+          closeMic();
+          resolve({ track, audioUrl, peak });
+        };
         if (recorder && recorder.state !== 'inactive') {
           recorder.onstop = async () => {
             if (urlRef.current) URL.revokeObjectURL(urlRef.current);
@@ -205,6 +203,8 @@ export function useVoiceRecorder() {
   }, []);
 
   const stop = useCallback(() => stopRef.current?.(), []);
+  /** Stop listening and drop this try. */
+  const cancel = useCallback(() => cancelRef.current?.(), []);
 
-  return { state, live, record, stop };
+  return { state, live, record, stop, cancel };
 }

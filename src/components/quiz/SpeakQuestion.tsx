@@ -5,6 +5,7 @@ import { toneQuizSyllables } from '../../lib/tone';
 import { classifyTone, TONE_TEMPLATES, voicedContour, type ToneGuess } from '../../lib/pitch';
 import { micIsOpen, useVoiceRecorder, type Recording } from '../../lib/use-voice-recorder';
 import { matchWord, startWordCheck, type Heard, type WordCheck } from '../../lib/word-check';
+import { takeCalibrationOffer } from '../../lib/speak-calibration';
 import { GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton, SecondaryButton } from '../ui/Button';
@@ -33,8 +34,6 @@ const HOW_TO: Record<Tone, string> = {
 /** The calibration word: มา, a plain mid tone. */
 const CALIBRATION = { thai: 'มา', pronunciation: 'maa' };
 
-/** The "find your normal pitch" step opens by itself once per visit, until it's been done. */
-let calibrationOffered = false;
 /** Wait this long on a new word before listening, so the screen has settled. */
 const AUTO_LISTEN_DELAY_MS = 600;
 
@@ -71,9 +70,8 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [gaveUp, setGaveUp] = useState(false);
   const [calibrating, setCalibrating] = useState(() => {
-    if (baselineHz !== null || calibrationOffered) return false;
-    calibrationOffered = true;
-    return true;
+    if (baselineHz !== null) return false;
+    return takeCalibrationOffer();
   });
   const [calibrationNote, setCalibrationNote] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -172,6 +170,7 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
   }
 
   function playBack(url: string) {
+    recorder.cancel();
     audioRef.current?.pause();
     audioRef.current = new Audio(url);
     void audioRef.current.play();
@@ -290,7 +289,12 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
           <button
             type="button"
             onClick={() => {
+              // Stop any listening already under way, so the mic is free for the pitch step.
+              checkRef.current?.cancel();
+              checkRef.current = null;
+              recorder.cancel();
               updateSettings({ voiceBaselineHz: null });
+              setCalibrationNote(null);
               setCalibrating(true);
             }}
             className="text-txt-tertiary text-xs underline"
