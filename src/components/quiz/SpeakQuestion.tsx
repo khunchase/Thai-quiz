@@ -1,9 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { QuizQuestion, Grade } from '../../types/quiz';
 import type { Tone } from '../../lib/tone';
 import { toneQuizSyllables } from '../../lib/tone';
 import { classifyTone, TONE_TEMPLATES, voicedContour, type ToneGuess } from '../../lib/pitch';
-import { useVoiceRecorder, type Recording } from '../../lib/use-voice-recorder';
+import { micIsOpen, useVoiceRecorder, type Recording } from '../../lib/use-voice-recorder';
 import { GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton, SecondaryButton } from '../ui/Button';
@@ -31,6 +31,11 @@ const HOW_TO: Record<Tone, string> = {
 
 /** The calibration word: มา, a plain mid tone. */
 const CALIBRATION = { thai: 'มา', pronunciation: 'maa' };
+
+/** The "find your normal pitch" step opens by itself once per visit, until it's been done. */
+let calibrationOffered = false;
+/** Wait this long on a new word before listening, so the screen has settled. */
+const AUTO_LISTEN_DELAY_MS = 600;
 
 type Attempt = { guess: ToneGuess; audioUrl?: string } | { error: string };
 
@@ -61,7 +66,11 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
   const recorder = useVoiceRecorder();
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [gaveUp, setGaveUp] = useState(false);
-  const [calibrating, setCalibrating] = useState(false);
+  const [calibrating, setCalibrating] = useState(() => {
+    if (baselineHz !== null || calibrationOffered) return false;
+    calibrationOffered = true;
+    return true;
+  });
   const [calibrationNote, setCalibrationNote] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const thaiFont = singleThaiFontClass(fontStyle);
@@ -93,6 +102,17 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
     setAttempts((a) => [...a, analyse(recording, baselineHz)]);
   }
 
+  // Once the microphone is open (after the first tap), each new word starts listening by itself.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (autoStarted.current || calibrating || !micIsOpen()) return;
+    autoStarted.current = true;
+    const timer = setTimeout(() => void say(), AUTO_LISTEN_DELAY_MS);
+    return () => clearTimeout(timer);
+    // Only when the word first appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function calibrate() {
     if (recorder.state === 'recording') {
       recorder.stop();
@@ -106,9 +126,13 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
       return;
     }
     const sorted = [...contour].sort((a, b) => a - b);
-    updateSettings({ voiceBaselineHz: Math.round(sorted[Math.floor(sorted.length / 2)]) });
+    const hz = Math.round(sorted[Math.floor(sorted.length / 2)]);
+    updateSettings({ voiceBaselineHz: hz });
     setCalibrating(false);
     setCalibrationNote(null);
+    // Straight on to the word itself, measured against the new pitch.
+    const word = await recorder.record();
+    if (word) setAttempts((a) => [...a, analyse(word, hz)]);
   }
 
   function next() {
@@ -169,8 +193,9 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
         <div className="rounded-xl border border-accent/50 bg-accent/5 px-4 py-4 flex flex-col items-center gap-3 text-center">
           <div className="text-txt-primary font-bold">Find your normal pitch</div>
           <div className="text-txt-secondary text-sm">
-            Say <span className={`${thaiFont} text-txt-primary text-xl font-semibold`}>{CALIBRATION.thai}</span> (
-            {CALIBRATION.pronunciation}, a mid tone) once, in your relaxed everyday voice.
+            Tap the mic and say <span className={`${thaiFont} text-txt-primary text-xl font-semibold`}>{CALIBRATION.thai}</span> (
+            {CALIBRATION.pronunciation}, a mid tone) once, in your relaxed everyday voice. That's all: it takes about
+            5 seconds and is saved for next time. Then say the word above.
           </div>
           <MicButton recording={recorder.state === 'recording'} onClick={calibrate} />
           {calibrationNote && <div className="text-danger text-sm">{calibrationNote}</div>}
@@ -185,7 +210,7 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
               <MicButton recording={recorder.state === 'recording'} onClick={say} />
               <div className="text-txt-tertiary text-xs h-4">
                 {recorder.state === 'recording'
-                  ? 'Listening… say the word once'
+                  ? 'Listening… say the word once (tap to stop)'
                   : attempts.length
                     ? 'Tap to try again'
                     : 'Tap and say the word'}

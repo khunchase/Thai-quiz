@@ -26,30 +26,55 @@ const supported = () =>
   !!(window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext);
 
 /**
+ * The open microphone, shared by every speaking question so moving to the
+ * next word doesn't ask for it again (or lose the running audio context).
+ * It's released a little while after the last question using it leaves.
+ */
+const mic: {
+  ctx: AudioContext | null;
+  stream: MediaStream | null;
+  analyser: AnalyserNode | null;
+  users: number;
+  releaseTimer: ReturnType<typeof setTimeout> | null;
+} = { ctx: null, stream: null, analyser: null, users: 0, releaseTimer: null };
+
+const RELEASE_AFTER_MS = 20000;
+
+function releaseMic() {
+  mic.stream?.getTracks().forEach((t) => t.stop());
+  void mic.ctx?.close();
+  mic.stream = null;
+  mic.ctx = null;
+  mic.analyser = null;
+}
+
+/** Whether the microphone is already open (so recording can start without a tap). */
+export function micIsOpen(): boolean {
+  return !!mic.stream?.active;
+}
+
+/**
  * The microphone, for one short utterance at a time. `record()` listens until
  * the voice has come and gone (or `stop()` is called) and resolves with the
- * pitch track and a playable recording. The microphone stays open while the
- * component is on screen, so the permission prompt comes once.
+ * pitch track and a playable recording.
  */
 export function useVoiceRecorder() {
   const [state, setState] = useState<RecorderState>(supported() ? 'idle' : 'unsupported');
   /** Live pitch track while recording, for drawing as you speak. */
   const [live, setLive] = useState<PitchPoint[]>([]);
-  const ctxRef = useRef<AudioContext | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const analyserRef = useRef<AnalyserNode | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
   const urlRef = useRef<string | null>(null);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mic.users++;
+    if (mic.releaseTimer) clearTimeout(mic.releaseTimer);
+    mic.releaseTimer = null;
+    return () => {
       stopRef.current?.();
-      streamRef.current?.getTracks().forEach((t) => t.stop());
-      void ctxRef.current?.close();
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-    },
-    []
-  );
+      if (--mic.users === 0) mic.releaseTimer = setTimeout(releaseMic, RELEASE_AFTER_MS);
+    };
+  }, []);
 
   const record = useCallback(async (): Promise<Recording | null> => {
     if (!supported()) {
@@ -59,31 +84,31 @@ export function useVoiceRecorder() {
     setState('starting');
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     try {
-      if (!streamRef.current) {
-        streamRef.current = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mic.stream?.active) {
+        releaseMic();
+        mic.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         // Make the audio context only now: on iOS a context made before the microphone opens can run at
         // the wrong sample rate and hear nothing.
-        void ctxRef.current?.close();
         const ctx = new Ctx();
-        const source = ctx.createMediaStreamSource(streamRef.current);
+        const source = ctx.createMediaStreamSource(mic.stream);
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 2048;
         source.connect(analyser);
-        ctxRef.current = ctx;
-        analyserRef.current = analyser;
+        mic.ctx = ctx;
+        mic.analyser = analyser;
       }
     } catch {
       setState('denied');
       return null;
     }
-    const ctx = ctxRef.current!;
+    const ctx = mic.ctx!;
     try {
       await ctx.resume();
     } catch {
       // Still recorded below; the recording is analysed afterwards if the live audio stays silent.
     }
-    const analyser = analyserRef.current!;
-    const stream = streamRef.current!;
+    const analyser = mic.analyser!;
+    const stream = mic.stream!;
 
     let recorder: MediaRecorder | null = null;
     const chunks: Blob[] = [];

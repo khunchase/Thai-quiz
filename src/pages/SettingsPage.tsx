@@ -102,6 +102,22 @@ export function SettingsPage() {
       </Card>
 
       <Card>
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <div>Your normal pitch</div>
+            <div className="text-txt-tertiary text-xs mt-0.5">
+              {settings.voiceBaselineHz
+                ? `${settings.voiceBaselineHz} Hz. Used by 🎤 Speak to tell low from mid.`
+                : 'Not set. The 🎤 Speak quiz asks you to say มา once to set it.'}
+            </div>
+          </div>
+          {settings.voiceBaselineHz !== null && (
+            <GhostButton onClick={() => updateSettings({ voiceBaselineHz: null })}>Reset</GhostButton>
+          )}
+        </div>
+      </Card>
+
+      <Card>
         <label className="flex items-center justify-between py-1">
           <div>
             <div>Thai script practice</div>
