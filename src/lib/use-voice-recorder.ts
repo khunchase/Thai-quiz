@@ -57,6 +57,15 @@ export function useVoiceRecorder() {
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // iOS can hand back a muted microphone right after something else (like speech recognition) used it:
+      // give it a moment, then open it again.
+      if (stream.getAudioTracks().some((t) => t.muted)) {
+        await new Promise((r) => setTimeout(r, 250));
+        if (stream.getAudioTracks().some((t) => t.muted)) {
+          stream.getTracks().forEach((t) => t.stop());
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+      }
     } catch {
       setState('denied');
       return null;
