@@ -1,0 +1,302 @@
+import { useMemo, useRef, useState } from 'react';
+import type { QuizQuestion, Grade } from '../../types/quiz';
+import type { Tone } from '../../lib/tone';
+import { toneQuizSyllables } from '../../lib/tone';
+import { classifyTone, TONE_TEMPLATES, voicedContour, type ToneGuess } from '../../lib/pitch';
+import { useVoiceRecorder, type Recording } from '../../lib/use-voice-recorder';
+import { GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
+import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
+import { GhostButton, SecondaryButton } from '../ui/Button';
+import { ExerciseLayout, type ExerciseFrame } from './ExerciseLayout';
+import { AudioButton } from './AudioButton';
+import { ToneChip } from './ToneExplanation';
+import { ToneContour } from './ToneContour';
+import { ToneColoredThai } from './ThaiWord';
+import { WordDetails } from './ItemSheet';
+import { PITCH_LEVELS, TONE_LABEL, TONE_STYLE } from './tone-style';
+
+interface Props extends ExerciseFrame {
+  question: QuizQuestion;
+  onAnswered: (grade: Grade, correct: boolean, userAnswer?: string, options?: ScheduleOptions) => void;
+}
+
+/** How to say each tone, as a hint after a miss. */
+const HOW_TO: Record<Tone, string> = {
+  mid: 'Keep it level, right in the middle of your normal voice, maybe sinking a touch at the end.',
+  low: 'Start a little below your normal pitch and let it sink lower, calm and steady.',
+  falling: 'Start high, lift a little, then drop sharply, like a firm "uh-oh!" or "Oh no!".',
+  high: 'Start above your normal pitch and push it up higher at the end, a bit tense.',
+  rising: 'Dip low first, then sweep up, like asking a surprised "Really?"',
+};
+
+/** The calibration word: มา, a plain mid tone. */
+const CALIBRATION = { thai: 'มา', pronunciation: 'maa' };
+
+type Attempt = { guess: ToneGuess; audioUrl?: string } | { error: string };
+
+function analyse(recording: Recording, baselineHz: number | null): Attempt {
+  const contour = voicedContour(recording.track);
+  if (!contour) return { error: "Didn't catch that. Speak a little louder and closer to the mic, and say the word once." };
+  return { guess: classifyTone(contour, baselineHz), audioUrl: recording.audioUrl };
+}
+
+/**
+ * Say a one-syllable word with the right tone. The microphone tracks your
+ * pitch, the shape is matched against the five tones, and your pitch is
+ * drawn over the target's.
+ */
+export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
+  const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
+  const baselineHz = useSettingsStore((s) => s.settings.voiceBaselineHz);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
+  const { word } = question;
+  const syllable = useMemo(() => toneQuizSyllables(word.thai, word.pronunciation)?.[0] ?? null, [word]);
+  const target = syllable?.tone ?? 'mid';
+  const recorder = useVoiceRecorder();
+  const [attempts, setAttempts] = useState<Attempt[]>([]);
+  const [gaveUp, setGaveUp] = useState(false);
+  const [calibrating, setCalibrating] = useState(false);
+  const [calibrationNote, setCalibrationNote] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const thaiFont = singleThaiFontClass(fontStyle);
+
+  const guesses = attempts.flatMap((a) => ('guess' in a ? [a.guess] : []));
+  const firstRight = guesses.findIndex((g) => g.tone === target);
+  const done = gaveUp || guesses.length > 0;
+  const gotIt = firstRight !== -1;
+  // Right first time is a strong pass; right after a retry or two still passes; never right fails.
+  const grade: Grade | null = !done
+    ? null
+    : gaveUp && !gotIt
+      ? GRADE_GIVE_UP
+      : firstRight === 0
+        ? 4
+        : gotIt && firstRight <= 2
+          ? 3
+          : 1;
+  const last = attempts[attempts.length - 1];
+  const needsCalibration = baselineHz === null && calibrating;
+
+  async function say() {
+    if (recorder.state === 'recording') {
+      recorder.stop();
+      return;
+    }
+    const recording = await recorder.record();
+    if (!recording) return;
+    setAttempts((a) => [...a, analyse(recording, baselineHz)]);
+  }
+
+  async function calibrate() {
+    if (recorder.state === 'recording') {
+      recorder.stop();
+      return;
+    }
+    const recording = await recorder.record();
+    if (!recording) return;
+    const contour = voicedContour(recording.track);
+    if (!contour) {
+      setCalibrationNote("Didn't catch that. Try once more, a little louder.");
+      return;
+    }
+    const sorted = [...contour].sort((a, b) => a - b);
+    updateSettings({ voiceBaselineHz: Math.round(sorted[Math.floor(sorted.length / 2)]) });
+    setCalibrating(false);
+    setCalibrationNote(null);
+  }
+
+  function next() {
+    if (grade === null) return;
+    onAnswered(grade, gotIt, guesses.map((g) => TONE_LABEL[g.tone]).join(', '));
+  }
+
+  function playBack(url: string) {
+    audioRef.current?.pause();
+    audioRef.current = new Audio(url);
+    void audioRef.current.play();
+  }
+
+  if (!syllable) return null;
+
+  const blocked =
+    recorder.state === 'denied'
+      ? 'Microphone access is off. Allow it for this site in your browser settings, then try again.'
+      : recorder.state === 'unsupported'
+        ? "This browser can't use the microphone here."
+        : null;
+
+  return (
+    <ExerciseLayout
+      {...frame}
+      word={word}
+      answered={done}
+      pendingGrade={grade}
+      onNext={next}
+      playText={word.thai}
+    >
+      <div className="flex flex-col gap-1 py-2">
+        <div className="text-txt-secondary font-semibold">Say it with the right tone</div>
+        <div className="text-txt-tertiary text-sm">{word.english}</div>
+      </div>
+
+      <div className="flex flex-col items-center gap-2">
+        <div className={`${thaiFont} text-6xl font-semibold leading-tight`}>
+          <ToneColoredThai text={word.thai} pronunciation={word.pronunciation} />
+        </div>
+        <div className="text-txt-secondary text-lg">{word.pronunciation}</div>
+        <div className="flex items-center gap-3">
+          <ToneChip tone={target} />
+          <AudioButton text={word.thai} />
+        </div>
+      </div>
+
+      {baselineHz === null && !calibrating && attempts.length === 0 && (
+        <div className="rounded-xl border border-border bg-app-surface/60 px-4 py-3 text-sm text-txt-secondary">
+          Tip: <button type="button" className="text-accent font-semibold" onClick={() => setCalibrating(true)}>
+            set your normal pitch
+          </button>{' '}
+          first (5 seconds). It helps tell low from mid.
+        </div>
+      )}
+
+      {needsCalibration ? (
+        <div className="rounded-xl border border-accent/50 bg-accent/5 px-4 py-4 flex flex-col items-center gap-3 text-center">
+          <div className="text-txt-primary font-bold">Find your normal pitch</div>
+          <div className="text-txt-secondary text-sm">
+            Say <span className={`${thaiFont} text-txt-primary text-xl font-semibold`}>{CALIBRATION.thai}</span> (
+            {CALIBRATION.pronunciation}, a mid tone) once, in your relaxed everyday voice.
+          </div>
+          <MicButton recording={recorder.state === 'recording'} onClick={calibrate} />
+          {calibrationNote && <div className="text-danger text-sm">{calibrationNote}</div>}
+          <GhostButton onClick={() => setCalibrating(false)}>Not now</GhostButton>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-2">
+          {blocked ? (
+            <div className="text-danger text-sm text-center">{blocked}</div>
+          ) : (
+            <>
+              <MicButton recording={recorder.state === 'recording'} onClick={say} />
+              <div className="text-txt-tertiary text-xs h-4">
+                {recorder.state === 'recording'
+                  ? 'Listening… say the word once'
+                  : attempts.length
+                    ? 'Tap to try again'
+                    : 'Tap and say the word'}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {last && 'error' in last && <div className="text-center text-danger text-sm">{last.error}</div>}
+
+      {last && 'guess' in last && (
+        <div className="rounded-xl border border-border bg-app-surface/60 px-4 py-3 flex flex-col gap-3">
+          <div className="flex items-center gap-2">
+            <span className="text-txt-secondary text-sm">You said</span>
+            <ToneChip tone={last.guess.tone} />
+            <span className={`ml-auto font-bold ${last.guess.tone === target ? 'text-success' : 'text-danger'}`}>
+              {last.guess.tone === target ? '✓ Nice!' : `aim for ${TONE_LABEL[target].toLowerCase()}`}
+            </span>
+          </div>
+          <PitchChart guess={last.guess} target={target} calibrated={baselineHz !== null} />
+          {last.guess.tone !== target && <div className="text-txt-secondary text-sm leading-relaxed">{HOW_TO[target]}</div>}
+          {last.audioUrl && (
+            <SecondaryButton onClick={() => playBack(last.audioUrl!)}>▶ Hear yourself</SecondaryButton>
+          )}
+        </div>
+      )}
+
+      {!done && (
+        <div className="flex justify-center">
+          <GhostButton onClick={() => setGaveUp(true)}>Can't speak now</GhostButton>
+        </div>
+      )}
+
+      {done && guesses.length > 1 && (
+        <div className="text-center text-txt-tertiary text-xs">
+          Tries: {guesses.map((g) => TONE_LABEL[g.tone]).join(' → ')}
+        </div>
+      )}
+
+      {baselineHz !== null && (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              updateSettings({ voiceBaselineHz: null });
+              setCalibrating(true);
+            }}
+            className="text-txt-tertiary text-xs underline"
+          >
+            Reset my normal pitch ({baselineHz} Hz)
+          </button>
+        </div>
+      )}
+
+      {done && (
+        <div className="rounded-xl border border-border bg-app-card px-4">
+          <WordDetails word={word} />
+        </div>
+      )}
+    </ExerciseLayout>
+  );
+}
+
+function MicButton({ recording, onClick }: { recording: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={recording ? 'Stop recording' : 'Record'}
+      className={`relative w-20 h-20 rounded-full flex items-center justify-center text-3xl transition active:scale-95 ${
+        recording ? 'bg-danger text-white' : 'bg-accent text-app-bg'
+      }`}
+    >
+      {recording && <span className="absolute inset-0 rounded-full bg-danger/40 animate-ping" />}
+      <span className="relative">{recording ? '■' : '🎤'}</span>
+    </button>
+  );
+}
+
+/** Semitones to chart y (12 tall), ±7 semitones across the five-line staff. */
+const toY = (st: number) => Math.max(0.5, Math.min(11.5, 6 - (st * 5) / 7));
+const path = (values: number[]) =>
+  values.map((v, i) => `${i ? 'L' : 'M'}${(1 + (i / (values.length - 1)) * 18).toFixed(2)} ${toY(v).toFixed(2)}`).join(' ');
+
+/** Your pitch (solid) over the target tone's (dashed), on the tone chart's staff. */
+function PitchChart({ guess, target, calibrated }: { guess: ToneGuess; target: Tone; calibrated: boolean }) {
+  const template = TONE_TEMPLATES[target];
+  // Uncalibrated, both shapes are centred on their own average, so only the shape is compared.
+  const tMean = template.reduce((a, b) => a + b, 0) / template.length;
+  const shown = calibrated ? template : template.map((v) => v - tMean);
+  return (
+    <div className="flex items-center gap-3">
+      <svg viewBox="0 0 20 12" preserveAspectRatio="none" className="flex-1 h-28 overflow-visible" aria-label="Your pitch compared with the target">
+        {PITCH_LEVELS.map((y) => (
+          <line key={y} x1="0.5" x2="19.5" y1={y} y2={y} stroke="currentColor" className="text-txt-tertiary" strokeOpacity="0.25" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        ))}
+        <path
+          d={path(shown)}
+          fill="none"
+          stroke="currentColor"
+          className={TONE_STYLE[target].text}
+          strokeWidth="2.5"
+          strokeDasharray="6 5"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+        <path d={path(guess.contour)} fill="none" stroke="currentColor" className="text-accent" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <div className="flex flex-col gap-1 text-[11px] text-txt-tertiary shrink-0">
+        <span className="flex items-center gap-1">
+          <span className="w-4 border-t-2 border-accent" /> you
+        </span>
+        <span className={`flex items-center gap-1 ${TONE_STYLE[target].text}`}>
+          <ToneContour tone={target} className="w-4 h-3" /> target
+        </span>
+      </div>
+    </div>
+  );
+}
