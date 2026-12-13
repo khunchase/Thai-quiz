@@ -39,11 +39,15 @@ export type Heard = string[];
 export interface WordCheck {
   /** Stop listening and get what was heard (null when recognition wasn't available or failed). */
   finish(): Promise<Heard | null>;
+  /** Wait until the word has been said (recognition stops by itself after speech), then get what was heard. */
+  result(): Promise<Heard | null>;
   cancel(): void;
 }
 
 /** How long to wait for the last result after stopping. */
 const FINISH_WAIT_MS = 2500;
+/** Longest to listen for the word before stopping. */
+const LISTEN_MS = 6000;
 
 export function startWordCheck(): WordCheck | null {
   const Ctor = recognitionCtor();
@@ -106,6 +110,20 @@ export function startWordCheck(): WordCheck | null {
           clearTimeout(timer);
           done();
         }
+      });
+    },
+    result() {
+      return new Promise((resolve) => {
+        const done = () => resolve(failed && heard.length === 0 ? null : heard);
+        if (ended) return done();
+        const timer = setTimeout(() => {
+          onEnded = null;
+          void this.finish().then(resolve);
+        }, LISTEN_MS);
+        onEnded = () => {
+          clearTimeout(timer);
+          done();
+        };
       });
     },
     cancel() {
