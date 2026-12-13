@@ -12,8 +12,8 @@ import type { Tone } from './tone';
 /** Lowest and highest voice pitch looked for, in Hz. */
 const MIN_HZ = 70;
 const MAX_HZ = 500;
-/** Frames quieter than this (RMS) count as silence. */
-export const SILENCE_RMS = 0.012;
+/** Frames quieter than this (RMS) are never treated as voice. Phone mics can be quiet, so it's low. */
+export const SILENCE_RMS = 0.002;
 
 export function rms(frame: Float32Array): number {
   let sum = 0;
@@ -27,8 +27,8 @@ export function rms(frame: Float32Array): number {
  * function (McLeod's method) on the frame halved in sample rate, which is
  * plenty for voice pitch and four times cheaper.
  */
-export function detectPitch(frame: Float32Array, sampleRate: number): number | null {
-  if (rms(frame) < SILENCE_RMS) return null;
+export function detectPitch(frame: Float32Array, sampleRate: number, minRms = SILENCE_RMS): number | null {
+  if (rms(frame) < minRms) return null;
   const n = Math.floor(frame.length / 2);
   const x = new Float32Array(n);
   for (let i = 0; i < n; i++) x[i] = (frame[2 * i] + frame[2 * i + 1]) / 2;
@@ -70,6 +70,26 @@ export interface PitchPoint {
   t: number;
   hz: number | null;
   rms: number;
+}
+
+/** Frame size and step for analysing a whole recording at once. */
+const FRAME = 2048;
+const HOP = 512;
+
+/**
+ * The pitch track of a whole recording. The voice threshold adapts to the
+ * recording's own background noise, so quiet microphones still work.
+ */
+export function trackFromSamples(samples: Float32Array, sampleRate: number): PitchPoint[] {
+  const levels: number[] = [];
+  for (let s = 0; s + FRAME <= samples.length; s += HOP) levels.push(rms(samples.subarray(s, s + FRAME)));
+  if (!levels.length) return [];
+  const floor = [...levels].sort((a, b) => a - b)[Math.floor(levels.length * 0.2)];
+  const minRms = Math.max(SILENCE_RMS, floor * 2.5);
+  return levels.map((level, i) => {
+    const s = i * HOP;
+    return { t: s / sampleRate, hz: detectPitch(samples.subarray(s, s + FRAME), sampleRate, minRms), rms: level };
+  });
 }
 
 const semitones = (hz: number, ref: number) => 12 * Math.log2(hz / ref);
