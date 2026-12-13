@@ -13,7 +13,7 @@ import type { Tone } from './tone';
 const MIN_HZ = 70;
 const MAX_HZ = 500;
 /** Frames quieter than this (RMS) are never treated as voice. Phone mics can be quiet, so it's low. */
-export const SILENCE_RMS = 0.002;
+export const SILENCE_RMS = 0.001;
 
 export function rms(frame: Float32Array): number {
   let sum = 0;
@@ -51,7 +51,7 @@ export function detectPitch(frame: Float32Array, sampleRate: number, minRms = SI
   // (later peaks are its multiples).
   let best = 0;
   for (let lag = minLag; lag <= maxLag; lag++) best = Math.max(best, nsdf[lag]);
-  if (best < 0.6) return null;
+  if (best < 0.5) return null;
   for (let lag = minLag + 1; lag < maxLag; lag++) {
     const v = nsdf[lag];
     if (v >= 0.9 * best && v >= nsdf[lag - 1] && v >= nsdf[lag + 1]) {
@@ -72,6 +72,9 @@ export interface PitchPoint {
   rms: number;
 }
 
+/** A voice must be this many times louder than the background noise. */
+export const NOISE_MARGIN = 2;
+
 /** Frame size and step for analysing a whole recording at once. */
 const FRAME = 2048;
 const HOP = 512;
@@ -84,8 +87,8 @@ export function trackFromSamples(samples: Float32Array, sampleRate: number): Pit
   const levels: number[] = [];
   for (let s = 0; s + FRAME <= samples.length; s += HOP) levels.push(rms(samples.subarray(s, s + FRAME)));
   if (!levels.length) return [];
-  const floor = [...levels].sort((a, b) => a - b)[Math.floor(levels.length * 0.2)];
-  const minRms = Math.max(SILENCE_RMS, floor * 2.5);
+  const floor = [...levels].sort((a, b) => a - b)[Math.floor(levels.length * 0.1)];
+  const minRms = Math.max(SILENCE_RMS, floor * NOISE_MARGIN);
   return levels.map((level, i) => {
     const s = i * HOP;
     return { t: s / sampleRate, hz: detectPitch(samples.subarray(s, s + FRAME), sampleRate, minRms), rms: level };

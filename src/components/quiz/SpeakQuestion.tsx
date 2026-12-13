@@ -229,6 +229,7 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
             5 seconds and is saved for next time. Then say the word above.
           </div>
           <MicButton recording={recorder.state === 'recording'} onClick={calibrate} />
+          {recorder.state === 'recording' && <LevelMeter live={recorder.live} />}
           {calibrationNote && <div className="text-danger text-sm">{calibrationNote}</div>}
           <GhostButton onClick={() => setCalibrating(false)}>Not now</GhostButton>
         </div>
@@ -239,6 +240,7 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
           ) : (
             <>
               <MicButton recording={recorder.state === 'recording'} onClick={say} />
+              {recorder.state === 'recording' && <LevelMeter live={recorder.live} />}
               <div className="text-txt-tertiary text-xs h-4">
                 {recorder.state === 'recording'
                   ? 'Listening… say the word once (tap to stop)'
@@ -304,6 +306,24 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
         </div>
       )}
     </ExerciseLayout>
+  );
+}
+
+/** How loud the mic hears you right now (green once it's picking up your voice). */
+function LevelMeter({ live }: { live: { hz: number | null; rms: number }[] }) {
+  const recent = live.slice(-3);
+  const level = recent.length ? Math.max(...recent.map((p) => p.rms)) : 0;
+  const voiced = recent.some((p) => p.hz !== null);
+  // -60 dB (silence) to -12 dB (loud) across the bar.
+  const db = level > 0 ? 20 * Math.log10(level) : -60;
+  const width = Math.max(0, Math.min(1, (db + 60) / 48));
+  return (
+    <div className="w-40 h-1.5 rounded-full bg-app-surface overflow-hidden" aria-hidden>
+      <div
+        className={`h-full rounded-full transition-[width] duration-75 ${voiced ? 'bg-success' : 'bg-txt-tertiary'}`}
+        style={{ width: `${width * 100}%` }}
+      />
+    </div>
   );
 }
 

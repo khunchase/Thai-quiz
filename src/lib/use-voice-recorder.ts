@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { detectPitch, rms, SILENCE_RMS, trackFromSamples, type PitchPoint } from './pitch';
+import { detectPitch, NOISE_MARGIN, rms, SILENCE_RMS, trackFromSamples, type PitchPoint } from './pitch';
 
 export type RecorderState = 'idle' | 'starting' | 'recording' | 'denied' | 'unsupported';
 
@@ -130,8 +130,12 @@ export function useVoiceRecorder() {
     let heardVoice = false;
     let lastVoice = 0;
     let peak = 0;
-    /** Background level, from the first frames, so the voice threshold suits this mic. */
-    let noise = 0;
+    /**
+     * Background level: the quietest moment so far (smoothed), so the voice threshold suits this mic.
+     * The quietest, not the first frames: those can hold a click as the mic opens, or the voice itself.
+     */
+    let noise = Infinity;
+    let smooth = 0;
 
     return new Promise<Recording>((resolve) => {
       let raf = 0;
@@ -175,9 +179,11 @@ export function useVoiceRecorder() {
         analyser.getFloatTimeDomainData(frame);
         const level = rms(frame);
         peak = Math.max(peak, level);
-        if (track.length < 6) noise = Math.max(noise, level);
-        const minRms = Math.max(SILENCE_RMS, noise * 2.5);
-        const hz = track.length < 6 ? null : detectPitch(frame, ctx.sampleRate, minRms);
+        smooth = track.length === 0 ? level : smooth * 0.6 + level * 0.4;
+        // Skip exact silence (some phones give a few empty frames while the mic starts).
+        if (track.length >= 2 && smooth > 0) noise = Math.min(noise, smooth);
+        const minRms = Math.max(SILENCE_RMS, (Number.isFinite(noise) ? noise : 0) * NOISE_MARGIN);
+        const hz = track.length < 2 ? null : detectPitch(frame, ctx.sampleRate, minRms);
         track.push({ t: now / 1000, hz, rms: level });
         if (hz !== null) {
           heardVoice = true;
