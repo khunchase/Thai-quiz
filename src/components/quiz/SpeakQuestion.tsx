@@ -318,7 +318,7 @@ function LevelMeter({ live }: { live: { hz: number | null; rms: number }[] }) {
   const db = level > 0 ? 20 * Math.log10(level) : -60;
   const width = Math.max(0, Math.min(1, (db + 60) / 48));
   return (
-    <div className="w-40 h-1.5 rounded-full bg-app-surface overflow-hidden" aria-hidden>
+    <div className="relative w-40 h-2 rounded-full bg-border overflow-hidden" aria-hidden>
       <div
         className={`h-full rounded-full transition-[width] duration-75 ${voiced ? 'bg-success' : 'bg-txt-tertiary'}`}
         style={{ width: `${width * 100}%` }}
