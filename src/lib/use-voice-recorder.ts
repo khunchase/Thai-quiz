@@ -12,12 +12,8 @@ export interface Recording {
   peak: number;
 }
 
-/** Stop this long after the voice stops. */
-const SILENCE_AFTER_VOICE_MS = 550;
-/** Give up waiting for a voice after this long. */
-const MAX_WAIT_MS = 4000;
-/** Never record longer than this. */
-const MAX_MS = 4000;
+/** Never record longer than this, even if the button is still held. */
+const MAX_MS = 8000;
 
 const supported = () =>
   typeof navigator !== 'undefined' &&
@@ -25,22 +21,12 @@ const supported = () =>
   typeof window !== 'undefined' &&
   !!(window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext);
 
-/**
- * The microphone is opened for each try and closed straight after, so it's
- * never left on between words, while sounds play, or after leaving. Once it
- * has been allowed in this visit, later tries can start without a tap.
- */
-let micAllowed = false;
-
-/** Whether the microphone has already been allowed in this visit (so listening can start without a tap). */
-export function micIsOpen(): boolean {
-  return micAllowed;
-}
+/** The microphone is opened for each try and closed straight after, so it's never left on. */
 
 /**
  * The microphone, for one short utterance at a time. `record()` listens until
- * the voice has come and gone (or `stop()` is called) and resolves with the
- * pitch track and a playable recording.
+ * `stop()` is called (the mic button is let go) and resolves with the pitch
+ * track and a playable recording.
  */
 export function useVoiceRecorder() {
   const [state, setState] = useState<RecorderState>(supported() ? 'idle' : 'unsupported');
@@ -50,6 +36,8 @@ export function useVoiceRecorder() {
   const urlRef = useRef<string | null>(null);
 
   const cancelRef = useRef<(() => void) | null>(null);
+  /** Let go before the mic had opened: stop as soon as it does. */
+  const stopEarlyRef = useRef(false);
   useEffect(
     () => () => {
       cancelRef.current?.();
@@ -64,11 +52,11 @@ export function useVoiceRecorder() {
       return null;
     }
     setState('starting');
+    stopEarlyRef.current = false;
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      micAllowed = true;
     } catch {
       setState('denied');
       return null;
@@ -107,8 +95,6 @@ export function useVoiceRecorder() {
     const frame = new Float32Array(analyser.fftSize);
     const track: PitchPoint[] = [];
     const t0 = performance.now();
-    let heardVoice = false;
-    let lastVoice = 0;
     let peak = 0;
     /**
      * Background level: the quietest moment so far (smoothed), so the voice threshold suits this mic.
@@ -183,16 +169,8 @@ export function useVoiceRecorder() {
         const minRms = Math.max(SILENCE_RMS, (Number.isFinite(noise) ? noise : 0) * NOISE_MARGIN);
         const hz = track.length < 2 ? null : detectPitch(frame, ctx.sampleRate, minRms);
         track.push({ t: now / 1000, hz, rms: level });
-        if (hz !== null) {
-          heardVoice = true;
-          lastVoice = now;
-        }
         if (track.length % 3 === 0) setLive([...track]);
-        if (
-          now > MAX_MS ||
-          (!heardVoice && now > MAX_WAIT_MS) ||
-          (heardVoice && now - lastVoice > SILENCE_AFTER_VOICE_MS)
-        ) {
+        if (now > MAX_MS || stopEarlyRef.current) {
           finish();
           return;
         }
@@ -202,7 +180,11 @@ export function useVoiceRecorder() {
     });
   }, []);
 
-  const stop = useCallback(() => stopRef.current?.(), []);
+  /** Stop listening and keep the try (also when the mic is still opening). */
+  const stop = useCallback(() => {
+    if (stopRef.current) stopRef.current();
+    else stopEarlyRef.current = true;
+  }, []);
   /** Stop listening and drop this try. */
   const cancel = useCallback(() => cancelRef.current?.(), []);
 
