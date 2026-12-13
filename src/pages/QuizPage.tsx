@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAllWords, useAllCategories } from '../stores/deck-store';
 import { useProgressStore, displayedStreak } from '../stores/progress-store';
 import { useNavigationStore } from '../stores/navigation-store';
-import { classifyWords, filterWords, generateQuiz, toneQuizWords } from '../lib/quiz-generator';
+import { classifyWords, filterWords, generateQuiz, speakQuizWords, toneQuizWords } from '../lib/quiz-generator';
 import { ALL_LEVELS, WORD_LEVELS } from '../lib/levels';
 import type { ScheduleOptions } from '../lib/srs';
 import type { QuizQuestion, Grade, Direction } from '../types/quiz';
@@ -23,13 +23,14 @@ interface Answer {
 
 type Phase = 'start' | 'active' | 'caught-up';
 
-type QuizMode = 'multiple-choice' | 'connector' | 'order' | 'tone' | 'rule' | 'letter-class';
+type QuizMode = 'multiple-choice' | 'connector' | 'order' | 'tone' | 'speak' | 'rule' | 'letter-class';
 
 const QUIZ_MODES: { id: QuizMode; label: string }[] = [
   { id: 'multiple-choice', label: '🃏 Words' },
   { id: 'connector', label: '🔗 Sentences' },
   { id: 'order', label: '🧩 Order' },
   { id: 'tone', label: '🎵 Tones' },
+  { id: 'speak', label: '🎤 Speak' },
   { id: 'rule', label: '📐 Tone Rules' },
   { id: 'letter-class', label: '🔤 Letter Classes' },
 ];
@@ -66,7 +67,8 @@ export function QuizPage() {
   const isOrderMode = quizMode === 'order';
   const isToneMode = quizMode === 'tone';
   // The Tones quiz asks the same words as the Words quiz, so it keeps the category and level picks.
-  const usesCategories = quizMode === 'multiple-choice' || isToneMode;
+  const isSpeakMode = quizMode === 'speak';
+  const usesCategories = quizMode === 'multiple-choice' || isToneMode || isSpeakMode;
   const available = useMemo(
     () =>
       classifyWords(
@@ -80,6 +82,8 @@ export function QuizPage() {
               ? classQuizWords()
               : quizMode === 'tone'
               ? toneQuizWords(filterWords(words, selectedCategories, selectedLevels))
+              : quizMode === 'speak'
+              ? speakQuizWords(filterWords(words, selectedCategories, selectedLevels))
               : filterWords(words, selectedCategories, selectedLevels),
         reviewStates
       ),
@@ -231,6 +235,13 @@ export function QuizPage() {
             out from the
             spelling, so the pronunciation stays hidden until you answer. Tone progress is kept apart from word
             progress.
+          </div>
+        )}
+        {isSpeakMode && (
+          <div className="text-txt-tertiary text-[11px] mt-2">
+            Say a one-syllable word out loud. The microphone follows your pitch, tells you which tone it heard and
+            draws your voice over the target tone, so you can see what to fix. Listen first with ▶, and play your
+            own recording back. Works best in a quiet room.
           </div>
         )}
         {quizMode === 'rule' && (

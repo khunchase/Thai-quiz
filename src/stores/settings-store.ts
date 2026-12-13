@@ -10,6 +10,8 @@ export interface QuizSettings {
   thaiFontStyle: ThaiFontStyle;
   /** Color each Thai syllable by its tone (mid, low, falling, high, rising). */
   toneColors: boolean;
+  /** The learner's relaxed speaking pitch (Hz), from saying a mid-tone word; null until calibrated. */
+  voiceBaselineHz: number | null;
 }
 
 const DEFAULT_SETTINGS: QuizSettings = {
@@ -17,6 +19,7 @@ const DEFAULT_SETTINGS: QuizSettings = {
   audioEnabled: true,
   thaiFontStyle: 'looped',
   toneColors: true,
+  voiceBaselineHz: null,
 };
 
 export function singleThaiFontClass(style: ThaiFontStyle): string {

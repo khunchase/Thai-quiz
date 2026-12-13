@@ -4,7 +4,7 @@ import type { Direction, MultipleChoiceOption, QuestionType, QuizQuestion } from
 import { isDue, isFullyLearned, isKnown } from './srs';
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { ORDER_SENTENCES, isCorrectOrder, type OrderSentence } from '../data/word-order';
-import { TONE_ITEM_PREFIX, toneQuizSyllables } from './tone';
+import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX, toneQuizSyllables } from './tone';
 import { ruleQuizWords } from './tone-rules';
 import { classQuizWords } from './letter-classes';
 
@@ -203,6 +203,16 @@ export function generateQuiz(options: GenerateQuizOptions): QuizQuestion[] {
     }));
   }
 
+  // Speaking questions: say a one-syllable word with the right tone.
+  if (forceType === 'speak') {
+    return selectSessionWords({ ...options, words: speakQuizWords(allWords) }).map((word, index) => ({
+      id: `${word.id}-${index}-${Date.now()}`,
+      word,
+      type: 'speak',
+      direction: 'th-en',
+    }));
+  }
+
   // Rule and letter-class questions drill the tone rules themselves (one item per rule or per consonant);
   // categories and levels don't apply.
   if (forceType === 'rule' || forceType === 'letter-class') {
@@ -245,6 +255,13 @@ export function shuffleBlocks(sentence: OrderSentence): number[] {
     if (!isCorrectOrder(sentence, order.map((i) => sentence.chunks[i]))) return order;
   }
   return indexes.reverse();
+}
+
+/** One-syllable words whose tone follows the rules, for speaking practice, re-keyed so their progress is separate. */
+export function speakQuizWords(words: Word[]): Word[] {
+  return words
+    .filter((w) => toneQuizSyllables(w.thai, w.pronunciation)?.length === 1)
+    .map((w) => ({ ...w, id: `${SPEAK_ITEM_PREFIX}${w.id}` }));
 }
 
 /** Words the tone quiz can ask, re-keyed so their progress is separate from the word quiz. */
