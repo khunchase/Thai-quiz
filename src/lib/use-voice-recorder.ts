@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { detectPitch, rms, SILENCE_RMS, type PitchPoint } from './pitch';
+import { detectPitch, rms, SILENCE_RMS, trackFromSamples, type PitchPoint } from './pitch';
 
 export type RecorderState = 'idle' | 'starting' | 'recording' | 'denied' | 'unsupported';
 
@@ -8,6 +8,8 @@ export interface Recording {
   track: PitchPoint[];
   /** The recording itself, to play back; missing where the browser can't record audio. */
   audioUrl?: string;
+  /** The loudest frame (RMS), for telling "too quiet" from "no microphone signal at all". */
+  peak: number;
 }
 
 /** Stop this long after the voice stops. */
@@ -55,29 +57,31 @@ export function useVoiceRecorder() {
       return null;
     }
     setState('starting');
-    // Create and resume the audio context inside the tap, before any await, or iOS keeps it suspended.
-    if (!ctxRef.current) {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      ctxRef.current = new Ctx();
-    }
-    const ctx = ctxRef.current;
-    void ctx.resume();
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     try {
       if (!streamRef.current) {
-        streamRef.current = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true },
-        });
+        streamRef.current = await navigator.mediaDevices.getUserMedia({ audio: true });
+        // Make the audio context only now: on iOS a context made before the microphone opens can run at
+        // the wrong sample rate and hear nothing.
+        void ctxRef.current?.close();
+        const ctx = new Ctx();
         const source = ctx.createMediaStreamSource(streamRef.current);
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 2048;
         source.connect(analyser);
+        ctxRef.current = ctx;
         analyserRef.current = analyser;
       }
     } catch {
       setState('denied');
       return null;
     }
-    await ctx.resume();
+    const ctx = ctxRef.current!;
+    try {
+      await ctx.resume();
+    } catch {
+      // Still recorded below; the recording is analysed afterwards if the live audio stays silent.
+    }
     const analyser = analyserRef.current!;
     const stream = streamRef.current!;
 
@@ -100,6 +104,9 @@ export function useVoiceRecorder() {
     const t0 = performance.now();
     let heardVoice = false;
     let lastVoice = 0;
+    let peak = 0;
+    /** Background level, from the first frames, so the voice threshold suits this mic. */
+    let noise = 0;
 
     return new Promise<Recording>((resolve) => {
       let raf = 0;
@@ -110,11 +117,27 @@ export function useVoiceRecorder() {
         cancelAnimationFrame(raf);
         stopRef.current = null;
         setState('idle');
-        const settle = (audioUrl?: string) => resolve({ track, audioUrl });
+        const settle = (audioUrl?: string) => resolve({ track, audioUrl, peak });
         if (recorder && recorder.state !== 'inactive') {
-          recorder.onstop = () => {
+          recorder.onstop = async () => {
             if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-            urlRef.current = chunks.length ? URL.createObjectURL(new Blob(chunks, { type: recorder!.mimeType })) : null;
+            const blob = chunks.length ? new Blob(chunks, { type: recorder!.mimeType }) : null;
+            urlRef.current = blob ? URL.createObjectURL(blob) : null;
+            // When the live audio caught too little voice (some phones give the live analyser silence),
+            // analyse the recording itself instead.
+            if (blob && track.filter((p) => p.hz !== null).length < 8) {
+              try {
+                const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
+                const samples = audio.getChannelData(0);
+                const offline = trackFromSamples(samples, audio.sampleRate);
+                if (offline.filter((p) => p.hz !== null).length > track.filter((p) => p.hz !== null).length) {
+                  track.splice(0, track.length, ...offline);
+                  peak = Math.max(peak, ...offline.map((p) => p.rms));
+                }
+              } catch {
+                // Couldn't decode it; keep the live track.
+              }
+            }
             settle(urlRef.current ?? undefined);
           };
           recorder.stop();
@@ -126,9 +149,12 @@ export function useVoiceRecorder() {
         const now = performance.now() - t0;
         analyser.getFloatTimeDomainData(frame);
         const level = rms(frame);
-        const hz = detectPitch(frame, ctx.sampleRate);
+        peak = Math.max(peak, level);
+        if (track.length < 6) noise = Math.max(noise, level);
+        const minRms = Math.max(SILENCE_RMS, noise * 2.5);
+        const hz = track.length < 6 ? null : detectPitch(frame, ctx.sampleRate, minRms);
         track.push({ t: now / 1000, hz, rms: level });
-        if (hz !== null && level > SILENCE_RMS * 1.5) {
+        if (hz !== null) {
           heardVoice = true;
           lastVoice = now;
         }

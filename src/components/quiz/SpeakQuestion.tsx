@@ -36,7 +36,13 @@ type Attempt = { guess: ToneGuess; audioUrl?: string } | { error: string };
 
 function analyse(recording: Recording, baselineHz: number | null): Attempt {
   const contour = voicedContour(recording.track);
-  if (!contour) return { error: "Didn't catch that. Speak a little louder and closer to the mic, and say the word once." };
+  if (!contour)
+    return {
+      error:
+        recording.peak < 0.0005
+          ? "The microphone isn't sending any sound. Check that no other app is using it, then try again."
+          : "Didn't catch that. Say the word once, clearly, with the phone a little closer.",
+    };
   return { guess: classifyTone(contour, baselineHz), audioUrl: recording.audioUrl };
 }
 
