@@ -179,7 +179,17 @@ export interface ToneGuess {
   scores: Record<Tone, number>;
   /** The contour in semitones from the speaker's mid (or from its own average, uncalibrated), POINTS long. */
   contour: number[];
+  /**
+   * Set when the voice was far from the saved normal pitch (it was likely measured wrong, or an octave
+   * off): the level was then ignored and only the shape compared.
+   */
+  offLevel?: 'high' | 'low';
+  /** Set when the voice was about an octave from the saved normal pitch and was folded back. */
+  octaveSlip?: boolean;
 }
+
+/** Beyond this far from the saved normal pitch (semitones), the level isn't trusted. */
+const LEVEL_TRUST_ST = 5;
 
 /**
  * Which tone a pitch contour (Hz) sounds like. Compares its shape with each
@@ -188,12 +198,29 @@ export interface ToneGuess {
  * which is what tells low from mid.
  */
 export function classifyTone(contourHz: number[], baselineHz: number | null): ToneGuess {
+  let octaveSlip = false;
+  // An octave slip (in this try or in the saved pitch) puts the voice ~12 semitones away: fold it back.
+  if (baselineHz) {
+    const m = median(contourHz);
+    // Real tones stay well within ±9.5 semitones of the speaker's normal pitch; an octave is 12.
+    const away = semitones(m, baselineHz);
+    const factor = away > 9.5 ? 0.5 : away < -9.5 ? 2 : 1;
+    if (factor !== 1) {
+      contourHz = contourHz.map((h) => h * factor);
+      octaveSlip = true;
+    }
+  }
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+  const base = baselineHz;
+  const offset = base ? mean(contourHz.map((h) => semitones(h, base))) : 0;
+  const offLevel = Math.abs(offset) > LEVEL_TRUST_ST ? (offset > 0 ? 'high' : 'low') : undefined;
+  if (offLevel) baselineHz = null;
+
   const ref = baselineHz ?? median(contourHz);
   const c = resample(
     contourHz.map((h) => semitones(h, ref)),
     POINTS
   );
-  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
   const cMean = mean(c);
   const cc = c.map((v) => v - cMean);
 
@@ -211,5 +238,5 @@ export function classifyTone(contourHz: number[], baselineHz: number | null): To
     scores[tone] = misfit;
   }
   const tone = TONES.reduce((a, b) => (scores[b] < scores[a] ? b : a));
-  return { tone, scores, contour: baselineHz ? c : cc };
+  return { tone, scores, contour: baselineHz ? c : cc, offLevel, octaveSlip: octaveSlip || undefined };
 }
