@@ -12,6 +12,8 @@ export interface QuizSettings {
   toneColors: boolean;
   /** The learner's relaxed speaking pitch (Hz), from saying a mid-tone word; null until calibrated. */
   voiceBaselineHz: number | null;
+  /** In Speak, also check the word's sounds with the browser's speech recognition. */
+  speakWordCheck: boolean;
 }
 
 const DEFAULT_SETTINGS: QuizSettings = {
@@ -20,6 +22,7 @@ const DEFAULT_SETTINGS: QuizSettings = {
   thaiFontStyle: 'looped',
   toneColors: true,
   voiceBaselineHz: null,
+  speakWordCheck: true,
 };
 
 export function singleThaiFontClass(style: ThaiFontStyle): string {

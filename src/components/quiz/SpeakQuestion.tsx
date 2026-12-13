@@ -4,6 +4,7 @@ import type { Tone } from '../../lib/tone';
 import { toneQuizSyllables } from '../../lib/tone';
 import { classifyTone, TONE_TEMPLATES, voicedContour, type ToneGuess } from '../../lib/pitch';
 import { micIsOpen, useVoiceRecorder, type Recording } from '../../lib/use-voice-recorder';
+import { matchWord, startWordCheck, type Heard, type WordCheck } from '../../lib/word-check';
 import { GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton, SecondaryButton } from '../ui/Button';
@@ -37,7 +38,9 @@ let calibrationOffered = false;
 /** Wait this long on a new word before listening, so the screen has settled. */
 const AUTO_LISTEN_DELAY_MS = 600;
 
-type Attempt = { guess: ToneGuess; audioUrl?: string } | { error: string };
+/** What the word check heard: still listening, nothing to show (off or unavailable), or the guesses. */
+type HeardState = 'checking' | null | Heard;
+type Attempt = { guess: ToneGuess; audioUrl?: string; heard: HeardState } | { error: string };
 
 function analyse(recording: Recording, baselineHz: number | null): Attempt {
   const contour = voicedContour(recording.track);
@@ -48,7 +51,7 @@ function analyse(recording: Recording, baselineHz: number | null): Attempt {
           ? "The microphone isn't sending any sound. Check that no other app is using it, then try again."
           : "Didn't catch that. Say the word once, clearly, with the phone a little closer.",
     };
-  return { guess: classifyTone(contour, baselineHz), audioUrl: recording.audioUrl };
+  return { guess: classifyTone(contour, baselineHz), audioUrl: recording.audioUrl, heard: null };
 }
 
 /**
@@ -59,6 +62,7 @@ function analyse(recording: Recording, baselineHz: number | null): Attempt {
 export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
   const baselineHz = useSettingsStore((s) => s.settings.voiceBaselineHz);
+  const wordCheckOn = useSettingsStore((s) => s.settings.speakWordCheck);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
   const { word } = question;
   const syllable = useMemo(() => toneQuizSyllables(word.thai, word.pronunciation)?.[0] ?? null, [word]);
@@ -92,14 +96,42 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
   const last = attempts[attempts.length - 1];
   const needsCalibration = baselineHz === null && calibrating;
 
+  // The word check (speech recognition) runs alongside the pitch recording.
+  const checkRef = useRef<WordCheck | null>(null);
+  useEffect(() => () => checkRef.current?.cancel(), []);
+
+  /** Record one try at the word: the tone shows at once, what was heard follows a moment later. */
+  async function recordWord(hz: number | null) {
+    checkRef.current?.cancel();
+    const check = wordCheckOn ? startWordCheck() : null;
+    checkRef.current = check;
+    const recording = await recorder.record();
+    if (!recording) {
+      check?.cancel();
+      return;
+    }
+    const attempt = analyse(recording, hz);
+    if (!('guess' in attempt) || !check) {
+      check?.cancel();
+      setAttempts((a) => [...a, attempt]);
+      return;
+    }
+    let index = -1;
+    setAttempts((a) => {
+      index = a.length;
+      return [...a, { ...attempt, heard: 'checking' }];
+    });
+    const heard = await check.finish();
+    if (checkRef.current === check) checkRef.current = null;
+    setAttempts((a) => a.map((x, i) => (i === index && 'guess' in x ? { ...x, heard } : x)));
+  }
+
   async function say() {
     if (recorder.state === 'recording') {
       recorder.stop();
       return;
     }
-    const recording = await recorder.record();
-    if (!recording) return;
-    setAttempts((a) => [...a, analyse(recording, baselineHz)]);
+    await recordWord(baselineHz);
   }
 
   // Once the microphone is open (after the first tap), each new word starts listening by itself.
@@ -131,8 +163,7 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
     setCalibrating(false);
     setCalibrationNote(null);
     // Straight on to the word itself, measured against the new pitch.
-    const word = await recorder.record();
-    if (word) setAttempts((a) => [...a, analyse(word, hz)]);
+    await recordWord(hz);
   }
 
   function next() {
@@ -231,6 +262,7 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
               {last.guess.tone === target ? '✓ Nice!' : `aim for ${TONE_LABEL[target].toLowerCase()}`}
             </span>
           </div>
+          {last.heard !== null && <WordHeard heard={last.heard} thai={word.thai} thaiFont={thaiFont} />}
           <PitchChart guess={last.guess} target={target} calibrated={baselineHz !== null} />
           {last.guess.tone !== target && <div className="text-txt-secondary text-sm leading-relaxed">{HOW_TO[target]}</div>}
           {last.audioUrl && (
@@ -328,6 +360,36 @@ function PitchChart({ guess, target, calibrated }: { guess: ToneGuess; target: T
           <ToneContour tone={target} className="w-4 h-3" /> target
         </span>
       </div>
+    </div>
+  );
+}
+
+/** The sound check: did the recognizer hear the right word? */
+function WordHeard({ heard, thai, thaiFont }: { heard: Exclude<HeardState, null>; thai: string; thaiFont: string }) {
+  if (heard === 'checking')
+    return <div className="text-txt-tertiary text-sm">Sounds: checking…</div>;
+  if (heard.length === 0)
+    return (
+      <div className="text-txt-secondary text-sm">
+        Sounds: <span className="text-danger font-semibold">couldn't make out a word</span>. Try it a little clearer.
+      </div>
+    );
+  const { ok, best, sameSounds } = matchWord(heard, thai);
+  return (
+    <div className="flex items-baseline gap-2 text-sm flex-wrap">
+      <span className="text-txt-secondary">Sounds:</span>
+      {ok ? (
+        <span className="text-success font-semibold">✓ heard <span className={`${thaiFont} text-lg`}>{thai}</span></span>
+      ) : (
+        <>
+          <span className="text-danger font-semibold">
+            heard <span className={`${thaiFont} text-lg`}>{best}</span>
+          </span>
+          <span className="text-txt-tertiary text-xs">
+            {sameSounds ? 'right sounds, but it heard a different tone' : 'check the consonant and vowel'}
+          </span>
+        </>
+      )}
     </div>
   );
 }
