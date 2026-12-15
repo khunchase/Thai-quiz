@@ -1,5 +1,4 @@
-import { useMemo } from 'react';
-import type { Word } from '../types/word';
+import { useCallback, useMemo } from 'react';
 import type { Tone } from './tone';
 import { useAllWords } from '../stores/deck-store';
 import { TONE_SET_EXTRAS } from '../data/tone-sets';
@@ -37,11 +36,12 @@ function toneOf(pronunciation: string): Tone | null {
 const isNumeral = (thai: string) => /[๐-๙0-9]/.test(thai);
 
 /**
- * Words that sound like `word` apart from the tone (from the deck, plus a few
- * common words that complete well-known sets), the word itself included,
- * ordered mid, low, falling, high, rising. Empty when there are none.
+ * A lookup: the words that sound like the given one apart from the tone
+ * (from the deck, plus a few common words that complete well-known sets), the
+ * word itself included, ordered mid, low, falling, high, rising. Empty when
+ * the set has only one tone.
  */
-export function useToneSiblings(word: Word): ToneSibling[] {
+export function useToneSiblingLookup(): (thai: string, pronunciation: string | undefined) => ToneSibling[] {
   const words = useAllWords();
   const groups = useMemo(() => {
     const map = new Map<string, { thai: string; pronunciation: string; english: string }[]>();
@@ -58,17 +58,21 @@ export function useToneSiblings(word: Word): ToneSibling[] {
     return map;
   }, [words]);
 
-  return useMemo(() => {
-    if (!word.pronunciation) return [];
-    const list = groups.get(soundKey(word.pronunciation)) ?? [];
-    // Only worth showing when the set really has more than one tone.
-    if (new Set(list.map((x) => x.pronunciation)).size < 2 || !list.some((x) => x.thai === word.thai)) return [];
-    const rank = (p: string) => {
-      const t = toneOf(p);
-      return t ? TONE_ORDER.indexOf(t) : 5;
-    };
-    return list
-      .map((x) => ({ ...x, tone: toneOf(x.pronunciation), isSelf: x.thai === word.thai }))
-      .sort((a, b) => rank(a.pronunciation) - rank(b.pronunciation));
-  }, [groups, word.pronunciation, word.thai]);
+  return useCallback(
+    (thai, pronunciation) => {
+      if (!pronunciation) return [];
+      const list = [...(groups.get(soundKey(pronunciation)) ?? [])];
+      // A part or syllable that isn't a word in the deck still gets its row.
+      if (!list.some((x) => x.thai === thai)) list.push({ thai, pronunciation, english: '' });
+      if (new Set(list.map((x) => x.pronunciation)).size < 2) return [];
+      const rank = (p: string) => {
+        const t = toneOf(p);
+        return t ? TONE_ORDER.indexOf(t) : 5;
+      };
+      return list
+        .map((x) => ({ ...x, tone: toneOf(x.pronunciation), isSelf: x.thai === thai }))
+        .sort((a, b) => rank(a.pronunciation) - rank(b.pronunciation));
+    },
+    [groups],
+  );
 }

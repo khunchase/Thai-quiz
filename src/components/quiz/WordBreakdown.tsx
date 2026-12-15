@@ -4,39 +4,13 @@ import type { Word, WordPart } from '../../types/word';
 import { useAllWords, useAllCategories } from '../../stores/deck-store';
 import { AudioButton } from './AudioButton';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
-import { explainTones, type SyllableTone } from '../../lib/tone';
+import { type SyllableTone } from '../../lib/tone';
 import { TONE_STYLE } from './tone-style';
 import { ToneColoredThai } from './ThaiWord';
 import { ToneExplanation } from './ToneExplanation';
+import { partsSpellWord, partSyllables } from '../../lib/word-parts';
+import { ToneSiblingsSection } from './ToneSiblings';
 
-function partsSpellWord(word: Word): boolean {
-  const strip = (s: string) => s.replace(/\s+/g, '').normalize('NFC');
-  return !!word.breakdown && strip(word.breakdown.map((p) => p.thai).join('')) === strip(word.thai);
-}
-
-/**
- * The word's syllables (with their tones) grouped by breakdown part, or null
- * when the tones can't be worked out or the syllables don't line up with the parts.
- */
-function partSyllables(word: Word): SyllableTone[][] | null {
-  if (!word.breakdown || word.breakdown.length < 2 || !partsSpellWord(word)) return null;
-  const sylls = explainTones(word.thai, word.pronunciation);
-  if (!sylls) return null;
-  const groups: SyllableTone[][] = [];
-  let k = 0;
-  for (const part of word.breakdown) {
-    const target = part.thai.replace(/\s+/g, '').normalize('NFC');
-    const group: SyllableTone[] = [];
-    let got = '';
-    while (k < sylls.length && got.length < target.length) {
-      got += sylls[k].thai;
-      group.push(sylls[k++]);
-    }
-    if (got !== target) return null;
-    groups.push(group);
-  }
-  return k === sylls.length ? groups : null;
-}
 
 function useToneColors(): boolean {
   return useSettingsStore((s) => s.settings.toneColors);
@@ -253,6 +227,7 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
           </div>
         )}
         {word.pronunciation && <ToneExplanation word={word} className="mt-3" />}
+        <ToneSiblingsSection word={word} className="mt-4 pt-4 border-t border-border" />
       </div>
     </div>
   );

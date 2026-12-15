@@ -1,3 +1,4 @@
+import { ToneSiblingsSection } from '../quiz/ToneSiblings';
 import { useRef, useState } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 import type { Word } from '../../types/word';
@@ -160,6 +161,8 @@ function FlashcardFace({ word, flipped, onFlip, onSwipe }: FaceProps) {
             <WordBreakdown word={word} />
 
             <ToneExplanation word={word} />
+
+            <ToneSiblingsSection word={word} className="border-t border-border pt-3 mt-1" />
 
             <ClassifierNote word={word} className="border-t border-border pt-3 mt-1" />
 
