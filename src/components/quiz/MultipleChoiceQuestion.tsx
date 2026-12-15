@@ -8,6 +8,7 @@ import { ThaiWord } from './ThaiWord';
 import { GhostButton } from '../ui/Button';
 import { useSettingsStore } from '../../stores/settings-store';
 import { BreakdownHeadword, WordBreakdown } from './WordBreakdown';
+import { ToneSiblingsSection } from './ToneSiblings';
 import { ToneExplanation } from './ToneExplanation';
 import { ExerciseLayout, ExercisePrompt, type ExerciseFrame } from './ExerciseLayout';
 
@@ -266,6 +267,7 @@ export function WordDetailPopup({ word, reviewStatus, onClose, onReview }: WordD
 
         <WordBreakdown word={word} />
         <ToneExplanation word={word} />
+        <ToneSiblingsSection word={word} className="mt-2 pt-3 border-t border-border" />
 
         {draggable ? (
           <>

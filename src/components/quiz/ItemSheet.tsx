@@ -12,9 +12,7 @@ import { AudioButton } from './AudioButton';
 import { BreakdownHeadword, WordBreakdown } from './WordBreakdown';
 import { ClassifierNote } from './ClassifierNote';
 import { classifierFor } from '../../data/classifiers';
-import { useToneSiblings, type ToneSibling } from '../../lib/tone-siblings';
-import { ToneChip } from './ToneExplanation';
-import { ToneColoredThai } from './ThaiWord';
+import { ToneSiblingsSection } from './ToneSiblings';
 
 interface Props {
   word: Word;
@@ -166,53 +164,13 @@ export function WordDetails({ word }: { word: Word }) {
         </DetailSection>
       )}
 
-      <ToneSiblings word={word} />
+      <ToneSiblingsSection word={word} className="border-t border-border py-5" />
 
       {word.exampleSentence && (
         <DetailSection title="Examples">
           <ExampleLine word={word} />
         </DetailSection>
       )}
-    </div>
-  );
-}
-
-/** Words with the same sounds but other tones, to hear and learn side by side. */
-function ToneSiblings({ word }: { word: Word }) {
-  const siblings = useToneSiblings(word);
-  const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
-  if (!siblings.length) return null;
-  const thaiFont = singleThaiFontClass(fontStyle);
-  return (
-    <DetailSection title="Same sound, other tones">
-      <div className="flex flex-col gap-1.5">
-        {siblings.map((s) => (
-          <SiblingRow key={s.thai} sibling={s} thaiFont={thaiFont} />
-        ))}
-      </div>
-    </DetailSection>
-  );
-}
-
-function SiblingRow({ sibling, thaiFont }: { sibling: ToneSibling; thaiFont: string }) {
-  return (
-    <div
-      className={`flex items-center gap-3 rounded-xl px-3 py-2 ${
-        sibling.isSelf ? 'bg-accent/10 border border-accent/40' : 'bg-app-surface/60 border border-border'
-      }`}
-    >
-      <div className={`${thaiFont} text-2xl font-semibold w-20 shrink-0`}>
-        <ToneColoredThai text={sibling.thai} pronunciation={sibling.pronunciation} />
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="text-txt-secondary text-sm">{sibling.pronunciation}</span>
-          {sibling.tone && <ToneChip tone={sibling.tone} />}
-          {sibling.isSelf && <span className="text-accent text-[11px] font-semibold">this word</span>}
-        </div>
-        <div className="text-txt-primary text-sm truncate">{sibling.english}</div>
-      </div>
-      <AudioButton text={sibling.thai} />
     </div>
   );
 }
