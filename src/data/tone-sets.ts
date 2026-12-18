@@ -43,6 +43,7 @@ export const TONE_SET_EXTRAS: { thai: string; pronunciation: string; english: st
   { thai: 'ซ่อน', pronunciation: 'sɔ̂ɔn', english: 'to hide' },
   { thai: 'หิ้ว', pronunciation: 'hîw', english: 'to carry (by hand)' },
   { thai: 'อย่าง', pronunciation: 'yàaŋ', english: 'kind / like / way' },
+  { thai: 'ยาง', pronunciation: 'yaaŋ', english: 'rubber / tyre' },
   { thai: 'คม', pronunciation: 'khom', english: 'sharp' },
   { thai: 'ขัน', pronunciation: 'khǎn', english: 'bowl (for scooping water)' },
   { thai: 'คะ', pronunciation: 'khá', english: 'polite particle (questions, women)' },
