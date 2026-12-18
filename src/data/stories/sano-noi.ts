@@ -207,7 +207,7 @@ export const SANO_NOI_STORY: Story = {
         { thai: 'จึง', romanization: 'cɯŋ', pronunciation: 'cɯŋ', english: 'therefore, so', grammarNote: 'conjunction' },
         { thai: 'ลองใช้', romanization: 'lɔɔŋ chai', pronunciation: 'lɔɔŋ chái', english: 'to try using', grammarNote: 'verb' },
         { thai: 'ยาวิเศษ', romanization: 'yaa wi seet', pronunciation: 'yaa wí sèet', english: 'magic medicine', grammarNote: 'noun' },
-        { thai: 'ของท่าน', romanization: 'khɔɔŋ than', pronunciation: 'khɔ̌ɔŋ thân', english: 'his, of the venerable one', grammarNote: 'possessive phrase (ท่าน is a respectful pronoun for the hermit)' },
+        { thai: 'ของท่าน', romanization: 'khɔɔŋ than', pronunciation: 'khɔ̌ɔŋ thâan', english: 'his, of the venerable one', grammarNote: 'possessive phrase (ท่าน is a respectful pronoun for the hermit)' },
       ],
     },
     {
