@@ -455,7 +455,7 @@ export const STARTER_WORDS: Word[] = [
 
   // Pronouns & People (extra)
   { id: 'pronouns-it', thai: 'มัน', romanization: 'man', pronunciation: 'man', english: 'it', categoryId: 'pronouns', level: 2 },
-  { id: 'pronouns-formal-you', thai: 'ท่าน', romanization: 'than', pronunciation: 'thân', english: 'you (formal)', categoryId: 'pronouns', level: 3 },
+  { id: 'pronouns-formal-you', thai: 'ท่าน', romanization: 'than', pronunciation: 'thâan', english: 'you (formal)', categoryId: 'pronouns', level: 3 },
   { id: 'pronouns-older-sibling', thai: 'พี่', romanization: 'phii', pronunciation: 'phîi', english: 'older sibling / term for elder', categoryId: 'pronouns', level: 1 },
   { id: 'pronouns-younger-sibling', thai: 'น้อง', romanization: 'nɔɔŋ', pronunciation: 'nɔ́ɔŋ', english: 'younger sibling / term for junior', categoryId: 'pronouns', level: 1 },
 
