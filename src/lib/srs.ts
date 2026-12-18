@@ -81,8 +81,10 @@ export function scheduleNextReview(
 /** Review gap at which a word reads 100% learned. */
 const LEARNED_INTERVAL_DAYS = 7;
 
-/** Once a word is overdue, its % halves every this many of its own gaps. */
-const DECAY_HALF_LIFE_GAPS = 2;
+/** Once a word is overdue, its % halves every this many of its own gaps… */
+const DECAY_HALF_LIFE_GAPS = 4;
+/** …but never faster than this, so words with short gaps don't drop to 0% after a few days off. */
+const MIN_DECAY_HALF_LIFE_DAYS = 14;
 
 /**
  * How well a word is learned, 0-100. Climbs steeply at first and slows
@@ -92,7 +94,8 @@ export function learnedPercent(state: ReviewState | undefined, now = Date.now())
   if (!state || state.intervalDays === 0) return 0;
   const reached = Math.min(1, Math.log1p(state.intervalDays) / Math.log1p(LEARNED_INTERVAL_DAYS));
   const overdueDays = Math.max(0, (now - state.dueAt) / DAY_MS);
-  const fade = 0.5 ** (overdueDays / (state.intervalDays * DECAY_HALF_LIFE_GAPS));
+  const halfLifeDays = Math.max(MIN_DECAY_HALF_LIFE_DAYS, state.intervalDays * DECAY_HALF_LIFE_GAPS);
+  const fade = 0.5 ** (overdueDays / halfLifeDays);
   // Rounded down, so a word reads 100% only while it's fully learned and not yet overdue.
   return Math.floor(reached * fade * 100);
 }
