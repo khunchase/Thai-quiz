@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAllWords, useAllCategories } from '../stores/deck-store';
 import { useProgressStore, displayedStreak } from '../stores/progress-store';
 import { useNavigationStore } from '../stores/navigation-store';
@@ -10,7 +10,8 @@ import type { WordLevel } from '../types/word';
 import { QuestionRenderer } from '../components/quiz/QuestionRenderer';
 import { AccentButton } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
+import { FilterButton } from '../components/FilterButton';
+import { MultiPickerSheet } from '../components/PickerSheet';
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { ORDER_SENTENCES } from '../data/word-order';
 import { ruleQuizWords } from '../lib/tone-rules';
@@ -37,6 +38,16 @@ const QUIZ_MODES: { id: QuizMode; label: string }[] = [
 
 /** Questions picked at a time — small, so each batch reflects the latest answers. */
 const BATCH_SIZE = 5;
+
+/** "All", "1–3", "1, 3, 5" or "None". */
+function levelSummary(levels: WordLevel[]): string {
+  if (levels.length === 0) return 'None';
+  if (levels.length === ALL_LEVELS.length) return 'All';
+  const sorted = [...levels].sort();
+  const run = sorted.every((l, i) => i === 0 || l === sorted[i - 1] + 1);
+  if (sorted.length === 1) return `Lv ${sorted[0]} · ${WORD_LEVELS.find((l) => l.level === sorted[0])?.name}`;
+  return run ? `Lv ${sorted[0]}–${sorted.at(-1)}` : `Lv ${sorted.join(', ')}`;
+}
 /** Words asked this recently sit out the next batch so nothing comes straight back. */
 const RECENT_GAP = 3;
 
@@ -51,6 +62,8 @@ export function QuizPage() {
   const [selectedCategories, setSelectedCategories] = useState<string[]>(() => categories.map((c) => c.id));
   const [selectedLevels, setSelectedLevels] = useState<WordLevel[]>(ALL_LEVELS);
   const [quizMode, setQuizMode] = useState<QuizMode>('multiple-choice');
+  const [picking, setPicking] = useState<'levels' | 'categories' | null>(null);
+  const closePicker = useCallback(() => setPicking(null), []);
   const [direction, setDirection] = useState<Direction | 'both'>('both');
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [index, setIndex] = useState(0);
@@ -91,27 +104,10 @@ export function QuizPage() {
   );
   const nothingToQuiz = available.unseen.length + available.learning.length + available.reviews.length === 0;
 
-  function toggleCategory(id: string) {
-    setSelectedCategories((prev) => (prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]));
-  }
-
   const allCategoriesSelected = selectedCategories.length === categories.length;
   const allLevelsSelected = selectedLevels.length === ALL_LEVELS.length;
 
-  function toggleLevel(level: WordLevel) {
-    setSelectedLevels((prev) => (prev.includes(level) ? prev.filter((l) => l !== level) : [...prev, level].sort()));
-  }
-
-  /** Taps "up to" a level: picking 3 selects 1, 2 and 3. */
-  function selectUpToLevel(level: WordLevel) {
-    setSelectedLevels(ALL_LEVELS.filter((l) => l <= level));
-  }
-
   const canStart = !usesCategories || (selectedCategories.length > 0 && selectedLevels.length > 0);
-
-  function toggleSelectAllCategories() {
-    setSelectedCategories(allCategoriesSelected ? [] : categories.map((c) => c.id));
-  }
 
   // Picks the next few questions from the latest review states. If too few words are left to keep the
   // recent ones out, they're let back in rather than ending the quiz.
@@ -265,65 +261,40 @@ export function QuizPage() {
       </Card>
 
       {usesCategories && (
-        <>
-        <Card>
-          <div className="flex items-center justify-between mb-3">
-            <div className="text-txt-secondary text-xs font-semibold uppercase tracking-wide">Levels</div>
-            <button
-              onClick={() => setSelectedLevels(allLevelsSelected ? [] : ALL_LEVELS)}
-              className="text-accent text-xs font-semibold"
-            >
-              {allLevelsSelected ? 'Deselect All' : 'Select All'}
-            </button>
-          </div>
+        <div className="flex flex-col gap-2">
           <div className="flex gap-2">
-            {WORD_LEVELS.map((l) => (
-              <button
-                key={l.level}
-                onClick={() => toggleLevel(l.level)}
-                className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-colors ${
-                  selectedLevels.includes(l.level) ? 'bg-accent text-app-bg' : 'bg-app-surface text-txt-secondary'
-                }`}
-              >
-                {l.level}
-              </button>
-            ))}
+            <FilterButton
+              label="Levels"
+              value={levelSummary(selectedLevels)}
+              active={!allLevelsSelected}
+              error={selectedLevels.length === 0}
+              onClick={() => setPicking('levels')}
+            />
+            <FilterButton
+              label="Categories"
+              value={
+                allCategoriesSelected
+                  ? 'All'
+                  : selectedCategories.length === 0
+                    ? 'None'
+                    : selectedCategories.length === 1
+                      ? (() => {
+                          const c = categories.find((x) => x.id === selectedCategories[0]);
+                          return c ? `${c.icon} ${c.name}` : '1 selected';
+                        })()
+                      : `${selectedCategories.length} of ${categories.length}`
+              }
+              active={!allCategoriesSelected}
+              error={selectedCategories.length === 0}
+              onClick={() => setPicking('categories')}
+            />
           </div>
-          <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2">
-            {WORD_LEVELS.slice(0, -1).map((l) => (
-              <button key={l.level} onClick={() => selectUpToLevel(l.level)} className="text-accent text-[11px] font-semibold">
-                {l.level === 1 ? 'Level 1 only' : `Levels 1–${l.level}`}
-              </button>
-            ))}
-          </div>
-          <div className="text-txt-tertiary text-[11px] mt-2">
-            {selectedLevels.length === 0
-              ? 'Select at least one level to start a quiz.'
-              : WORD_LEVELS.filter((l) => selectedLevels.includes(l.level))
-                  .map((l) => `${l.level} ${l.name}`)
-                  .join(' · ')}
-          </div>
-        </Card>
-
-        <Card>
-          <div className="flex items-center justify-between mb-3">
-            <div className="text-txt-secondary text-xs font-semibold uppercase tracking-wide">Categories</div>
-            <button onClick={toggleSelectAllCategories} className="text-accent text-xs font-semibold">
-              {allCategoriesSelected ? 'Deselect All' : 'Select All'}
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {categories.map((c) => (
-              <Badge key={c.id} active={selectedCategories.includes(c.id)} onClick={() => toggleCategory(c.id)}>
-                {c.icon} {c.name}
-              </Badge>
-            ))}
-          </div>
-          {selectedCategories.length === 0 && (
-            <div className="text-danger text-[11px] mt-2">Select at least one category to start a quiz.</div>
+          {(selectedLevels.length === 0 || selectedCategories.length === 0) && (
+            <div className="text-danger text-[11px]">
+              Select at least one {selectedLevels.length === 0 ? 'level' : 'category'} to start a quiz.
+            </div>
           )}
-        </Card>
-        </>
+        </div>
       )}
 
       {usesCategories && (
@@ -359,6 +330,37 @@ export function QuizPage() {
           Start Quiz
         </AccentButton>
       </div>
+
+      {picking === 'levels' && (
+        <MultiPickerSheet<WordLevel>
+          title="Levels"
+          selected={selectedLevels}
+          onChange={setSelectedLevels}
+          onClose={closePicker}
+          shortcuts={WORD_LEVELS.slice(0, -1).map((l) => ({
+            label: l.level === 1 ? 'Level 1 only' : `Levels 1–${l.level}`,
+            values: ALL_LEVELS.filter((x) => x <= l.level),
+          }))}
+          options={WORD_LEVELS.map((l) => ({
+            value: l.level,
+            label: `Lv ${l.level} · ${l.name}`,
+            detail: words.filter((w) => w.level === l.level).length,
+          }))}
+        />
+      )}
+      {picking === 'categories' && (
+        <MultiPickerSheet<string>
+          title="Categories"
+          selected={selectedCategories}
+          onChange={setSelectedCategories}
+          onClose={closePicker}
+          options={categories.map((c) => ({
+            value: c.id,
+            label: `${c.icon} ${c.name}`,
+            detail: words.filter((w) => w.categoryId === c.id).length,
+          }))}
+        />
+      )}
     </div>
   );
 }

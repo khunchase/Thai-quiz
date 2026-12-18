@@ -81,3 +81,124 @@ export function PickerSheet<T>({
     </div>
   );
 }
+
+/**
+ * A pop-up checklist: tap options to turn them on and off, then Done.
+ * `shortcuts` are one-tap presets shown above the list (e.g. "Levels 1–3").
+ */
+export function MultiPickerSheet<T>({
+  title,
+  options,
+  selected,
+  onChange,
+  onClose,
+  shortcuts = [],
+}: {
+  title: string;
+  options: PickerOption<T>[];
+  selected: T[];
+  onChange: (values: T[]) => void;
+  onClose: () => void;
+  shortcuts?: { label: string; values: T[] }[];
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const all = options.map((o) => o.value);
+  const allOn = all.every((v) => selected.includes(v));
+  // Keep the options' own order whatever order they were tapped in.
+  const toggle = (v: T) =>
+    onChange(
+      selected.includes(v) ? selected.filter((x) => x !== v) : all.filter((x) => x === v || selected.includes(x)),
+    );
+
+  return (
+    <div className="absolute inset-0 z-40 flex flex-col justify-end">
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        onClick={onClose}
+        className="absolute inset-0 bg-black/50"
+      />
+      <motion.div
+        initial={{ y: '100%' }}
+        animate={{ y: 0 }}
+        transition={{ type: 'spring', stiffness: 420, damping: 42 }}
+        role="dialog"
+        aria-label={title}
+        className="relative max-h-[80%] flex flex-col rounded-t-3xl border-t border-border bg-app-card shadow-[0_-8px_30px_rgba(0,0,0,0.45)]"
+      >
+        <div className="shrink-0 flex items-center justify-between gap-3 px-5 pt-4 pb-2">
+          <div className="text-lg font-bold">{title}</div>
+          <button
+            type="button"
+            onClick={() => onChange(allOn ? [] : all)}
+            className="text-accent text-sm font-semibold"
+          >
+            {allOn ? 'Deselect all' : 'Select all'}
+          </button>
+        </div>
+        {shortcuts.length > 0 && (
+          <div className="shrink-0 flex flex-wrap gap-2 px-5 pb-2">
+            {shortcuts.map((sc) => {
+              const on = sc.values.length === selected.length && sc.values.every((v) => selected.includes(v));
+              return (
+                <button
+                  key={sc.label}
+                  type="button"
+                  onClick={() => onChange(sc.values)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
+                    on ? 'bg-accent text-app-bg' : 'bg-app-surface text-txt-secondary'
+                  }`}
+                >
+                  {sc.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <div className="flex-1 min-h-0 overflow-y-auto px-3">
+          {options.map((o, i) => {
+            const on = selected.includes(o.value);
+            return (
+              <button
+                key={i}
+                type="button"
+                role="checkbox"
+                aria-checked={on}
+                onClick={() => toggle(o.value)}
+                className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left active:bg-app-surface"
+              >
+                <span
+                  className={`w-5 h-5 shrink-0 rounded-md border-2 flex items-center justify-center text-xs font-bold ${
+                    on ? 'bg-accent border-accent text-app-bg' : 'border-txt-tertiary'
+                  }`}
+                >
+                  {on ? '✓' : ''}
+                </span>
+                <span
+                  className={`flex-1 min-w-0 truncate ${on ? 'text-txt-primary font-semibold' : 'text-txt-secondary'}`}
+                >
+                  {o.label}
+                </span>
+                {o.detail !== undefined && <span className="text-txt-tertiary text-sm shrink-0">{o.detail}</span>}
+              </button>
+            );
+          })}
+        </div>
+        <div className="shrink-0 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-divider">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full h-12 rounded-xl bg-accent text-app-bg font-bold active:scale-[0.97] transition-transform"
+          >
+            Done · {selected.length} selected
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
