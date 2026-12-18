@@ -7,12 +7,41 @@ import { useSettingsStore, singleThaiFontClass } from '../stores/settings-store'
 import { useNavigationStore } from '../stores/navigation-store';
 import { buildWordBooks, bookMasteryCount, type WordBook } from '../lib/word-books';
 import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
 import { AccentButton, GhostButton, SecondaryButton } from '../components/ui/Button';
 import { AudioButton } from '../components/quiz/AudioButton';
 import { FlashcardDeck } from '../components/flashcards/FlashcardDeck';
 import { ToneColoredThai } from '../components/quiz/ThaiWord';
 import { WordSheet } from '../components/WordSheet';
+import { PickerSheet } from '../components/PickerSheet';
+
+/** A compact filter showing its current value; tapping it opens a pop-up list. */
+function FilterButton({
+  label,
+  value,
+  active,
+  onClick,
+}: {
+  label: string;
+  value: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex-1 min-w-0 h-14 px-3 rounded-lg border flex items-center gap-2 transition-colors ${
+        active ? 'border-accent/60 bg-accent/10' : 'border-border bg-app-surface'
+      }`}
+    >
+      <span className="flex-1 min-w-0 flex flex-col text-left">
+        <span className="text-txt-tertiary text-[11px] font-semibold">{label}</span>
+        <span className={`truncate text-sm font-semibold ${active ? 'text-accent' : 'text-txt-primary'}`}>{value}</span>
+      </span>
+      <span className="text-txt-tertiary shrink-0">▾</span>
+    </button>
+  );
+}
 
 /** Lowercase, tone marks and accents off, so "mai" finds mâi, mái and mǎi. */
 const fold = (s: string) =>
@@ -69,6 +98,8 @@ export function WordsPage() {
   const [filter, setFilter] = useState<string | null>(null);
   const [levelFilter, setLevelFilter] = useState<WordLevel | null>(null);
   const [query, setQuery] = useState('');
+  const [picking, setPicking] = useState<'level' | 'category' | null>(null);
+  const closePicker = useCallback(() => setPicking(null), []);
   const [openWordId, setOpenWordId] = useState<string | null>(null);
   const openWord = openWordId ? (words.find((w) => w.id === openWordId) ?? null) : null;
   const closeWord = useCallback(() => setOpenWordId(null), []);
@@ -227,30 +258,41 @@ export function WordsPage() {
 
             {!searching && (
               <>
-                <div className="flex flex-wrap gap-2">
-                  <Badge active={levelFilter === null} onClick={() => setLevelFilter(null)}>
-                    All levels
-                  </Badge>
-                  {WORD_LEVELS.map((l) => (
-                    <Badge key={l.level} active={levelFilter === l.level} onClick={() => setLevelFilter(l.level)}>
-                      Lv {l.level} · {l.name}
-                    </Badge>
-                  ))}
+                <div className="flex gap-2">
+                  <FilterButton
+                    label="Level"
+                    value={
+                      levelFilter
+                        ? `Lv ${levelFilter} · ${WORD_LEVELS.find((l) => l.level === levelFilter)?.name}`
+                        : 'All'
+                    }
+                    active={levelFilter !== null}
+                    onClick={() => setPicking('level')}
+                  />
+                  <FilterButton
+                    label="Category"
+                    value={filterCategory ? `${filterCategory.icon} ${filterCategory.name}` : 'All'}
+                    active={filter !== null}
+                    onClick={() => setPicking('category')}
+                  />
                 </div>
-
-                <div className="flex flex-wrap gap-2">
-                  <Badge active={filter === null} onClick={() => setFilter(null)}>
-                    All ({words.length})
-                  </Badge>
-                  {categories.map((c) => {
-                    const count = words.filter((w) => w.categoryId === c.id).length;
-                    return (
-                      <Badge key={c.id} active={filter === c.id} onClick={() => setFilter(c.id)}>
-                        {c.icon} {c.name} ({count})
-                      </Badge>
-                    );
-                  })}
-                </div>
+                {(filter || levelFilter) && (
+                  <div className="flex items-center justify-between -mt-2 text-xs text-txt-tertiary">
+                    <span>
+                      {visibleWords.length} of {words.length} words
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilter(null);
+                        setLevelFilter(null);
+                      }}
+                      className="font-semibold text-accent"
+                    >
+                      Clear filters
+                    </button>
+                  </div>
+                )}
 
                 {filterCategory?.custom && (
                   <GhostButton
@@ -411,6 +453,38 @@ export function WordsPage() {
         </div>
       )}
       {openWord && <WordSheet word={openWord} onClose={closeWord} />}
+      {picking === 'level' && (
+        <PickerSheet<WordLevel | null>
+          title="Level"
+          selected={levelFilter}
+          onSelect={setLevelFilter}
+          onClose={closePicker}
+          options={[
+            { value: null, label: 'All levels', detail: words.length },
+            ...WORD_LEVELS.map((l) => ({
+              value: l.level,
+              label: `Lv ${l.level} · ${l.name}`,
+              detail: words.filter((w) => w.level === l.level).length,
+            })),
+          ]}
+        />
+      )}
+      {picking === 'category' && (
+        <PickerSheet<string | null>
+          title="Category"
+          selected={filter}
+          onSelect={setFilter}
+          onClose={closePicker}
+          options={[
+            { value: null, label: 'All categories', detail: words.length },
+            ...categories.map((c) => ({
+              value: c.id,
+              label: `${c.icon} ${c.name}`,
+              detail: words.filter((w) => w.categoryId === c.id).length,
+            })),
+          ]}
+        />
+      )}
     </div>
   );
 }
