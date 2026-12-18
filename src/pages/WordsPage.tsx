@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Word, WordLevel } from '../types/word';
 import { WORD_LEVELS } from '../lib/levels';
 import { useAllWords, useAllCategories, useDeckStore } from '../stores/deck-store';
@@ -12,6 +12,43 @@ import { AccentButton, GhostButton, SecondaryButton } from '../components/ui/But
 import { AudioButton } from '../components/quiz/AudioButton';
 import { FlashcardDeck } from '../components/flashcards/FlashcardDeck';
 import { ToneColoredThai } from '../components/quiz/ThaiWord';
+import { WordSheet } from '../components/WordSheet';
+
+/** Lowercase, tone marks and accents off, so "mai" finds mâi, mái and mǎi. */
+const fold = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+const squash = (s: string) => s.replace(/[\s\-']/g, '');
+
+/**
+ * How well a word matches the search, or 0 for no match. Searches the Thai,
+ * the romanization and pronunciation (spaces and tone marks ignored) and the
+ * English. A whole match beats a start-of-word match, which beats one inside.
+ */
+function matchScore(word: Word, query: string): number {
+  const q = fold(query);
+  if (!q) return 1;
+  const qs = squash(q);
+  let best = 0;
+  const consider = (text: string | undefined, squashed = false) => {
+    if (!text) return;
+    const t = squashed ? squash(fold(text)) : fold(text);
+    const needle = squashed ? qs : q;
+    if (!needle) return;
+    if (t === needle) best = Math.max(best, 3);
+    else if (t.startsWith(needle) || (!squashed && t.split(/[\s,;/()]+/).some((w) => w.startsWith(needle))))
+      best = Math.max(best, 2);
+    else if (t.includes(needle)) best = Math.max(best, 1);
+  };
+  consider(word.thai);
+  consider(word.romanization, true);
+  consider(word.pronunciation, true);
+  consider(word.english);
+  return best;
+}
 
 type ViewMode = 'list' | 'flashcards';
 
@@ -31,6 +68,10 @@ export function WordsPage() {
   const [activeBook, setActiveBook] = useState<WordBook | null>(null);
   const [filter, setFilter] = useState<string | null>(null);
   const [levelFilter, setLevelFilter] = useState<WordLevel | null>(null);
+  const [query, setQuery] = useState('');
+  const [openWordId, setOpenWordId] = useState<string | null>(null);
+  const openWord = openWordId ? (words.find((w) => w.id === openWordId) ?? null) : null;
+  const closeWord = useCallback(() => setOpenWordId(null), []);
   const [showAddWord, setShowAddWord] = useState(false);
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -53,9 +94,17 @@ export function WordsPage() {
     return () => setFlashcardActive(false);
   }, [activeBook, setFlashcardActive]);
 
-  const visibleWords = words.filter(
-    (w) => (!filter || w.categoryId === filter) && (!levelFilter || w.level === levelFilter)
-  );
+  const searching = query.trim() !== '';
+  // A search looks through every word; the level and category filters apply to browsing.
+  const visibleWords = useMemo(() => {
+    if (!query.trim())
+      return words.filter((w) => (!filter || w.categoryId === filter) && (!levelFilter || w.level === levelFilter));
+    return words
+      .map((w) => ({ w, score: matchScore(w, query) }))
+      .filter((m) => m.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((m) => m.w);
+  }, [words, filter, levelFilter, query]);
   const filterCategory = filter ? categories.find((c) => c.id === filter) : null;
   const wordBooks = buildWordBooks(words, categories);
 
@@ -146,41 +195,75 @@ export function WordsPage() {
 
         {viewMode === 'list' && (
           <>
-            <div className="flex flex-wrap gap-2">
-              <Badge active={levelFilter === null} onClick={() => setLevelFilter(null)}>
-                All levels
-              </Badge>
-              {WORD_LEVELS.map((l) => (
-                <Badge key={l.level} active={levelFilter === l.level} onClick={() => setLevelFilter(l.level)}>
-                  Lv {l.level} · {l.name}
-                </Badge>
-              ))}
+            <div className="relative">
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search Thai, romanization or English"
+                aria-label="Search words"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                className={`w-full h-11 rounded-lg bg-app-surface border border-border pl-10 pr-10 ${singleThaiFontClass(fontStyle)} [&::-webkit-search-cancel-button]:hidden`}
+              />
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-txt-tertiary pointer-events-none">🔍</span>
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-app-card text-txt-secondary text-sm"
+                >
+                  ✕
+                </button>
+              )}
             </div>
+            {searching && (
+              <div className="text-txt-tertiary text-xs -mt-2">
+                {visibleWords.length} {visibleWords.length === 1 ? 'word' : 'words'} found in all words
+              </div>
+            )}
 
-            <div className="flex flex-wrap gap-2">
-              <Badge active={filter === null} onClick={() => setFilter(null)}>
-                All ({words.length})
-              </Badge>
-              {categories.map((c) => {
-                const count = words.filter((w) => w.categoryId === c.id).length;
-                return (
-                  <Badge key={c.id} active={filter === c.id} onClick={() => setFilter(c.id)}>
-                    {c.icon} {c.name} ({count})
+            {!searching && (
+              <>
+                <div className="flex flex-wrap gap-2">
+                  <Badge active={levelFilter === null} onClick={() => setLevelFilter(null)}>
+                    All levels
                   </Badge>
-                );
-              })}
-            </div>
+                  {WORD_LEVELS.map((l) => (
+                    <Badge key={l.level} active={levelFilter === l.level} onClick={() => setLevelFilter(l.level)}>
+                      Lv {l.level} · {l.name}
+                    </Badge>
+                  ))}
+                </div>
 
-            {filterCategory?.custom && (
-              <GhostButton
-                onClick={() => {
-                  deleteCategory(filterCategory.id);
-                  setFilter(null);
-                }}
-                className="text-danger self-start"
-              >
-                Delete this category
-              </GhostButton>
+                <div className="flex flex-wrap gap-2">
+                  <Badge active={filter === null} onClick={() => setFilter(null)}>
+                    All ({words.length})
+                  </Badge>
+                  {categories.map((c) => {
+                    const count = words.filter((w) => w.categoryId === c.id).length;
+                    return (
+                      <Badge key={c.id} active={filter === c.id} onClick={() => setFilter(c.id)}>
+                        {c.icon} {c.name} ({count})
+                      </Badge>
+                    );
+                  })}
+                </div>
+
+                {filterCategory?.custom && (
+                  <GhostButton
+                    onClick={() => {
+                      deleteCategory(filterCategory.id);
+                      setFilter(null);
+                    }}
+                    className="text-danger self-start"
+                  >
+                    Delete this category
+                  </GhostButton>
+                )}
+              </>
             )}
           </>
         )}
@@ -215,7 +298,7 @@ export function WordsPage() {
             {visibleWords.map((word) => {
               const category = categories.find((c) => c.id === word.categoryId);
               return (
-                <Card key={word.id} className="flex items-center gap-3">
+                <Card key={word.id} onClick={() => setOpenWordId(word.id)} className="flex items-center gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className={`${singleThaiFontClass(fontStyle)} text-2xl`}>
@@ -231,7 +314,7 @@ export function WordsPage() {
                   </div>
                   <AudioButton text={word.thai} />
                   {word.custom && (
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1" onClick={(e) => e.stopPropagation()}>
                       <GhostButton onClick={() => startEdit(word)}>Edit</GhostButton>
                       <GhostButton onClick={() => deleteWord(word.id)} className="text-danger">
                         Delete
@@ -242,86 +325,92 @@ export function WordsPage() {
               );
             })}
             {visibleWords.length === 0 && (
-              <div className="text-center text-txt-tertiary text-sm py-8">No words here yet.</div>
+              <div className="text-center text-txt-tertiary text-sm py-8">
+                {query.trim() ? `No words match “${query.trim()}”.` : 'No words here yet.'}
+              </div>
             )}
           </div>
         )}
       </div>
 
       {viewMode === 'list' && (
-      <div className="sticky bottom-0 p-4 bg-app-bg border-t border-divider">
-        {showAddWord ? (
-          <Card className="flex flex-col gap-3">
-            <input
-              value={form.thai}
-              onChange={(e) => setForm((f) => ({ ...f, thai: e.target.value }))}
-              placeholder="Thai script (e.g. สวัสดี)"
-              className={`h-11 rounded-lg bg-app-surface border border-border px-3 ${singleThaiFontClass(fontStyle)}`}
-            />
-            <input
-              value={form.romanization}
-              onChange={(e) => setForm((f) => ({ ...f, romanization: e.target.value }))}
-              placeholder="Romanization (e.g. sawatdee)"
-              className="h-11 rounded-lg bg-app-surface border border-border px-3"
-            />
-            <input
-              value={form.english}
-              onChange={(e) => setForm((f) => ({ ...f, english: e.target.value }))}
-              placeholder="English meaning"
-              className="h-11 rounded-lg bg-app-surface border border-border px-3"
-            />
-            <select
-              value={form.categoryId}
-              onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))}
-              className="h-11 rounded-lg bg-app-surface border border-border px-3"
-            >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.icon} {c.name}
-                </option>
-              ))}
-            </select>
-            <select
-              value={form.level ?? ''}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, level: e.target.value ? (Number(e.target.value) as WordLevel) : undefined }))
-              }
-              className="h-11 rounded-lg bg-app-surface border border-border px-3"
-            >
-              <option value="">No level (shows at every level)</option>
-              {WORD_LEVELS.map((l) => (
-                <option key={l.level} value={l.level}>
-                  Level {l.level} · {l.name}
-                </option>
-              ))}
-            </select>
-            <div className="flex gap-2">
-              <AccentButton size="medium" onClick={submitWord}>
-                {editingId ? 'Save' : 'Add word'}
-              </AccentButton>
-              <GhostButton
-                onClick={() => {
-                  setShowAddWord(false);
-                  setEditingId(null);
-                  resetForm();
-                }}
+        <div className="sticky bottom-0 p-4 bg-app-bg border-t border-divider">
+          {showAddWord ? (
+            <Card className="flex flex-col gap-3">
+              <input
+                value={form.thai}
+                onChange={(e) => setForm((f) => ({ ...f, thai: e.target.value }))}
+                placeholder="Thai script (e.g. สวัสดี)"
+                className={`h-11 rounded-lg bg-app-surface border border-border px-3 ${singleThaiFontClass(fontStyle)}`}
+              />
+              <input
+                value={form.romanization}
+                onChange={(e) => setForm((f) => ({ ...f, romanization: e.target.value }))}
+                placeholder="Romanization (e.g. sawatdee)"
+                className="h-11 rounded-lg bg-app-surface border border-border px-3"
+              />
+              <input
+                value={form.english}
+                onChange={(e) => setForm((f) => ({ ...f, english: e.target.value }))}
+                placeholder="English meaning"
+                className="h-11 rounded-lg bg-app-surface border border-border px-3"
+              />
+              <select
+                value={form.categoryId}
+                onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))}
+                className="h-11 rounded-lg bg-app-surface border border-border px-3"
               >
-                Cancel
-              </GhostButton>
-            </div>
-          </Card>
-        ) : (
-          <AccentButton
-            onClick={() => {
-              resetForm();
-              setShowAddWord(true);
-            }}
-          >
-            + Add word
-          </AccentButton>
-        )}
-      </div>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.icon} {c.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={form.level ?? ''}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    level: e.target.value ? (Number(e.target.value) as WordLevel) : undefined,
+                  }))
+                }
+                className="h-11 rounded-lg bg-app-surface border border-border px-3"
+              >
+                <option value="">No level (shows at every level)</option>
+                {WORD_LEVELS.map((l) => (
+                  <option key={l.level} value={l.level}>
+                    Level {l.level} · {l.name}
+                  </option>
+                ))}
+              </select>
+              <div className="flex gap-2">
+                <AccentButton size="medium" onClick={submitWord}>
+                  {editingId ? 'Save' : 'Add word'}
+                </AccentButton>
+                <GhostButton
+                  onClick={() => {
+                    setShowAddWord(false);
+                    setEditingId(null);
+                    resetForm();
+                  }}
+                >
+                  Cancel
+                </GhostButton>
+              </div>
+            </Card>
+          ) : (
+            <AccentButton
+              onClick={() => {
+                resetForm();
+                setShowAddWord(true);
+              }}
+            >
+              + Add word
+            </AccentButton>
+          )}
+        </div>
       )}
+      {openWord && <WordSheet word={openWord} onClose={closeWord} />}
     </div>
   );
 }
