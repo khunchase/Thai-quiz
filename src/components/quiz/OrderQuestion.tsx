@@ -208,7 +208,6 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
       playDisabled={!answered}
     >
       <div className="flex flex-col gap-2 py-2">
-        <div className="text-txt-secondary font-semibold">Put the words in order</div>
         <div className="text-txt-primary text-xl font-semibold">{sentence.english}</div>
       </div>
 
