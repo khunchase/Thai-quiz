@@ -88,7 +88,6 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
     >
       {/* No search icon beside the sentence, so it gets the full width. */}
       <div className="flex flex-col gap-3 py-2">
-        <div className="text-txt-secondary font-semibold">Fill in the connector</div>
         <div className={`${singleThaiFontClass(fontStyle)} text-5xl font-semibold leading-snug`}>
           {before}
           <span className={`inline-block min-w-16 mx-1 px-2 rounded-md border-2 border-dashed text-center ${blankStyle}`}>
