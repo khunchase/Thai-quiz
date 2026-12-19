@@ -9,6 +9,7 @@ export const TONE_SET_EXTRAS: { thai: string; pronunciation: string; english: st
   { thai: 'ข่าว', pronunciation: 'khàau', english: 'news' },
   { thai: 'ไม้', pronunciation: 'mái', english: 'wood / stick' },
   { thai: 'ไหม้', pronunciation: 'mâi', english: 'to burn / burnt' },
+  { thai: 'หม้าย', pronunciation: 'mâai', english: 'widowed' },
   { thai: 'ค่า', pronunciation: 'khâa', english: 'value / fee' },
   { thai: 'ข่า', pronunciation: 'khàa', english: 'galangal' },
   { thai: 'ปา', pronunciation: 'paa', english: 'to throw' },
