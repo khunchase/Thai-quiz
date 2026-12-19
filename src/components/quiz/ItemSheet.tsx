@@ -28,12 +28,14 @@ interface Props {
   pendingOptions?: ScheduleOptions;
   /** Omitted where something else moves on (e.g. swiping a flashcard). */
   onNext?: () => void;
+  /** Leave out the "progress on this item" bar (e.g. Order, where the item is a sentence). */
+  hideProgress?: boolean;
 }
 
 const SPRING = { type: 'spring', stiffness: 420, damping: 42 } as const;
 
 /** Bottom sheet: "progress on this item" while collapsed, the word's details when opened via the header's ?. Not draggable. */
-export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pendingOptions, onNext }: Props) {
+export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pendingOptions, onNext, hideProgress }: Props) {
   const reviewState = useProgressStore((s) => s.reviewStates[word.id]);
   const sheetRef = useRef<HTMLDivElement>(null);
   const peekRef = useRef<HTMLDivElement>(null);
@@ -96,7 +98,7 @@ export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pe
           className="shrink-0 px-5 pt-5 pb-4"
         >
           <div className="flex items-center gap-4">
-            <div className="flex-1 min-w-0">
+            <div className={`flex-1 min-w-0 ${hideProgress ? 'invisible' : ''}`}>
               <div className="text-txt-primary text-[15px] font-medium">Progress on this item</div>
               <div className="flex items-center gap-3 mt-2">
                 <ProgressBar value={percent} className="flex-1" />

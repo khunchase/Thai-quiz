@@ -109,6 +109,8 @@ interface LayoutProps extends Omit<HeaderProps, 'onHelp' | 'helpLabel' | 'helpDi
   pendingGrade?: Grade | null;
   pendingOptions?: ScheduleOptions;
   onNext?: () => void;
+  /** Leave out the bottom sheet's progress bar. */
+  hideProgress?: boolean;
   children: ReactNode;
 }
 
@@ -119,6 +121,7 @@ export function ExerciseLayout({
   pendingGrade,
   pendingOptions,
   onNext,
+  hideProgress,
   children,
   ...header
 }: LayoutProps) {
@@ -143,6 +146,7 @@ export function ExerciseLayout({
         pendingGrade={pendingGrade}
         pendingOptions={pendingOptions}
         onNext={onNext}
+        hideProgress={hideProgress}
       />
     </div>
   );

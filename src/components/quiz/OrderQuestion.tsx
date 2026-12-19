@@ -203,6 +203,7 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
       answered={answered}
       pendingGrade={grade}
       onNext={next}
+      hideProgress
       playText={fullThai}
       // Hearing the sentence would give the order away.
       playDisabled={!answered}
