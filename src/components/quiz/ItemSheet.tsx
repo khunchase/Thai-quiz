@@ -13,6 +13,7 @@ import { BreakdownHeadword, WordBreakdown } from './WordBreakdown';
 import { ClassifierNote } from './ClassifierNote';
 import { classifierFor } from '../../data/classifiers';
 import { ToneSiblingsSection } from './ToneSiblings';
+import { PosTag } from './PosTag';
 
 interface Props {
   word: Word;
@@ -141,7 +142,7 @@ export function WordDetails({ word }: { word: Word }) {
         <BreakdownHeadword word={word} className="text-5xl text-accent" />
         <div className="text-txt-secondary text-xl font-semibold mt-2">{word.pronunciation ?? word.romanization}</div>
         <div className="w-3/4 border-t border-border my-4" />
-        <div className="text-txt-primary text-3xl font-bold text-center">{word.english}</div>
+        <div className="text-txt-primary text-3xl font-bold text-center"><PosTag thai={word.thai} english={word.english} />{word.english}</div>
       </div>
 
       {category && (
