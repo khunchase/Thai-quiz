@@ -206,6 +206,7 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
       pendingGrade={grade}
       onNext={next}
       hideProgress
+      secondaryAction={answered ? undefined : { label: "I don't know", onClick: () => setResult('gave-up') }}
       action={answered ? { label: 'Next', onClick: next } : { label: 'Check', onClick: check, disabled: !allPlaced }}
       sheet={{
         label: 'Hints',
@@ -305,13 +306,10 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
         </div>
       )}
 
-      {!answered && (
-        <>
-          <div className="flex justify-center gap-2">
-            {placed.length > 0 && <GhostButton onClick={() => setPlaced([])}>Clear</GhostButton>}
-            <GhostButton onClick={() => setResult('gave-up')}>I don't know</GhostButton>
-          </div>
-        </>
+      {!answered && placed.length > 0 && (
+        <div className="flex justify-center">
+          <GhostButton onClick={() => setPlaced([])}>Clear</GhostButton>
+        </div>
       )}
 
       {answered && (

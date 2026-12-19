@@ -34,12 +34,14 @@ interface Props {
   details?: ReactNode;
   /** Replaces Next with another bottom button, e.g. Order's Check → Next. */
   action?: { label: string; onClick: () => void; disabled?: boolean };
+  /** A quieter button beside `action`, e.g. "I don't know". */
+  secondaryAction?: { label: string; onClick: () => void };
 }
 
 const SPRING = { type: 'spring', stiffness: 420, damping: 42 } as const;
 
 /** Bottom sheet: "progress on this item" while collapsed, the word's details when opened via the header's ?. Not draggable. */
-export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pendingOptions, onNext, hideProgress, details, action }: Props) {
+export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pendingOptions, onNext, hideProgress, details, action, secondaryAction }: Props) {
   const reviewState = useProgressStore((s) => s.reviewStates[word.id]);
   const sheetRef = useRef<HTMLDivElement>(null);
   const peekRef = useRef<HTMLDivElement>(null);
@@ -110,6 +112,18 @@ export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pe
                   <span className="text-accent text-sm font-bold w-10 shrink-0">{percent}%</span>
                 </div>
               </div>
+            )}
+            {secondaryAction && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  secondaryAction.onClick();
+                }}
+                className="shrink-0 h-12 px-4 rounded-xl border border-border bg-app-surface text-txt-secondary font-semibold text-base active:scale-[0.97] transition-transform"
+              >
+                {secondaryAction.label}
+              </button>
             )}
             {action && (
               <button
