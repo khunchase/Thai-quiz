@@ -111,6 +111,8 @@ interface LayoutProps extends Omit<HeaderProps, 'onHelp' | 'helpLabel' | 'helpDi
   onNext?: () => void;
   /** Leave out the bottom sheet's progress bar. */
   hideProgress?: boolean;
+  /** Replaces the word's details in the ? sheet, with its own label for the ? button. */
+  sheet?: { label: string; content: ReactNode };
   children: ReactNode;
 }
 
@@ -122,6 +124,7 @@ export function ExerciseLayout({
   pendingOptions,
   onNext,
   hideProgress,
+  sheet,
   children,
   ...header
 }: LayoutProps) {
@@ -131,7 +134,7 @@ export function ExerciseLayout({
 
   return (
     <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
-      <ExerciseHeader {...header} onHelp={() => setOpenFor(word.id)} helpLabel="Show word info" />
+      <ExerciseHeader {...header} onHelp={() => setOpenFor(word.id)} helpLabel={sheet?.label ?? 'Show word info'} />
       {/* Bottom padding clears the collapsed sheet. Children never shrink: when the content is taller than the
           screen it scrolls, instead of squashing a box (like the Order answer row) so its blocks spill out. */}
       <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-2 pb-[calc(9rem+env(safe-area-inset-bottom))] flex flex-col gap-4 [&>*]:shrink-0">
@@ -147,6 +150,7 @@ export function ExerciseLayout({
         pendingOptions={pendingOptions}
         onNext={onNext}
         hideProgress={hideProgress}
+        details={sheet?.content}
       />
     </div>
   );

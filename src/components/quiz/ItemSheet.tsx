@@ -30,12 +30,14 @@ interface Props {
   onNext?: () => void;
   /** Leave out the "progress on this item" bar (e.g. Order, where the item is a sentence). */
   hideProgress?: boolean;
+  /** Shown in the opened sheet in place of the word's details (e.g. Order's hints). */
+  details?: ReactNode;
 }
 
 const SPRING = { type: 'spring', stiffness: 420, damping: 42 } as const;
 
 /** Bottom sheet: "progress on this item" while collapsed, the word's details when opened via the header's ?. Not draggable. */
-export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pendingOptions, onNext, hideProgress }: Props) {
+export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pendingOptions, onNext, hideProgress, details }: Props) {
   const reviewState = useProgressStore((s) => s.reviewStates[word.id]);
   const sheetRef = useRef<HTMLDivElement>(null);
   const peekRef = useRef<HTMLDivElement>(null);
@@ -125,7 +127,7 @@ export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pe
           style={{ opacity: detailsOpacity }}
           className="flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
         >
-          <WordDetails word={word} />
+          {details ?? <WordDetails word={word} />}
         </motion.div>
       </motion.div>
     </>
