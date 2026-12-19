@@ -11,6 +11,7 @@ import { ClassifierNote } from '../quiz/ClassifierNote';
 import { AccentButton } from '../ui/Button';
 import { ExerciseLayout } from '../quiz/ExerciseLayout';
 import { ToneColoredThai } from '../quiz/ThaiWord';
+import { PosTag } from '../quiz/PosTag';
 
 interface Props {
   words: Word[];
@@ -155,7 +156,7 @@ function FlashcardFace({ word, flipped, onFlip, onSwipe }: FaceProps) {
         ) : (
           <>
             <BreakdownHeadword word={word} className="text-4xl" />
-            <div className="text-txt-primary text-2xl font-bold text-center">{word.english}</div>
+            <div className="text-txt-primary text-2xl font-bold text-center"><PosTag thai={word.thai} english={word.english} />{word.english}</div>
             <div className="text-txt-secondary text-lg">{word.pronunciation ?? word.romanization}</div>
 
             <WordBreakdown word={word} />

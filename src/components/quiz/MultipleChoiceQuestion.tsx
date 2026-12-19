@@ -11,6 +11,7 @@ import { BreakdownHeadword, WordBreakdown } from './WordBreakdown';
 import { ToneSiblingsSection } from './ToneSiblings';
 import { ToneExplanation } from './ToneExplanation';
 import { ExerciseLayout, ExercisePrompt, type ExerciseFrame } from './ExerciseLayout';
+import { PosTag } from './PosTag';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
@@ -262,7 +263,7 @@ export function WordDetailPopup({ word, reviewStatus, onClose, onReview }: WordD
         </button>
         <BreakdownHeadword word={word} className="text-4xl" />
         <div className="text-txt-secondary text-lg">{word.pronunciation ?? word.romanization}</div>
-        <div className="text-txt-primary text-lg font-semibold text-center">{word.english}</div>
+        <div className="text-txt-primary text-lg font-semibold text-center"><PosTag thai={word.thai} english={word.english} className="text-[0.7em]" />{word.english}</div>
         <AudioButton text={word.thai} />
 
         <WordBreakdown word={word} />

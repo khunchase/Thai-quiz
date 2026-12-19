@@ -10,6 +10,7 @@ import { ToneColoredThai } from './ThaiWord';
 import { ToneExplanation } from './ToneExplanation';
 import { partsSpellWord, partSyllables } from '../../lib/word-parts';
 import { ToneSiblingsSection } from './ToneSiblings';
+import { PosTag } from './PosTag';
 
 
 function useToneColors(): boolean {
@@ -143,7 +144,7 @@ function PartList({ parts, groups, onOpen }: PartListProps) {
               {toneColors && groups ? <ToneSyllables syllables={groups[i]} /> : part.thai}
             </span>
             <span className="flex-1 min-w-0">
-              <span className="block text-txt-primary text-base font-semibold leading-snug">{part.english}</span>
+              <span className="block text-txt-primary text-base font-semibold leading-snug"><PosTag thai={part.thai} english={part.english} className="text-[0.75em]" />{part.english}</span>
               <span className="block text-txt-secondary text-sm">
                 {groups ? groups[i].map((s) => s.pronunciation).join(' ') : part.romanization}
               </span>
@@ -209,7 +210,7 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
           <div className="text-txt-secondary text-lg">{word.pronunciation ?? word.romanization}</div>
         )}
         {word.english ? (
-          <div className="text-txt-primary text-2xl font-bold text-center">{word.english}</div>
+          <div className="text-txt-primary text-2xl font-bold text-center"><PosTag thai={word.thai} english={word.english} />{word.english}</div>
         ) : (
           <div className="text-txt-tertiary text-sm text-center">Not in your word list yet. Tap play to hear it.</div>
         )}

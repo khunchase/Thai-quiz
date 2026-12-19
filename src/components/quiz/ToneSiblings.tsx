@@ -7,6 +7,7 @@ import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-sto
 import { AudioButton } from './AudioButton';
 import { ToneChip } from './ToneExplanation';
 import { ToneColoredThai } from './ThaiWord';
+import { PosTag } from './PosTag';
 
 interface SiblingSet {
   /** The part or syllable these are for; null when it's the whole word. */
@@ -81,7 +82,7 @@ function SiblingRow({ sibling, thaiFont, selfLabel }: { sibling: ToneSibling; th
           {sibling.tone && <ToneChip tone={sibling.tone} />}
           {sibling.isSelf && <span className="text-accent text-[11px] font-semibold">{selfLabel}</span>}
         </div>
-        {sibling.english && <div className="text-txt-primary text-sm truncate">{sibling.english}</div>}
+        {sibling.english && <div className="text-txt-primary text-sm truncate"><PosTag thai={sibling.thai} english={sibling.english} className="text-[0.85em] mr-1" />{sibling.english}</div>}
       </div>
       <AudioButton text={sibling.thai} />
     </div>
