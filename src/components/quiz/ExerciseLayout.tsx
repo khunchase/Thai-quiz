@@ -113,6 +113,8 @@ interface LayoutProps extends Omit<HeaderProps, 'onHelp' | 'helpLabel' | 'helpDi
   hideProgress?: boolean;
   /** Replaces the word's details in the ? sheet, with its own label for the ? button. */
   sheet?: { label: string; content: ReactNode };
+  /** Replaces the sheet's Next button (e.g. Check, then Next). */
+  action?: { label: string; onClick: () => void; disabled?: boolean };
   children: ReactNode;
 }
 
@@ -125,6 +127,7 @@ export function ExerciseLayout({
   onNext,
   hideProgress,
   sheet,
+  action,
   children,
   ...header
 }: LayoutProps) {
@@ -151,6 +154,7 @@ export function ExerciseLayout({
         onNext={onNext}
         hideProgress={hideProgress}
         details={sheet?.content}
+        action={action}
       />
     </div>
   );

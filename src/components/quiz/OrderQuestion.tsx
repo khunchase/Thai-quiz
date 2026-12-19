@@ -4,7 +4,7 @@ import type { QuizQuestion, Grade } from '../../types/quiz';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { closestOrder, isCorrectOrder } from '../../data/word-order';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
-import { AccentButton, GhostButton } from '../ui/Button';
+import { GhostButton } from '../ui/Button';
 import { ExerciseLayout, type ExerciseFrame } from './ExerciseLayout';
 import { WordPopup } from './WordBreakdown';
 import { useWordLookup } from './use-word-lookup';
@@ -206,6 +206,7 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
       pendingGrade={grade}
       onNext={next}
       hideProgress
+      action={answered ? { label: 'Next', onClick: next } : { label: 'Check', onClick: check, disabled: !allPlaced }}
       sheet={{
         label: 'Hints',
         content: (
@@ -306,9 +307,6 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
 
       {!answered && (
         <>
-          <AccentButton onClick={check} disabled={!allPlaced}>
-            Check
-          </AccentButton>
           <div className="flex justify-center gap-2">
             {placed.length > 0 && <GhostButton onClick={() => setPlaced([])}>Clear</GhostButton>}
             <GhostButton onClick={() => setResult('gave-up')}>I don't know</GhostButton>
