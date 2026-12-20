@@ -8,6 +8,7 @@ import { GhostButton } from '../ui/Button';
 import { AudioButton } from './AudioButton';
 import { ExerciseLayout, type ExerciseFrame } from './ExerciseLayout';
 import { WordDetailPopup, type ReviewStatus } from './MultipleChoiceQuestion';
+import { ToneColoredSentence } from './ThaiWord';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
@@ -90,11 +91,11 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
       <div className="flex flex-col gap-3 py-2">
         <div className="text-txt-secondary font-semibold">Fill in the connector</div>
         <div className={`${singleThaiFontClass(fontStyle)} text-5xl font-semibold leading-snug`}>
-          {before}
+          <ToneColoredSentence text={before} />
           <span className={`inline-block min-w-16 mx-1 px-2 rounded-md border-2 border-dashed text-center ${blankStyle}`}>
             {answered ? (correct ? '✓' : '✗') : '?'}
           </span>
-          {after}
+          <ToneColoredSentence text={after ?? ''} />
         </div>
       </div>
 
