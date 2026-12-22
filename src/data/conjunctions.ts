@@ -135,7 +135,7 @@ const ENTRIES: Entry[] = [
     ],
   },
   {
-    word: { id: 'conj-until-past', thai: 'จนกระทั่ง', romanization: 'con kra thaŋ', pronunciation: 'con krà tháŋ', english: 'until (it reached the point that)' },
+    word: { id: 'conj-until-past', thai: 'จนกระทั่ง', romanization: 'con kra thaŋ', pronunciation: 'con krà thâŋ', english: 'until (it reached the point that)' },
     group: 'until',
     sentences: [
       { thai: 'เขาวิ่ง___เหนื่อย', english: 'He ran [until] he was tired.' },
