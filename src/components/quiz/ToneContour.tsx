@@ -7,7 +7,7 @@ import { CONTOUR, PITCH_LEVELS } from './tone-style';
  */
 export function ToneContour({ tone, className = 'w-12 h-5', staff = false }: { tone: Tone; className?: string; staff?: boolean }) {
   return (
-    <svg viewBox="0 0 48 20" className={`overflow-visible ${className}`} aria-hidden>
+    <svg viewBox="0 0 48 20" className={`overflow-visible ${className}`} data-tone-mark aria-hidden>
       {staff &&
         PITCH_LEVELS.map((level) => {
           const y = (level * 20) / 12;

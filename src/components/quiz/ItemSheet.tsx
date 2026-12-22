@@ -1,18 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import type { Word } from '../../types/word';
 import type { Grade } from '../../types/quiz';
 import { useProgressStore } from '../../stores/progress-store';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { createInitialReviewState, learnedPercent, scheduleNextReview, type ScheduleOptions } from '../../lib/srs';
+import { AccentButton, GhostButton } from '../ui/Button';
 import { ProgressBar } from '../ui/ProgressBar';
-import { ArrowRightIcon } from '../ui/icons';
 import { AudioButton } from './AudioButton';
 import { BreakdownHeadword, WordBreakdown } from './WordBreakdown';
 import { ClassifierNote } from './ClassifierNote';
 import { classifierFor } from '../../data/classifiers';
 import { ToneSiblingsSection } from './ToneSiblings';
 import { PosTag } from './PosTag';
+import { Romanization } from './Romanization';
+import { useEscape } from './use-escape';
+import { TonesHidden, useHiddenToneClasses } from './tones-hidden';
 
 interface Props {
   word: Word;
@@ -21,6 +24,8 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   /** The question has been answered, so Next is live. */
   answered: boolean;
+  /** Leave out tone colors, chips and pitch lines, while the tones are the question. */
+  hideTones?: boolean;
   /** The answer's grade before it's recorded, so the bar already shows where the word will land. */
   pendingGrade?: Grade | null;
   /** How the pending answer is scheduled, e.g. swiped "known". */
@@ -39,13 +44,18 @@ interface Props {
 
 const SPRING = { type: 'spring', stiffness: 420, damping: 42 } as const;
 
-/** Bottom sheet: "progress on this item" while collapsed, the word's details when opened via the header's ?. Not draggable. */
-export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pendingOptions, onNext, hideProgress, details, action, secondaryAction }: Props) {
+/** Bottom sheet: "progress on this item" while collapsed, the word's details when opened with Hint. Not draggable. */
+export function ItemSheet({ word, open, onOpenChange, answered, hideTones = false, pendingGrade, pendingOptions, onNext, hideProgress, details, action, secondaryAction }: Props) {
   const reviewState = useProgressStore((s) => s.reviewStates[word.id]);
   const sheetRef = useRef<HTMLDivElement>(null);
   const peekRef = useRef<HTMLDivElement>(null);
   const safeAreaRef = useRef<HTMLDivElement>(null);
+  const detailsRef = useRef<HTMLDivElement>(null);
+  /** When Check was last pressed. */
+  const checkedAt = useRef(-Infinity);
   const [travel, setTravel] = useState(0);
+  // animate() below is told by hand: only motion components follow MotionConfig.
+  const reducedMotion = useReducedMotion();
   const y = useMotionValue(0);
   const backdropOpacity = useTransform(y, [0, Math.max(travel, 1)], [1, 0]);
   // The details stay hidden while collapsed: the home-indicator strip below the peek row would show their top edge.
@@ -57,6 +67,8 @@ export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pe
       : learnedPercent(
           scheduleNextReview(reviewState ?? createInitialReviewState(word.id), pendingGrade, undefined, pendingOptions)
         );
+
+  const main = action ?? (onNext && { label: 'Next', onClick: onNext, disabled: !answered });
 
   // Collapsed, only the peek row (plus the home-indicator inset) stays on screen.
   useLayoutEffect(() => {
@@ -79,9 +91,11 @@ export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pe
   }, [y]);
 
   useEffect(() => {
-    const controls = animate(y, open ? 0 : travel, SPRING);
+    const controls = animate(y, open ? 0 : travel, reducedMotion ? { duration: 0 } : SPRING);
     return () => controls.stop();
-  }, [open, travel, y]);
+  }, [open, travel, y, reducedMotion]);
+
+  useEscape(detailsRef, open, () => onOpenChange(false));
 
   return (
     <>
@@ -93,72 +107,76 @@ export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pe
       <motion.div
         ref={sheetRef}
         style={{ y }}
-        className="absolute inset-x-0 bottom-0 z-30 h-[85%] flex flex-col rounded-t-3xl border-t border-border bg-app-card shadow-[0_-8px_30px_rgba(0,0,0,0.45)]"
+        // Closed, it's just the bottom of the screen; open, a sheet over it.
+        className={`absolute inset-x-0 bottom-0 z-30 h-[85%] flex flex-col border-t transition-colors ${
+          open
+            ? 'rounded-t-3xl border-border bg-app-card'
+            : 'border-transparent bg-app-bg light:border-border light:bg-app-card'
+        }`}
       >
+        {!open && (
+          // What scrolls under the footer fades out instead of being cut off.
+          <div className="light:hidden absolute inset-x-0 bottom-full h-2 pointer-events-none bg-linear-to-t from-app-bg to-transparent" />
+        )}
         <div ref={safeAreaRef} className="absolute w-0 h-[env(safe-area-inset-bottom)] invisible" />
         <div
           ref={peekRef}
-          // Only the header's ? opens the sheet; tapping the peek row just closes it.
+          // Only Hint opens the sheet; tapping the peek row just closes it.
           onClick={open ? () => onOpenChange(false) : undefined}
-          className="shrink-0 px-5 pt-5 pb-4"
+          className="shrink-0 h-20 px-5 pt-4 pb-2 flex items-center gap-4"
         >
-          <div className="flex items-center gap-4">
-            {!hideProgress && (
-              <div className="flex-1 min-w-0">
-                <div className="text-txt-primary text-[15px] font-medium">Progress on this item</div>
-                <div className="flex items-center gap-3 mt-2">
-                  <ProgressBar value={percent} className="flex-1" />
-                  <span className="text-accent text-sm font-bold w-10 shrink-0">{percent}%</span>
-                </div>
+          {!hideProgress && (
+            <div className="flex-1 min-w-0">
+              <div className="flex items-baseline justify-between gap-2 text-sm">
+                <span className="text-txt-secondary truncate">Progress on this item</span>
+                <span className="font-semibold">{percent}%</span>
               </div>
-            )}
-            {secondaryAction && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  secondaryAction.onClick();
-                }}
-                className="shrink-0 h-12 px-4 rounded-xl border border-border bg-app-surface text-txt-secondary font-semibold text-base active:scale-[0.97] transition-transform"
-              >
-                {secondaryAction.label}
-              </button>
-            )}
-            {action && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  action.onClick();
-                }}
-                disabled={action.disabled}
-                className={`${hideProgress ? 'flex-1 justify-center' : 'shrink-0 px-5'} h-12 rounded-xl flex items-center gap-2 font-bold text-base bg-gradient-to-b from-accent-light to-accent text-app-bg active:scale-[0.97] transition-transform disabled:bg-none disabled:bg-app-surface disabled:text-txt-tertiary`}
-              >
-                {action.label}
-                {action.label === 'Next' && <ArrowRightIcon />}
-              </button>
-            )}
-            {!action && onNext && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onNext();
-                }}
-                disabled={!answered}
-                className="shrink-0 h-12 px-5 rounded-xl flex items-center gap-2 font-bold text-base bg-gradient-to-b from-accent-light to-accent text-app-bg active:scale-[0.97] transition-transform disabled:bg-none disabled:bg-app-surface disabled:text-txt-tertiary"
-              >
-                Next
-                <ArrowRightIcon />
-              </button>
-            )}
-          </div>
+              <ProgressBar value={percent} className="mt-2" />
+            </div>
+          )}
+          {secondaryAction && (
+            <GhostButton
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                secondaryAction.onClick();
+              }}
+              className="flex-1 h-14 border border-edge"
+            >
+              {secondaryAction.label}
+            </GhostButton>
+          )}
+          {main && (
+            <AccentButton
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                // Check turns into Next under the finger, so a double tap on it would skip the result.
+                if (!answered) checkedAt.current = e.timeStamp;
+                else if (e.timeStamp - checkedAt.current < 400) return;
+                main.onClick();
+              }}
+              disabled={main.disabled}
+              // Gold only once there's something to press.
+              className={`disabled:opacity-100! disabled:bg-app-surface disabled:border-transparent disabled:text-txt-secondary ${
+                hideProgress ? 'flex-1' : 'w-[clamp(108px,30vw,132px)]! shrink-0'
+              }`}
+            >
+              {main.label}
+            </AccentButton>
+          )}
         </div>
         <motion.div
+          ref={detailsRef}
+          tabIndex={-1}
+          role="region"
+          aria-label={details ? 'Hints' : 'Word info'}
           style={{ opacity: detailsOpacity }}
-          className="flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+          // Closed, it's out of sight, so keep it out of reach of the keyboard and screen readers too.
+          inert={!open}
+          className="outline-none flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
         >
-          {details ?? <WordDetails word={word} />}
+          <TonesHidden value={hideTones}>{details ?? <WordDetails word={word} />}</TonesHidden>
         </motion.div>
       </motion.div>
     </>
@@ -170,12 +188,14 @@ export function WordDetails({ word }: { word: Word }) {
   const hasBreakdown = !!word.breakdown && word.breakdown.length >= 2;
 
   return (
-    <div className="flex flex-col">
-      <div className="flex flex-col items-center pt-4 pb-6">
-        <BreakdownHeadword word={word} className="text-5xl text-accent" />
-        <div className="text-txt-secondary text-xl font-semibold mt-2">{word.pronunciation ?? word.romanization}</div>
-        <div className="w-3/4 border-t border-border my-4" />
-        <div className="text-txt-primary text-3xl font-bold text-center"><PosTag thai={word.thai} english={word.english} />{word.english}</div>
+    <div className={`flex flex-col ${useHiddenToneClasses()}`}>
+      <div className="flex flex-col items-center gap-3 pt-4 pb-6">
+        <BreakdownHeadword word={word} className="text-5xl font-medium! leading-snug!" />
+        <Romanization word={word} />
+        <div className="text-2xl leading-snug font-semibold text-center text-balance">
+          <PosTag thai={word.thai} english={word.english} />
+          {word.english}
+        </div>
       </div>
 
       {hasBreakdown && (
@@ -204,13 +224,13 @@ export function WordDetails({ word }: { word: Word }) {
 function DetailSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="border-t border-border py-5 first:border-t-0">
-      <div className="text-txt-primary text-lg font-bold mb-3">{title}</div>
+      <div className="text-lg font-semibold mb-3">{title}</div>
       {children}
     </div>
   );
 }
 
-/** The example sentence with the word itself picked out in the accent color. */
+/** The example sentence, with the word itself standing out from the rest. */
 function ExampleLine({ word }: { word: Word }) {
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
   const example = word.exampleSentence!;
@@ -219,18 +239,16 @@ function ExampleLine({ word }: { word: Word }) {
   return (
     <div className="flex items-start gap-3">
       <div className="flex-1 min-w-0">
-        <div className="leading-relaxed">
-          <span className={`${singleThaiFontClass(fontStyle)} text-2xl font-semibold`}>
-            {pieces.map((piece, i) => (
-              <span key={i}>
-                {i > 0 && <span className="text-accent">{word.thai}</span>}
-                {piece}
-              </span>
-            ))}
-          </span>
-          <span className="text-txt-secondary text-lg"> – {example.english}</span>
+        <div className={`${singleThaiFontClass(fontStyle)} text-2xl leading-normal text-txt-secondary`}>
+          {pieces.map((piece, i) => (
+            <span key={i}>
+              {i > 0 && <span className="text-txt-primary font-semibold">{word.thai}</span>}
+              {piece}
+            </span>
+          ))}
         </div>
-        <div className="text-txt-tertiary text-base mt-1">{example.romanization}</div>
+        <div className="text-txt-secondary text-[15px] leading-5 mt-1">{example.romanization}</div>
+        <div className="text-base mt-1">{example.english}</div>
       </div>
       <AudioButton text={example.thai} className="shrink-0" />
     </div>

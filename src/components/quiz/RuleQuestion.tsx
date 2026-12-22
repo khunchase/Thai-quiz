@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { QuizQuestion, Grade } from '../../types/quiz';
 import type { Tone } from '../../lib/tone';
 import { ruleById, ruleExamples, ruleParts, ruleWhy } from '../../lib/tone-rules';
@@ -6,26 +6,27 @@ import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../
 import { useAllWords } from '../../stores/deck-store';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
-import { ExerciseLayout, type ExerciseFrame } from './ExerciseLayout';
+import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
+import { spokenResult } from './answer-style';
 import { ToneChip } from './ToneExplanation';
-import { ToneContour } from './ToneContour';
-import { TONE_LABEL, TONE_ORDER, TONE_STYLE } from './tone-style';
+import { TonePicker } from './TonePicker';
+import { TONE_LABEL, TONE_STYLE } from './tone-style';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
   onAnswered: (grade: Grade, correct: boolean, userAnswer?: string, options?: ScheduleOptions) => void;
 }
 
-function Token({ children, tone }: { children: string; tone?: 'accent' }) {
+function Token({ children }: { children: ReactNode }) {
   return (
-    <span
-      className={`rounded-lg border px-3 py-2 text-sm font-semibold text-center ${
-        tone === 'accent' ? 'border-accent text-accent bg-accent/10' : 'border-border bg-app-card text-txt-primary'
-      }`}
-    >
+    <span className="w-full max-w-72 min-h-10 rounded-[10px] bg-app-surface px-3 py-1 flex items-center justify-center text-base font-medium">
       {children}
     </span>
   );
+}
+
+function Sign({ children }: { children: string }) {
+  return <span className="h-5 text-base leading-5 font-semibold text-txt-secondary">{children}</span>;
 }
 
 /** A tone rule written as a sum — "Low class + dead, short vowel + no tone mark = ?" — answered with a tone. */
@@ -55,75 +56,61 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
       {...frame}
       word={question.word}
       answered={done}
+      spoken={done ? spokenResult(gaveUp ? 'gave-up' : correct ? 'right' : 'wrong', `${TONE_LABEL[rule.tone]} tone`) : ''}
       pendingGrade={grade}
       onNext={next}
+      hideTones={!done}
+      ownTools
       playText={done ? rule.example.thai : undefined}
     >
-      <div className="text-txt-secondary font-semibold py-2">Which tone does this rule give?</div>
-
-      <div className="flex flex-col items-stretch gap-1.5">
-        <Token tone="accent">{parts.cls}</Token>
-        <span className="text-center text-txt-tertiary font-bold">+</span>
-        <Token>{parts.syllable}</Token>
-        <span className="text-center text-txt-tertiary font-bold">+</span>
-        {rule.mark ? (
-          <span className="rounded-lg border border-border bg-app-card px-3 py-1 text-sm font-semibold text-center text-txt-primary">
-            <span className={`${thaiFont} text-2xl mr-2`}>◌{rule.mark}</span>
-            {parts.mark.slice(3)}
-          </span>
-        ) : (
-          <Token>{parts.mark}</Token>
-        )}
-        <span className="text-center text-txt-tertiary font-bold">=</span>
-        {done ? (
+      <WordStage label="Which tone does this rule give?">
+        <div className="w-full pt-2 flex flex-col items-center">
+          <Token>{parts.cls}</Token>
+          <Sign>+</Sign>
+          <Token>{parts.syllable}</Token>
+          <Sign>+</Sign>
+          <Token>
+            {rule.mark ? (
+              <>
+                <span className={`${thaiFont} text-2xl leading-8 mr-2`}>◌{rule.mark}</span>
+                {parts.mark.slice(3)}
+              </>
+            ) : (
+              parts.mark
+            )}
+          </Token>
+          <Sign>=</Sign>
           <span
-            className={`rounded-lg border-2 px-3 py-2 text-center font-bold ${
-              correct ? 'border-success text-success bg-success/10' : 'border-danger bg-danger/10'
+            className={`w-full max-w-72 min-h-11 rounded-[10px] border flex items-center justify-center text-lg font-semibold ${
+              done ? 'border-right bg-right text-on-right' : 'border-dashed border-edge text-txt-secondary'
             }`}
           >
-            {!correct && pick && <span className="text-danger line-through mr-2">{TONE_LABEL[pick]}</span>}
-            <span className={correct ? '' : 'text-success'}>{TONE_LABEL[rule.tone]} tone</span>
+            {done ? `${TONE_LABEL[rule.tone]} tone` : '?'}
           </span>
-        ) : (
-          <span className="rounded-lg border-2 border-dashed border-accent px-3 py-2 text-center text-accent font-bold">
-            ?
-          </span>
+        </div>
+      </WordStage>
+
+      <div className="flex flex-col">
+        <TonePicker onPick={setPick} answer={done ? rule.tone : undefined} picked={pick} />
+        {!done && (
+          <UnderAnswers>
+            <GhostButton onClick={() => setGaveUp(true)}>I don't know</GhostButton>
+          </UnderAnswers>
         )}
       </div>
 
-      {!done && (
-        <>
-          <div className="grid grid-cols-5 gap-2">
-            {TONE_ORDER.map(({ tone, label }) => (
-              <button
-                key={tone}
-                type="button"
-                onClick={() => setPick(tone)}
-                className="rounded-xl border border-border bg-app-card py-3 flex flex-col items-center gap-1 text-txt-primary active:scale-95 active:bg-app-surface transition"
-              >
-                <ToneContour tone={tone} className="w-7 h-4" />
-                <span className="text-sm font-bold">{label}</span>
-              </button>
-            ))}
-          </div>
-          <div className="flex justify-center">
-            <GhostButton onClick={() => setGaveUp(true)}>I don't know</GhostButton>
-          </div>
-        </>
-      )}
-
       {done && (
-        <div className="flex flex-col gap-3">
-          <div className="text-txt-secondary text-sm leading-relaxed">{ruleWhy(rule)}</div>
-          <div className="rounded-xl border border-border bg-app-surface/60 px-4 py-2 flex flex-col">
-            <div className="text-txt-tertiary text-[11px] font-semibold uppercase tracking-wide pt-1">Examples</div>
+        <div className="flex flex-col gap-3 pb-3">
+          <div className="text-[15px] leading-relaxed text-txt-secondary">{ruleWhy(rule)}</div>
+          <div className="rounded-lg border border-transparent light:border-border bg-app-card px-4 pt-3 pb-1 flex flex-col">
+            <div className="text-base font-semibold pb-1">Examples</div>
             {allExamples.map((ex) => (
-              <div key={ex.thai} className="flex items-center gap-3 py-2 border-t border-border first:border-t-0">
-                <span className={`${thaiFont} min-w-12 text-2xl font-semibold ${TONE_STYLE[rule.tone].text}`}>
+              <div key={ex.thai} className="flex items-center gap-3 py-2 border-t border-border">
+                <span className={`${thaiFont} min-w-12 text-2xl leading-normal font-medium ${TONE_STYLE[rule.tone].text}`}>
                   {ex.thai}
                 </span>
-                <span className="flex-1 min-w-0 text-xs text-txt-secondary">
-                  <span className="text-txt-primary text-sm font-semibold mr-2">{ex.pronunciation}</span>
+                <span className="flex-1 min-w-0 text-sm text-txt-secondary">
+                  <span className="text-txt-primary text-base font-medium mr-2">{ex.pronunciation}</span>
                   {ex.fromWord ? (
                     <>
                       in <span className={thaiFont}>{ex.fromWord}</span> ({ex.english})
