@@ -1,15 +1,17 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { QuizQuestion, Grade } from '../../types/quiz';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { closestOrder, isCorrectOrder } from '../../data/word-order';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
-import { AccentButton, GhostButton } from '../ui/Button';
+import { GhostButton } from '../ui/Button';
 import { ExerciseLayout, type ExerciseFrame } from './ExerciseLayout';
 import { WordPopup } from './WordBreakdown';
 import { useWordLookup } from './use-word-lookup';
 import { ToneColoredThai } from './ThaiWord';
 import type { Word } from '../../types/word';
+import type { OrderSentence } from '../../data/word-order';
+import { PosTag } from './PosTag';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
@@ -203,12 +205,28 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
       answered={answered}
       pendingGrade={grade}
       onNext={next}
+      hideProgress
+      secondaryAction={answered ? undefined : { label: "I don't know", onClick: () => setResult('gave-up') }}
+      action={answered ? { label: 'Next', onClick: next } : { label: 'Check', onClick: check, disabled: !allPlaced }}
+      sheet={{
+        label: 'Hints',
+        content: (
+          <OrderHints
+            key={sentence.chunks.join('|')}
+            sentence={sentence}
+            blockOrder={blockOrder}
+            answered={answered}
+            thaiFont={thaiFont}
+            colored={colored}
+            lookup={lookup}
+          />
+        ),
+      }}
       playText={fullThai}
       // Hearing the sentence would give the order away.
       playDisabled={!answered}
     >
       <div className="flex flex-col gap-2 py-2">
-        <div className="text-txt-secondary font-semibold">Put the words in order</div>
         <div className="text-txt-primary text-xl font-semibold">{sentence.english}</div>
       </div>
 
@@ -288,16 +306,10 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
         </div>
       )}
 
-      {!answered && (
-        <>
-          <AccentButton onClick={check} disabled={!allPlaced}>
-            Check
-          </AccentButton>
-          <div className="flex justify-center gap-2">
-            {placed.length > 0 && <GhostButton onClick={() => setPlaced([])}>Clear</GhostButton>}
-            <GhostButton onClick={() => setResult('gave-up')}>I don't know</GhostButton>
-          </div>
-        </>
+      {!answered && placed.length > 0 && (
+        <div className="flex justify-center">
+          <GhostButton onClick={() => setPlaced([])}>Clear</GhostButton>
+        </div>
       )}
 
       {answered && (
@@ -386,6 +398,107 @@ function GrammarNote({ grammar, thaiFont }: { grammar: { pattern: string; note: 
       <p className="text-txt-secondary text-sm leading-relaxed">
         <WithThai text={grammar.note} thaiFont={thaiFont} thaiClass="text-txt-primary" />
       </p>
+    </div>
+  );
+}
+
+/** One hint, hidden until tapped so the learner takes only as much help as they need. */
+function Hint({ title, shown, onShow, children }: { title: string; shown: boolean; onShow: () => void; children: ReactNode }) {
+  return (
+    <div className="rounded-xl border border-border bg-app-surface/60 px-4 py-3 flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-txt-primary text-sm font-bold">{title}</div>
+        {!shown && (
+          <button
+            type="button"
+            onClick={onShow}
+            className="shrink-0 h-9 px-4 rounded-lg bg-accent/15 text-accent text-sm font-semibold active:scale-95"
+          >
+            Show
+          </button>
+        )}
+      </div>
+      {shown && children}
+    </div>
+  );
+}
+
+/** The Order quiz's ? sheet: step-by-step hints, from the lightest (what each word means) to the first word. */
+function OrderHints({
+  sentence,
+  blockOrder,
+  answered,
+  thaiFont,
+  colored,
+  lookup,
+}: {
+  sentence: OrderSentence;
+  blockOrder: number[];
+  answered: boolean;
+  thaiFont: string;
+  colored: (thai: string) => ReactNode;
+  lookup: (thai: string) => Word;
+}) {
+  const [shown, setShown] = useState<Set<string>>(new Set());
+  const show = (k: string) => setShown((s) => new Set(s).add(k));
+  const is = (k: string) => answered || shown.has(k);
+  const order = blockOrder.length ? blockOrder : sentence.chunks.map((_, i) => i);
+  const seen = new Set<string>();
+  const words = order.map((i) => sentence.chunks[i]).filter((c) => !seen.has(c) && seen.add(c));
+
+  return (
+    <div className="flex flex-col gap-3 pt-1">
+      <div className="text-txt-primary text-2xl font-bold">Hints</div>
+      <div className="text-txt-secondary text-sm">Open one at a time, from a small nudge to a big one.</div>
+
+      <Hint title="1. What each word means" shown={is('words')} onShow={() => show('words')}>
+        <div className="flex flex-col divide-y divide-border">
+          {words.map((chunk) => {
+            const w = lookup(chunk);
+            return (
+              <div key={chunk} className="flex items-center gap-3 py-2">
+                <span className={`${thaiFont} shrink-0 min-w-16 text-2xl font-semibold`}>{colored(chunk)}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-txt-primary text-sm font-semibold">
+                    {w.english ? (
+                      <>
+                        <PosTag thai={chunk} english={w.english} className="text-[0.85em] mr-1" />
+                        {w.english}
+                      </>
+                    ) : (
+                      <span className="text-txt-tertiary font-normal">grammar word</span>
+                    )}
+                  </span>
+                  <span className="block text-txt-secondary text-xs">{w.pronunciation ?? w.romanization}</span>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </Hint>
+
+      {sentence.grammar && (
+        <Hint title="2. Sentence pattern" shown={is('pattern')} onShow={() => show('pattern')}>
+          <div className="flex flex-wrap items-center gap-1.5 text-sm">
+            {sentence.grammar.pattern.split(' + ').map((piece, i) => (
+              <span key={i} className="flex items-center gap-1.5">
+                {i > 0 && <span className="text-txt-tertiary">+</span>}
+                <span
+                  className={`rounded-md px-2 py-0.5 ${
+                    /[\u0E00-\u0E7F]/.test(piece) ? 'bg-accent/15' : 'bg-app-card text-txt-secondary'
+                  }`}
+                >
+                  <WithThai text={piece} thaiFont={`${thaiFont} text-base`} />
+                </span>
+              </span>
+            ))}
+          </div>
+        </Hint>
+      )}
+
+      <Hint title={`${sentence.grammar ? 3 : 2}. The first word`} shown={is('first')} onShow={() => show('first')}>
+        <div className={`${thaiFont} text-3xl font-semibold`}>{colored(sentence.chunks[0])}</div>
+      </Hint>
     </div>
   );
 }

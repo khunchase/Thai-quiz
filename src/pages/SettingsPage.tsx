@@ -102,45 +102,49 @@ export function SettingsPage() {
         </div>
       </Card>
 
-      <Card>
-        <label className="flex items-center justify-between py-1">
-          <div>
-            <div>Check the sounds too</div>
-            <div className="text-txt-tertiary text-xs mt-0.5">
-              In 🎤 Speak, also check the word itself with your phone's Thai speech recognition (needs internet).
-            </div>
-          </div>
-          <input
-            type="checkbox"
-            checked={settings.speakWordCheck}
-            onChange={(e) => updateSettings({ speakWordCheck: e.target.checked })}
-            className="w-5 h-5 accent-accent shrink-0 ml-3"
-          />
-        </label>
-      </Card>
+      {!import.meta.env.VITE_NO_MIC && (
+        <>
+          <Card>
+            <label className="flex items-center justify-between py-1">
+              <div>
+                <div>Check the sounds too</div>
+                <div className="text-txt-tertiary text-xs mt-0.5">
+                  In 🎤 Speak, also check the word itself with your phone's Thai speech recognition (needs internet).
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={settings.speakWordCheck}
+                onChange={(e) => updateSettings({ speakWordCheck: e.target.checked })}
+                className="w-5 h-5 accent-accent shrink-0 ml-3"
+              />
+            </label>
+          </Card>
 
-      <Card>
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <div>Your normal pitch</div>
-            <div className="text-txt-tertiary text-xs mt-0.5">
-              {settings.voiceBaselineHz
-                ? `${settings.voiceBaselineHz} Hz. Used by 🎤 Speak to tell low from mid.`
-                : 'Not set. The 🎤 Speak quiz asks you to say มา once to set it.'}
+          <Card>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div>Your normal pitch</div>
+                <div className="text-txt-tertiary text-xs mt-0.5">
+                  {settings.voiceBaselineHz
+                    ? `${settings.voiceBaselineHz} Hz. Used by 🎤 Speak to tell low from mid.`
+                    : 'Not set. The 🎤 Speak quiz asks you to say มา once to set it.'}
+                </div>
+              </div>
+              {settings.voiceBaselineHz !== null && (
+                <GhostButton
+                  onClick={() => {
+                    updateSettings({ voiceBaselineHz: null });
+                    offerCalibrationAgain();
+                  }}
+                >
+                  Reset
+                </GhostButton>
+              )}
             </div>
-          </div>
-          {settings.voiceBaselineHz !== null && (
-            <GhostButton
-              onClick={() => {
-                updateSettings({ voiceBaselineHz: null });
-                offerCalibrationAgain();
-              }}
-            >
-              Reset
-            </GhostButton>
-          )}
-        </div>
-      </Card>
+          </Card>
+        </>
+      )}
 
       <Card>
         <label className="flex items-center justify-between py-1">

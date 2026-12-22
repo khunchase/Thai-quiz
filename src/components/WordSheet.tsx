@@ -6,6 +6,7 @@ import { learnedPercent } from '../lib/srs';
 import { ProgressBar } from './ui/ProgressBar';
 import { AudioButton } from './quiz/AudioButton';
 import { WordDetails } from './quiz/ItemSheet';
+import { SwipeToMark, SwipeHint } from './quiz/SwipeToMark';
 
 /** A word's card as a bottom sheet over the Words list: tap outside, ✕ or Escape to close. */
 export function WordSheet({ word, onClose }: { word: Word; onClose: () => void }) {
@@ -25,7 +26,9 @@ export function WordSheet({ word, onClose }: { word: Word; onClose: () => void }
         onClick={onClose}
         className="absolute inset-0 bg-black/50"
       />
-      <motion.div
+      <SwipeToMark
+        word={word}
+        onMarked={onClose}
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         transition={{ type: 'spring', stiffness: 420, damping: 42 }}
@@ -50,8 +53,9 @@ export function WordSheet({ word, onClose }: { word: Word; onClose: () => void }
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           <WordDetails word={word} />
+          <SwipeHint word={word} />
         </div>
-      </motion.div>
+      </SwipeToMark>
     </div>
   );
 }
