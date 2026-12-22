@@ -23,6 +23,8 @@ export interface GenerateQuizOptions {
   excludeWordIds?: string[];
   /** Force every question to this type instead of the default multiple-choice. */
   forceType?: QuestionType;
+  /** Where wrong answers come from, when that's more than the words being asked. */
+  distractorWords?: Word[];
 }
 
 export function shuffle<T>(arr: T[]): T[] {
@@ -270,7 +272,7 @@ function quizSource(options: GenerateQuizOptions): GenerateQuizOptions {
 }
 
 export function generateQuiz(options: GenerateQuizOptions): QuizQuestion[] {
-  const { words: allWords, reviewStates, direction, forceType = 'multiple-choice' } = options;
+  const { words, reviewStates, direction, forceType = 'multiple-choice', distractorWords: allWords = words } = options;
   return buildQuestions(forceType, selectSessionWords(quizSource(options)), { allWords, reviewStates, direction });
 }
 

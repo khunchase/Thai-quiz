@@ -37,14 +37,16 @@ account or backend required.
   that class, and the classic memory sentence (ไก่จิกเด็กตายบนปากโอ่ง for mid,
   ผีฝากถุงข้าวสารให้ฉัน for high). Each of the 42 consonants is its own
   review item.
-- **Daily Quiz** — one 20-question set a day that mixes multiple choice, word
-  in context (fill the blank in an example sentence), typed answers, matching
-  pairs, connector sentences and word order; nothing that needs sound and no
-  tone-rule drills. Words come from your own progress: due for review, still
-  learning, and some new ones. Typed answers only ask words you've already met.
-  Missed questions come back at the end until you get them right, then it's done
-  until tomorrow. You can leave midway and pick it up again the same day on the
-  same device.
+- **Practice** — one Continue button that decides what to ask. The first
+  Continue of the day plays today's set: 20 questions mixing multiple choice,
+  word in context (fill the blank in an example sentence), typed answers,
+  matching pairs, connector sentences and word order. Words come from your own
+  progress: due for review, still learning, and some new ones. Missed questions
+  come back at the end until you get them right, and you can leave midway and
+  pick the set up again the same day on the same device. After that, Continue
+  plays rounds of 10 built from your latest answers. Any single quiz is one tap
+  away under "Practise one thing", and minutes practised count toward a daily
+  goal.
 - **Both directions** — Thai script → English and English → Thai, mixed or
   fixed via Settings.
 - **Spaced repetition** — an SM-2 scheduler tracks per-word ease/interval so

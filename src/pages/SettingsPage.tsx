@@ -3,9 +3,11 @@ import { offerCalibrationAgain } from '../lib/speak-calibration';
 import { useSettingsStore, type ThaiFontStyle } from '../stores/settings-store';
 import { useProgressStore } from '../stores/progress-store';
 import { useDailyStore } from '../stores/daily-store';
+import { useNavigationStore } from '../stores/navigation-store';
 import { usePwaStore } from '../stores/pwa-store';
 import { Card } from '../components/ui/Card';
 import { GhostButton, SecondaryButton } from '../components/ui/Button';
+import { BackIcon } from '../components/ui/icons';
 import { AccountCard } from '../components/AccountCard';
 import { AppVersionCard } from '../components/AppVersionCard';
 import { ThaiWord } from '../components/quiz/ThaiWord';
@@ -21,6 +23,7 @@ export function SettingsPage() {
   const settings = useSettingsStore((s) => s.settings);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
   const resetProgress = useProgressStore((s) => s.resetProgress);
+  const setTab = useNavigationStore((s) => s.setTab);
   const [confirmReset, setConfirmReset] = useState(false);
   const offlineReady = usePwaStore((s) => s.offlineReady);
   const needRefresh = usePwaStore((s) => s.needRefresh);
@@ -28,7 +31,17 @@ export function SettingsPage() {
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Settings</h1>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => setTab('practice')}
+          aria-label="Back"
+          className="w-11 h-11 shrink-0 rounded-full border border-border bg-app-card flex items-center justify-center active:scale-95 transition-transform"
+        >
+          <BackIcon className="w-5 h-5" />
+        </button>
+        <h1 className="text-2xl font-bold">Settings</h1>
+      </div>
 
       <AccountCard />
 
@@ -37,7 +50,7 @@ export function SettingsPage() {
         {offlineReady ? (
           <div className="flex items-center gap-2 text-success text-sm font-semibold">
             <span>✓</span>
-            <span>Ready — words, flashcards, and stories work without wifi</span>
+            <span>Ready — words, flashcards and quizzes work without wifi</span>
           </div>
         ) : (
           <div className="flex flex-col gap-2">

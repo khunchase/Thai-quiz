@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type Tab = 'quiz' | 'words' | 'stories' | 'progress' | 'settings';
+export type Tab = 'practice' | 'words' | 'progress' | 'settings';
 
 interface NavigationStore {
   currentTab: Tab;
@@ -17,7 +17,7 @@ interface NavigationStore {
 }
 
 export const useNavigationStore = create<NavigationStore>((set) => ({
-  currentTab: 'quiz',
+  currentTab: 'practice',
   setTab: (tab) => set({ currentTab: tab }),
   isQuizActive: false,
   setQuizActive: (active) => set({ isQuizActive: active }),

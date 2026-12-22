@@ -43,7 +43,7 @@ export default defineConfig({
       manifest: {
         name: 'Thai Word Quiz',
         short_name: 'Thai Quiz',
-        description: 'Learn Thai vocabulary, flashcards, and reading — works offline.',
+        description: 'Learn Thai vocabulary, tones and sentences — works offline.',
         theme_color: '#0B0A08',
         background_color: '#0B0A08',
         display: 'standalone',

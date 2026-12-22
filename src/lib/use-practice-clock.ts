@@ -24,9 +24,12 @@ export function usePracticeClock(running: boolean): () => void {
     onVisibilityChange();
 
     document.addEventListener('visibilitychange', onVisibilityChange);
+    // Some browsers bring a page back from their cache without a visibilitychange.
+    window.addEventListener('pageshow', onVisibilityChange);
     window.addEventListener('pagehide', pause);
     return () => {
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pageshow', onVisibilityChange);
       window.removeEventListener('pagehide', pause);
       pause();
       clockRef.current = null;
