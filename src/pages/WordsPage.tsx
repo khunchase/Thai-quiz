@@ -88,6 +88,12 @@ interface OwnWordActionsProps {
   onDelete: () => void;
 }
 
+/** Deleting a row takes the focused button with it, so the focus goes to the row beside it, or the search box. */
+function focusBeside(row: Element | null) {
+  const beside = row?.nextElementSibling ?? row?.previousElementSibling;
+  (beside ?? document).querySelector<HTMLElement>(beside ? 'button' : 'input[type="search"]')?.focus();
+}
+
 /** Edit and Delete under a word the learner added. Delete asks first. */
 function OwnWordActions({ onEdit, onDelete }: OwnWordActionsProps) {
   /** null until Delete is first tapped, so Delete only takes the focus back after Keep. */
@@ -98,7 +104,13 @@ function OwnWordActions({ onEdit, onDelete }: OwnWordActionsProps) {
       <div role="group" aria-label="Delete this word?" className="px-4 pt-1 pb-3">
         <p className="font-medium">Delete this word?</p>
         <div className="mt-2 flex gap-2">
-          <GhostButton onClick={onDelete} className="flex-1 border border-edge text-txt-primary!">
+          <GhostButton
+            onClick={(e) => {
+              focusBeside(e.currentTarget.closest('li'));
+              onDelete();
+            }}
+            className="flex-1 border border-edge text-txt-primary!"
+          >
             Delete
           </GhostButton>
           <SecondaryButton autoFocus onClick={() => setAsking(false)} className="flex-1">

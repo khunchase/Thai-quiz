@@ -26,7 +26,7 @@ export function ClassifierNote({
   if (compact) {
     return (
       <div className={`text-sm text-txt-secondary ${className}`}>
-        classifier 
+        classifier{' '}
         <span className={`${thaiFont} font-semibold text-txt-primary`}>{classifier.thai}</span>{' '}
         {classifier.pronunciation}
       </div>
