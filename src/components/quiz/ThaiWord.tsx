@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { explainTones } from '../../lib/tone';
 import { TONE_LABEL, TONE_STYLE } from './tone-style';
+import { useSentenceTones } from './use-sentence-tones';
 
 interface ThaiWordProps {
   text: string;
@@ -54,5 +55,18 @@ export function ThaiWord({ text, pronunciation, size = 'lg', align = 'center', c
     >
       <ToneColoredThai text={text} pronunciation={pronunciation} />
     </div>
+  );
+}
+
+/** A Thai sentence with every word we know tone colored; the rest stays plain. */
+export function ToneColoredSentence({ text }: { text: string }) {
+  const enabled = useSettingsStore((s) => s.settings.toneColors);
+  const split = useSentenceTones();
+  const pieces = useMemo(() => (enabled ? split(text) : null), [enabled, split, text]);
+  if (!pieces) return <>{text}</>;
+  return (
+    <>
+      {pieces.map((p, i) => (p.pronunciation ? <ToneColoredThai key={i} text={p.thai} pronunciation={p.pronunciation} /> : <span key={i}>{p.thai}</span>))}
+    </>
   );
 }
