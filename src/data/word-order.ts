@@ -466,7 +466,7 @@ const DAILY: [string, string, string, [string, string], ...string[]][] = [
   ['conj-whereas', 'ฉัน ชอบ ทะเล ส่วน แฟน ชอบ ภูเขา', 'I like the beach, whereas my partner likes the mountains.', ['[A] + ชอบ + [X] + ส่วน + [B] + ชอบ + [Y]', 'ส่วน (whereas, as for) switches to a contrast. Keep the two halves parallel.']],
   ['conj-or', 'คืนนี้ จะ ดู หนัง ที่ บ้าน หรือ ออก ไป กิน ข้าว ข้างนอก', 'Tonight, shall we watch a movie at home or go out to eat?', ['[time] + [option 1] + หรือ + [option 2]', 'หรือ (or) offers a choice, which makes it a question with no question word. จะ = will / shall.']],
   ['conj-moreover', 'ที่ทำงาน ใหม่ ใกล้ บ้าน นอกจากนี้ หัวหน้า ก็ ใจดี', 'My new workplace is close to home, and on top of that my boss is nice.', ['[fact 1] + นอกจากนี้ + [fact 2]', "นอกจากนี้ (in addition). ก็ before the adjective adds 'also': หัวหน้า ก็ ใจดี."]],
-  ['conj-and', 'ฉัน ตื่น ตีหก และ ไป ถึง ที่ทำงาน แปดโมง', 'I wake up at six and get to work at eight.', ['[action 1] + และ + [action 2]', 'และ (and) joins two actions with the same subject. Clock times go after the verb phrase: ถึง ที่ทำงาน แปดโมง.']],
+  ['conj-and', 'ฉัน ตื่น หกโมง และ ไป ถึง ที่ทำงาน แปดโมง', 'I wake up at six and get to work at eight.', ['[action 1] + และ + [action 2]', 'และ (and) joins two actions with the same subject. Clock times go after the verb phrase: ถึง ที่ทำงาน แปดโมง.']],
 
   // Second set: one grammar point each, from requests and classifiers to clauses.
   ['clf-khuu', 'รองเท้า สีดำ คู่ นี้ ใส่ สบาย มาก', 'This pair of black shoes is very comfortable to wear.', ['[noun] + [color] + [classifier] + นี้ + [comment]', 'Thai builds a noun phrase from the noun outwards: รองเท้า, then สีดำ, then the classifier คู่ (pair), then นี้. "This" always comes last in the phrase, after the classifier.'], 'รองเท้า คู่ สีดำ นี้ ใส่ สบาย มาก', 'ใส่ รองเท้า สีดำ คู่ นี้ สบาย มาก'],
@@ -797,7 +797,7 @@ const GLOSSARY: [string, string, string][] = [
   ['ดีกว่า', 'dii kwàa', "better (let's … instead)"],
   ['ตั้งใจ', 'tâŋ cai', 'to try hard; to pay attention'],
   ['ติด', 'tìt', 'to be stuck; to be hooked on'],
-  ['ตีหก', 'tii hòk', '6 a.m.'],
+  ['หกโมง', 'hòk mooŋ', "6 o'clock"],
   ['ต่างจังหวัด', 'tàaŋ caŋ wàt', 'the provinces (outside Bangkok)'],
   ['ทัน', 'than', 'in time'],
   ['ทันที', 'than thii', 'immediately'],
