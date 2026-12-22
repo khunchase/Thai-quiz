@@ -1,21 +1,22 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import type { Word, WordLevel } from '../types/word';
 import { WORD_LEVELS } from '../lib/levels';
-import { useAllWords, useAllCategories, useDeckStore } from '../stores/deck-store';
+import { useAllWords, useDeckStore } from '../stores/deck-store';
 import { useProgressStore } from '../stores/progress-store';
 import { useSettingsStore, singleThaiFontClass } from '../stores/settings-store';
 import { useNavigationStore } from '../stores/navigation-store';
 import { buildWordBooks, bookMasteryCount, type WordBook } from '../lib/word-books';
 import { groupWords } from '../lib/word-groups';
+import { levelOf } from '../lib/learner-level';
+import { isKnown } from '../lib/srs';
+import { useLearner } from '../lib/use-learner';
 import { Card } from '../components/ui/Card';
-import { AccentButton, GhostButton, SecondaryButton } from '../components/ui/Button';
+import { AccentButton, GhostButton } from '../components/ui/Button';
 import { AudioButton } from '../components/quiz/AudioButton';
+import { ChevronDownIcon } from '../components/ui/icons';
 import { FlashcardDeck } from '../components/flashcards/FlashcardDeck';
 import { ToneColoredThai } from '../components/quiz/ThaiWord';
 import { WordSheet } from '../components/WordSheet';
-import { PickerSheet } from '../components/PickerSheet';
-import { FilterButton } from '../components/FilterButton';
-
 
 /** Lowercase, tone marks and accents off, so "mai" finds mâi, mái and mǎi. */
 const fold = (s: string) =>
@@ -55,44 +56,80 @@ function matchScore(word: Word, query: string): number {
 
 type ViewMode = 'list' | 'flashcards';
 
+const EMPTY_FORM: { thai: string; romanization: string; english: string; level: WordLevel } = {
+  thai: '',
+  romanization: '',
+  english: '',
+  level: 1,
+};
+
+interface WordRowsProps {
+  words: Word[];
+  onOpen: (id: string) => void;
+  onEdit: (word: Word) => void;
+  onDelete: (id: string) => void;
+}
+
+/** Word cards in a column. Memoized so typing in the add form doesn't redraw hundreds of them. */
+const WordRows = memo(function WordRows({ words, onOpen, onEdit, onDelete }: WordRowsProps) {
+  const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
+  // A level can hold 500 words: draw a screenful at once and the rest right after, so opening it feels instant.
+  const shown = useDeferredValue(words.length, 12);
+
+  return words.slice(0, shown).map((word) => {
+    const level = levelOf(word);
+    return (
+      <Card
+        key={word.id}
+        onClick={() => onOpen(word.id)}
+        className="flex items-center gap-3 [content-visibility:auto] [contain-intrinsic-size:auto_6.5rem]"
+      >
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className={`${singleThaiFontClass(fontStyle)} text-2xl`}>
+              <ToneColoredThai text={word.thai} pronunciation={word.pronunciation} />
+            </span>
+            <span className="text-txt-secondary text-base">{word.pronunciation ?? word.romanization}</span>
+          </div>
+          <div className="text-txt-secondary text-sm truncate">{word.english}</div>
+          <div className="text-txt-secondary text-[10px] font-semibold mt-1">
+            {level ? `Lv ${level}` : groupWords([word])[0].name}
+          </div>
+        </div>
+        <AudioButton text={word.thai} />
+        {word.custom && (
+          <div className="flex flex-col gap-1" onClick={(e) => e.stopPropagation()}>
+            <GhostButton onClick={() => onEdit(word)}>Edit</GhostButton>
+            <GhostButton onClick={() => onDelete(word.id)} className="text-danger">
+              Delete
+            </GhostButton>
+          </div>
+        )}
+      </Card>
+    );
+  });
+});
+
 export function WordsPage() {
   const words = useAllWords();
-  const categories = useAllCategories();
   const addWord = useDeckStore((s) => s.addWord);
   const updateWord = useDeckStore((s) => s.updateWord);
   const deleteWord = useDeckStore((s) => s.deleteWord);
-  const addCategory = useDeckStore((s) => s.addCategory);
-  const deleteCategory = useDeckStore((s) => s.deleteCategory);
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
   const reviewStates = useProgressStore((s) => s.reviewStates);
+  const { level } = useLearner();
   const setFlashcardActive = useNavigationStore((s) => s.setFlashcardActive);
 
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [activeBook, setActiveBook] = useState<WordBook | null>(null);
-  const [filter, setFilter] = useState<string | null>(null);
-  const [levelFilter, setLevelFilter] = useState<WordLevel | null>(null);
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(() => new Set([`level-${level}`]));
   const [query, setQuery] = useState('');
-  const [picking, setPicking] = useState<'level' | 'category' | null>(null);
-  const closePicker = useCallback(() => setPicking(null), []);
   const [openWordId, setOpenWordId] = useState<string | null>(null);
   const openWord = openWordId ? (words.find((w) => w.id === openWordId) ?? null) : null;
   const closeWord = useCallback(() => setOpenWordId(null), []);
   const [showAddWord, setShowAddWord] = useState(false);
-  const [showAddCategory, setShowAddCategory] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<{
-    thai: string;
-    romanization: string;
-    english: string;
-    categoryId: string;
-    level?: WordLevel;
-  }>({
-    thai: '',
-    romanization: '',
-    english: '',
-    categoryId: categories[0]?.id ?? '',
-  });
-  const [categoryForm, setCategoryForm] = useState({ name: '', icon: '📁' });
+  const [form, setForm] = useState(EMPTY_FORM);
 
   useEffect(() => {
     setFlashcardActive(activeBook !== null);
@@ -100,50 +137,53 @@ export function WordsPage() {
   }, [activeBook, setFlashcardActive]);
 
   const searching = query.trim() !== '';
-  // A search looks through every word; the level and category filters apply to browsing.
-  const visibleWords = useMemo(() => {
-    if (!query.trim())
-      return words.filter((w) => (!filter || w.categoryId === filter) && (!levelFilter || w.level === levelFilter));
-    return words
-      .map((w) => ({ w, score: matchScore(w, query) }))
-      .filter((m) => m.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .map((m) => m.w);
-  }, [words, filter, levelFilter, query]);
-  const filterCategory = filter ? categories.find((c) => c.id === filter) : null;
-  const wordBooks = buildWordBooks(groupWords(words));
+  const found = useMemo(
+    () =>
+      query.trim()
+        ? words
+            .map((w) => ({ w, score: matchScore(w, query) }))
+            .filter((m) => m.score > 0)
+            .sort((a, b) => b.score - a.score)
+            .map((m) => m.w)
+        : [],
+    [words, query]
+  );
+  const groups = useMemo(() => groupWords(words), [words]);
+  const wordBooks = buildWordBooks(groups);
 
-  function resetForm() {
-    setForm({ thai: '', romanization: '', english: '', categoryId: filter ?? categories[0]?.id ?? '' });
+  function toggleGroup(id: string) {
+    setOpenGroups((open) => {
+      const next = new Set(open);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   }
 
   function submitWord() {
-    if (!form.thai.trim() || !form.romanization.trim() || !form.english.trim() || !form.categoryId) return;
-    if (editingId) updateWord(editingId, form);
-    else addWord(form);
+    if (!form.thai.trim() || !form.romanization.trim() || !form.english.trim()) return;
+    if (editingId) {
+      const { level: picked, ...text } = form;
+      const word = words.find((w) => w.id === editingId);
+      // A word saved without a level stays that way unless the learner picks another one.
+      updateWord(editingId, word && levelOf(word) === picked ? text : form);
+    } else {
+      addWord(form);
+    }
     setEditingId(null);
     setShowAddWord(false);
-    resetForm();
+    setForm(EMPTY_FORM);
   }
 
-  function startEdit(word: Word) {
+  const startEdit = useCallback((word: Word) => {
     setForm({
       thai: word.thai,
       romanization: word.romanization,
       english: word.english,
-      categoryId: word.categoryId,
-      level: word.level,
+      level: levelOf(word) ?? 1,
     });
     setEditingId(word.id);
     setShowAddWord(true);
-  }
-
-  function submitCategory() {
-    if (!categoryForm.name.trim()) return;
-    addCategory(categoryForm.name.trim(), categoryForm.icon || '📁');
-    setCategoryForm({ name: '', icon: '📁' });
-    setShowAddCategory(false);
-  }
+  }, []);
 
   if (activeBook) {
     return <FlashcardDeck words={activeBook.words} bookName={activeBook.name} onExit={() => setActiveBook(null)} />;
@@ -152,12 +192,7 @@ export function WordsPage() {
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-y-auto">
       <div className="p-4 flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold">Words</h1>
-          {viewMode === 'list' && (
-            <SecondaryButton onClick={() => setShowAddCategory(true)}>+ Category</SecondaryButton>
-          )}
-        </div>
+        <h1 className="text-2xl font-bold">Words</h1>
 
         <div className="flex gap-2">
           <button
@@ -226,125 +261,49 @@ export function WordsPage() {
             </div>
             {searching && (
               <div className="text-txt-tertiary text-xs -mt-2">
-                {visibleWords.length} {visibleWords.length === 1 ? 'word' : 'words'} found in all words
+                {found.length} {found.length === 1 ? 'word' : 'words'} found in all words
               </div>
-            )}
-
-            {!searching && (
-              <>
-                <div className="flex gap-2">
-                  <FilterButton
-                    label="Level"
-                    value={
-                      levelFilter
-                        ? `Lv ${levelFilter} · ${WORD_LEVELS.find((l) => l.level === levelFilter)?.name}`
-                        : 'All'
-                    }
-                    active={levelFilter !== null}
-                    onClick={() => setPicking('level')}
-                  />
-                  <FilterButton
-                    label="Category"
-                    value={filterCategory ? `${filterCategory.icon} ${filterCategory.name}` : 'All'}
-                    active={filter !== null}
-                    onClick={() => setPicking('category')}
-                  />
-                </div>
-                {(filter || levelFilter) && (
-                  <div className="flex items-center justify-between -mt-2 text-xs text-txt-tertiary">
-                    <span>
-                      {visibleWords.length} of {words.length} words
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFilter(null);
-                        setLevelFilter(null);
-                      }}
-                      className="font-semibold text-accent"
-                    >
-                      Clear filters
-                    </button>
-                  </div>
-                )}
-
-                {filterCategory?.custom && (
-                  <GhostButton
-                    onClick={() => {
-                      deleteCategory(filterCategory.id);
-                      setFilter(null);
-                    }}
-                    className="text-danger self-start"
-                  >
-                    Delete this category
-                  </GhostButton>
-                )}
-              </>
             )}
           </>
         )}
 
-        {viewMode === 'list' && showAddCategory && (
-          <Card className="flex flex-col gap-3">
-            <div className="flex gap-2">
-              <input
-                value={categoryForm.icon}
-                onChange={(e) => setCategoryForm((f) => ({ ...f, icon: e.target.value }))}
-                className="w-14 h-11 rounded-lg bg-app-surface border border-border text-center text-xl"
-                maxLength={2}
-              />
-              <input
-                value={categoryForm.name}
-                onChange={(e) => setCategoryForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="Category name"
-                className="flex-1 h-11 rounded-lg bg-app-surface border border-border px-3"
-              />
-            </div>
-            <div className="flex gap-2">
-              <AccentButton size="medium" onClick={submitCategory}>
-                Add
-              </AccentButton>
-              <GhostButton onClick={() => setShowAddCategory(false)}>Cancel</GhostButton>
-            </div>
-          </Card>
+        {viewMode === 'list' && searching && (
+          <div className="flex flex-col gap-2">
+            <WordRows words={found} onOpen={setOpenWordId} onEdit={startEdit} onDelete={deleteWord} />
+            {found.length === 0 && (
+              <div className="text-center text-txt-tertiary text-sm py-8">No words match “{query.trim()}”.</div>
+            )}
+          </div>
         )}
 
-        {viewMode === 'list' && (
+        {viewMode === 'list' && !searching && (
           <div className="flex flex-col gap-2">
-            {visibleWords.map((word) => {
-              const category = categories.find((c) => c.id === word.categoryId);
+            {groups.map((group) => {
+              const open = openGroups.has(group.id);
               return (
-                <Card key={word.id} onClick={() => setOpenWordId(word.id)} className="flex items-center gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className={`${singleThaiFontClass(fontStyle)} text-2xl`}>
-                        <ToneColoredThai text={word.thai} pronunciation={word.pronunciation} />
+                <section key={group.id} className="flex flex-col gap-2">
+                  <h2>
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(group.id)}
+                      aria-expanded={open}
+                      className="w-full min-h-12 px-4 flex items-center gap-3 rounded-lg bg-app-surface text-left active:scale-[0.98] transition-transform"
+                    >
+                      <span className="flex-1 min-w-0 truncate font-semibold">{group.name}</span>
+                      <span className="shrink-0 text-txt-secondary text-sm tabular-nums">
+                        {group.words.filter((w) => isKnown(reviewStates[w.id])).length}/{group.words.length}
                       </span>
-                      <span className="text-txt-secondary text-base">{word.pronunciation ?? word.romanization}</span>
-                    </div>
-                    <div className="text-txt-secondary text-sm truncate">{word.english}</div>
-                    <div className="text-txt-tertiary text-[10px] mt-1">
-                      {word.level && <span className="font-semibold text-txt-secondary">Lv {word.level} · </span>}
-                      {category?.icon} {category?.name}
-                    </div>
-                  </div>
-                  <AudioButton text={word.thai} />
-                  {word.custom && (
-                    <div className="flex flex-col gap-1" onClick={(e) => e.stopPropagation()}>
-                      <GhostButton onClick={() => startEdit(word)}>Edit</GhostButton>
-                      <GhostButton onClick={() => deleteWord(word.id)} className="text-danger">
-                        Delete
-                      </GhostButton>
-                    </div>
+                      <ChevronDownIcon
+                        className={`w-5 h-5 shrink-0 text-txt-secondary transition-transform ${open ? 'rotate-180' : ''}`}
+                      />
+                    </button>
+                  </h2>
+                  {open && (
+                    <WordRows words={group.words} onOpen={setOpenWordId} onEdit={startEdit} onDelete={deleteWord} />
                   )}
-                </Card>
+                </section>
               );
             })}
-            {visibleWords.length === 0 && (
-              <div className="text-center text-txt-tertiary text-sm py-8">
-                {query.trim() ? `No words match “${query.trim()}”.` : 'No words here yet.'}
-              </div>
-            )}
           </div>
         )}
       </div>
@@ -372,27 +331,11 @@ export function WordsPage() {
                 className="h-11 rounded-lg bg-app-surface border border-border px-3"
               />
               <select
-                value={form.categoryId}
-                onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))}
+                value={form.level}
+                onChange={(e) => setForm((f) => ({ ...f, level: Number(e.target.value) as WordLevel }))}
+                aria-label="Level"
                 className="h-11 rounded-lg bg-app-surface border border-border px-3"
               >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.icon} {c.name}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={form.level ?? ''}
-                onChange={(e) =>
-                  setForm((f) => ({
-                    ...f,
-                    level: e.target.value ? (Number(e.target.value) as WordLevel) : undefined,
-                  }))
-                }
-                className="h-11 rounded-lg bg-app-surface border border-border px-3"
-              >
-                <option value="">No level (shows at every level)</option>
                 {WORD_LEVELS.map((l) => (
                   <option key={l.level} value={l.level}>
                     Level {l.level} · {l.name}
@@ -407,7 +350,7 @@ export function WordsPage() {
                   onClick={() => {
                     setShowAddWord(false);
                     setEditingId(null);
-                    resetForm();
+                    setForm(EMPTY_FORM);
                   }}
                 >
                   Cancel
@@ -417,7 +360,7 @@ export function WordsPage() {
           ) : (
             <AccentButton
               onClick={() => {
-                resetForm();
+                setForm(EMPTY_FORM);
                 setShowAddWord(true);
               }}
             >
@@ -427,38 +370,6 @@ export function WordsPage() {
         </div>
       )}
       {openWord && <WordSheet word={openWord} onClose={closeWord} />}
-      {picking === 'level' && (
-        <PickerSheet<WordLevel | null>
-          title="Level"
-          selected={levelFilter}
-          onSelect={setLevelFilter}
-          onClose={closePicker}
-          options={[
-            { value: null, label: 'All levels', detail: words.length },
-            ...WORD_LEVELS.map((l) => ({
-              value: l.level,
-              label: `Lv ${l.level} · ${l.name}`,
-              detail: words.filter((w) => w.level === l.level).length,
-            })),
-          ]}
-        />
-      )}
-      {picking === 'category' && (
-        <PickerSheet<string | null>
-          title="Category"
-          selected={filter}
-          onSelect={setFilter}
-          onClose={closePicker}
-          options={[
-            { value: null, label: 'All categories', detail: words.length },
-            ...categories.map((c) => ({
-              value: c.id,
-              label: `${c.icon} ${c.name}`,
-              detail: words.filter((w) => w.categoryId === c.id).length,
-            })),
-          ]}
-        />
-      )}
     </div>
   );
 }

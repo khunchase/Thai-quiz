@@ -65,3 +65,11 @@ export function SettingsIcon({ className = 'w-6 h-6' }: IconProps) {
     </svg>
   );
 }
+
+export function ChevronDownIcon({ className = 'w-5 h-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path d="M6 9l6 6 6-6" {...STROKE} />
+    </svg>
+  );
+}

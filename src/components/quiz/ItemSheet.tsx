@@ -3,7 +3,6 @@ import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
 import type { Word } from '../../types/word';
 import type { Grade } from '../../types/quiz';
 import { useProgressStore } from '../../stores/progress-store';
-import { useAllCategories } from '../../stores/deck-store';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { createInitialReviewState, learnedPercent, scheduleNextReview, type ScheduleOptions } from '../../lib/srs';
 import { ProgressBar } from '../ui/ProgressBar';
@@ -166,10 +165,8 @@ export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pe
   );
 }
 
-/** Everything about a word: headword, pronunciation, meaning, category, parts, classifier and example. */
+/** Everything about a word: headword, pronunciation, meaning, parts, classifier and example. */
 export function WordDetails({ word }: { word: Word }) {
-  const categories = useAllCategories();
-  const category = categories.find((c) => c.id === word.categoryId);
   const hasBreakdown = !!word.breakdown && word.breakdown.length >= 2;
 
   return (
@@ -180,14 +177,6 @@ export function WordDetails({ word }: { word: Word }) {
         <div className="w-3/4 border-t border-border my-4" />
         <div className="text-txt-primary text-3xl font-bold text-center"><PosTag thai={word.thai} english={word.english} />{word.english}</div>
       </div>
-
-      {category && (
-        <DetailSection title="This is">
-          <span className="inline-block px-3.5 py-1.5 rounded-lg bg-accent/15 text-accent font-semibold">
-            {category.icon} {category.name}
-          </span>
-        </DetailSection>
-      )}
 
       {hasBreakdown && (
         <div className="border-t border-border py-5">
