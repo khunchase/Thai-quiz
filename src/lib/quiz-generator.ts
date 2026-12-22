@@ -9,7 +9,7 @@ import { ruleQuizWords } from './tone-rules';
 import { classQuizWords } from './letter-classes';
 
 /** Prefix for listening progress, so knowing a word by ear is scheduled apart from knowing it on sight. */
-const LISTEN_ITEM_PREFIX = 'listen:';
+export const LISTEN_ITEM_PREFIX = 'listen:';
 
 export interface GenerateQuizOptions {
   words: Word[];
@@ -148,123 +148,130 @@ export function buildConnectorOptions(
   return shuffle(options);
 }
 
+export interface BuildQuestionsContext {
+  /** Where wrong answers come from. */
+  allWords: Word[];
+  reviewStates: Record<string, ReviewState>;
+  direction: Direction | 'both';
+}
+
+/** One question of the given type per word. Types without their own case here are asked as multiple choice. */
+export function buildQuestions(type: QuestionType, sessionWords: Word[], ctx: BuildQuestionsContext): QuizQuestion[] {
+  const { allWords, reviewStates, direction } = ctx;
+  const questionId = (word: Word, index: number) => `${word.id}-${index}-${Date.now()}`;
+
+  switch (type) {
+    case 'connector':
+      return sessionWords.map((word, index) => {
+        const sentences = CONNECTOR_INFO[word.id].sentences;
+        const sentence = sentences[Math.floor(Math.random() * sentences.length)];
+        return {
+          id: questionId(word, index),
+          word,
+          type,
+          direction: 'en-th',
+          sentence,
+          options: buildConnectorOptions(word, sentence, allWords, reviewStates),
+        };
+      });
+
+    case 'order':
+      return sessionWords.map((word, index) => {
+        const sentences = ORDER_SENTENCES[word.id];
+        const orderSentence = sentences[Math.floor(Math.random() * sentences.length)];
+        return {
+          id: questionId(word, index),
+          word,
+          type,
+          direction: 'en-th',
+          orderSentence,
+          blockOrder: shuffleBlocks(orderSentence),
+        };
+      });
+
+    case 'tone':
+    case 'speak':
+    case 'rule':
+    case 'letter-class':
+      return sessionWords.map((word, index) => ({ id: questionId(word, index), word, type, direction: 'th-en' }));
+
+    // Hear a word, pick its meaning. Words that sound the same are never offered together.
+    case 'listening': {
+      const listeningWords = listeningQuizWords(allWords);
+      return sessionWords.map((word, index) => ({
+        id: questionId(word, index),
+        word,
+        type,
+        direction: 'th-en',
+        options: buildMultipleChoiceOptions(
+          word,
+          'th-en',
+          listeningWords.filter((w) => w.id === word.id || !soundsSame(w, word)),
+          reviewStates
+        ),
+      }));
+    }
+
+    // Every other question is multiple choice: recognizing the answer
+    // among options is far more approachable than typing or recalling it
+    // from memory, in either direction.
+    default:
+      return sessionWords.map((word, index) => {
+        const qDirection: Direction = direction === 'both' ? (Math.random() < 0.5 ? 'th-en' : 'en-th') : direction;
+        return {
+          id: questionId(word, index),
+          word,
+          type: 'multiple-choice',
+          direction: qDirection,
+          options: buildMultipleChoiceOptions(word, qDirection, allWords, reviewStates),
+        };
+      });
+  }
+}
+
+/** The words a quiz of this type can ask, with any filters that don't apply to it switched off. */
+function quizSource(options: GenerateQuizOptions): GenerateQuizOptions {
+  const { words, forceType } = options;
+  switch (forceType) {
+    // Connector questions only ask words that have fill-in-the-blank sentences.
+    case 'connector':
+      return { ...options, words: words.filter((w) => CONNECTOR_INFO[w.id]), categoryFilter: undefined };
+    // Word-order questions only ask words that have word-order sentences.
+    // The level picks are hidden in this mode, so they don't apply either.
+    case 'order':
+      return {
+        ...options,
+        words: words.filter((w) => ORDER_SENTENCES[w.id]),
+        categoryFilter: undefined,
+        levelFilter: undefined,
+      };
+    // Tone questions ask the tone of each syllable, for words the spelling rules fully explain.
+    // They're tracked under their own ids, apart from knowing the word's meaning.
+    case 'tone':
+      return { ...options, words: toneQuizWords(words) };
+    // Speaking questions: say a one-syllable word with the right tone.
+    case 'speak':
+      return { ...options, words: speakQuizWords(words) };
+    case 'listening':
+      return { ...options, words: listeningQuizWords(words) };
+    // Rule and letter-class questions drill the tone rules themselves (one item per rule or per consonant);
+    // categories and levels don't apply.
+    case 'rule':
+    case 'letter-class':
+      return {
+        ...options,
+        words: forceType === 'rule' ? ruleQuizWords() : classQuizWords(),
+        categoryFilter: undefined,
+        levelFilter: undefined,
+      };
+    default:
+      return options;
+  }
+}
+
 export function generateQuiz(options: GenerateQuizOptions): QuizQuestion[] {
-  const { direction, words: allWords, forceType } = options;
-
-  // Connector questions only ask words that have fill-in-the-blank sentences.
-  if (forceType === 'connector') {
-    const sessionWords = selectSessionWords({
-      ...options,
-      words: allWords.filter((w) => CONNECTOR_INFO[w.id]),
-      categoryFilter: undefined,
-    });
-    return sessionWords.map((word, index) => {
-      const sentences = CONNECTOR_INFO[word.id].sentences;
-      const sentence = sentences[Math.floor(Math.random() * sentences.length)];
-      return {
-        id: `${word.id}-${index}-${Date.now()}`,
-        word,
-        type: 'connector',
-        direction: 'en-th',
-        sentence,
-        options: buildConnectorOptions(word, sentence, allWords, options.reviewStates),
-      };
-    });
-  }
-
-  // Word-order questions only ask words that have word-order sentences.
-  if (forceType === 'order') {
-    const sessionWords = selectSessionWords({
-      ...options,
-      words: allWords.filter((w) => ORDER_SENTENCES[w.id]),
-      categoryFilter: undefined,
-      // The level picks are hidden in this mode, so they don't apply either.
-      levelFilter: undefined,
-    });
-    return sessionWords.map((word, index) => {
-      const sentences = ORDER_SENTENCES[word.id];
-      const orderSentence = sentences[Math.floor(Math.random() * sentences.length)];
-      return {
-        id: `${word.id}-${index}-${Date.now()}`,
-        word,
-        type: 'order',
-        direction: 'en-th',
-        orderSentence,
-        blockOrder: shuffleBlocks(orderSentence),
-      };
-    });
-  }
-
-  // Tone questions ask the tone of each syllable, for words the spelling rules fully explain.
-  // They're tracked under their own ids, apart from knowing the word's meaning.
-  if (forceType === 'tone') {
-    return selectSessionWords({ ...options, words: toneQuizWords(allWords) }).map((word, index) => ({
-      id: `${word.id}-${index}-${Date.now()}`,
-      word,
-      type: 'tone',
-      direction: 'th-en',
-    }));
-  }
-
-  // Speaking questions: say a one-syllable word with the right tone.
-  if (forceType === 'speak') {
-    return selectSessionWords({ ...options, words: speakQuizWords(allWords) }).map((word, index) => ({
-      id: `${word.id}-${index}-${Date.now()}`,
-      word,
-      type: 'speak',
-      direction: 'th-en',
-    }));
-  }
-
-  // Listening questions: hear a word, pick its meaning. Words that sound the same are never offered together.
-  if (forceType === 'listening') {
-    const listeningWords = listeningQuizWords(allWords);
-    return selectSessionWords({ ...options, words: listeningWords }).map((word, index) => ({
-      id: `${word.id}-${index}-${Date.now()}`,
-      word,
-      type: 'listening',
-      direction: 'th-en',
-      options: buildMultipleChoiceOptions(
-        word,
-        'th-en',
-        listeningWords.filter((w) => w.id === word.id || !soundsSame(w, word)),
-        options.reviewStates
-      ),
-    }));
-  }
-
-  // Rule and letter-class questions drill the tone rules themselves (one item per rule or per consonant);
-  // categories and levels don't apply.
-  if (forceType === 'rule' || forceType === 'letter-class') {
-    return selectSessionWords({
-      ...options,
-      words: forceType === 'rule' ? ruleQuizWords() : classQuizWords(),
-      categoryFilter: undefined,
-      levelFilter: undefined,
-    }).map((word, index) => ({
-      id: `${word.id}-${index}-${Date.now()}`,
-      word,
-      type: forceType,
-      direction: 'th-en',
-    }));
-  }
-
-  const sessionWords = selectSessionWords(options);
-
-  // Every other question is multiple choice: recognizing the answer
-  // among options is far more approachable than typing or recalling it
-  // from memory, in either direction.
-  return sessionWords.map((word, index) => {
-    const qDirection: Direction = direction === 'both' ? (Math.random() < 0.5 ? 'th-en' : 'en-th') : direction;
-    const question: QuizQuestion = {
-      id: `${word.id}-${index}-${Date.now()}`,
-      word,
-      type: 'multiple-choice',
-      direction: qDirection,
-      options: buildMultipleChoiceOptions(word, qDirection, allWords, options.reviewStates),
-    };
-    return question;
-  });
+  const { words: allWords, reviewStates, direction, forceType = 'multiple-choice' } = options;
+  return buildQuestions(forceType, selectSessionWords(quizSource(options)), { allWords, reviewStates, direction });
 }
 
 /** Block indexes in a random order that isn't already a right answer, so there's always something to do. */

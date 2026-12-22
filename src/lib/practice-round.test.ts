@@ -1,0 +1,279 @@
+import { describe, expect, it } from 'vitest';
+import type { Word } from '../types/word';
+import type { ReviewState } from '../types/progress';
+import type { QuizQuestion } from '../types/quiz';
+import { CONNECTOR_INFO } from '../data/conjunctions';
+import { STARTER_WORDS } from '../data/starter-words';
+import { ORDER_SENTENCES } from '../data/word-order';
+import { isExamWord, levelOf } from './learner-level';
+import { baseId, buildRound, practiceCounts, type RoundOptions } from './practice-round';
+import { createInitialReviewState, scheduleNextReview } from './srs';
+
+type States = Record<string, ReviewState>;
+
+const MINUTE = 60 * 1000;
+const DAY = 24 * 60 * MINUTE;
+const now = Date.now();
+
+function state(wordId: string, intervalDays: number, dueAt: number): ReviewState {
+  const lastReviewedAt = dueAt - intervalDays * DAY;
+  return { wordId, easeFactor: 2.5, intervalDays, repetitions: 1, dueAt, lastReviewedAt, lapses: 0 };
+}
+const learning = (id: string) => state(id, 1, now + DAY / 2);
+const due = (id: string) => state(id, 6, now - MINUTE);
+const faded = (id: string) => state(id, 6, now - 60 * DAY);
+/** Known and answered an hour ago, so another right answer today doesn't take it to 100%. */
+const resting = (id: string) => state(id, 6, now + 6 * DAY - 60 * MINUTE);
+const learned = (id: string) => state(id, 7, now + 3 * DAY);
+const statesOf = (make: (id: string) => ReviewState, ids: string[]): States =>
+  Object.fromEntries(ids.map((id) => [id, make(id)]));
+
+const idsAt = (level: number) => STARTER_WORDS.filter((w) => w.level === level && !isExamWord(w)).map((w) => w.id);
+/** Level-1 words; none of them has a sentence question, so the counts below are exact. */
+const L1 = idsAt(1);
+const CONNECTORS = Object.keys(CONNECTOR_INFO);
+/** All a level-1 round can ask: the same picks as the full deck, but faster over many rounds. */
+const ASKABLE = STARTER_WORDS.filter((w) => L1.includes(w.id) || CONNECTOR_INFO[w.id] || ORDER_SENTENCES[w.id]);
+const EXAM = STARTER_WORDS.filter(isExamWord).map((w) => w.id);
+
+function options(reviewStates: States, over: Partial<RoundOptions> = {}): RoundOptions {
+  return {
+    words: STARTER_WORDS,
+    reviewStates,
+    level: 1,
+    examUnlocked: false,
+    direction: 'both',
+    listening: false,
+    now,
+    ...over,
+  };
+}
+/** Builds 30 rounds, since the picks are random, and checks each. */
+function eachRound(opts: RoundOptions, check: (round: QuizQuestion[]) => void) {
+  for (let i = 0; i < 30; i++) check(buildRound(opts));
+}
+const isSentence = (q: QuizQuestion) => q.type === 'connector' || q.type === 'order';
+const ofType = (round: QuizQuestion[], type: QuizQuestion['type']) => round.filter((q) => q.type === type);
+const choices = (round: QuizQuestion[]) => ofType(round, 'multiple-choice');
+/** How many multiple-choice questions ask a word with one of these states (or none, for a new word). */
+function mix(round: QuizQuestion[], states: States) {
+  const count = (fits: (s: ReviewState | undefined) => boolean) =>
+    choices(round).filter((q) => fits(states[q.word.id])).length;
+  return {
+    sentences: round.filter(isSentence).length,
+    learning: count((s) => s?.intervalDays === 1),
+    due: count((s) => s?.intervalDays === 6),
+    fresh: count((s) => !s),
+  };
+}
+function answerRight(states: States, round: QuizQuestion[], at: number): States {
+  const next = { ...states };
+  for (const { word } of round) {
+    next[word.id] = scheduleNextReview(next[word.id] ?? createInitialReviewState(word.id, at), 4, at);
+  }
+  return next;
+}
+
+describe('buildRound', () => {
+  it('first ever round: 10 questions, one connector, one order, the rest new level-1 words', () => {
+    eachRound(options({}, { listening: true }), (round) => {
+      expect(round).toHaveLength(10);
+      expect(ofType(round, 'connector')).toHaveLength(1);
+      expect(ofType(round, 'order')).toHaveLength(1);
+      expect(ofType(round, 'listening')).toHaveLength(0);
+      expect(choices(round).map((q) => levelOf(q.word))).toEqual(Array(8).fill(1));
+      // The sentences sit in the middle and at the end.
+      expect(round.map(isSentence).flatMap((s, i) => (s ? [i + 1] : []))).toEqual([5, 10]);
+      expect(new Set(round.map((q) => q.id)).size).toBe(10);
+    });
+  });
+
+  it('mixes learning, due and new within their caps', () => {
+    const states = { ...statesOf(learning, L1.slice(0, 6)), ...statesOf(due, L1.slice(6, 12)) };
+    eachRound(options(states), (round) => {
+      expect(mix(round, states)).toEqual({ sentences: 2, learning: 4, due: 3, fresh: 1 });
+    });
+  });
+
+  it('pauses new words at 15 being learned', () => {
+    const withLearning = (n: number) => ({
+      ...statesOf(learning, L1.slice(0, n)),
+      ...statesOf(due, L1.slice(n, n + 6)),
+    });
+    const fourteen = withLearning(14);
+    eachRound(options(fourteen), (round) => expect(mix(round, fourteen).fresh).toBe(1));
+    const fifteen = withLearning(15);
+    eachRound(options(fifteen), (round) => {
+      expect(round).toHaveLength(10);
+      expect(mix(round, fifteen).fresh).toBe(0);
+    });
+  });
+
+  it('does not count connectors toward the 15', () => {
+    const states = statesOf(learning, CONNECTORS.slice(0, 20));
+    eachRound(options(states), (round) => expect(mix(round, states).fresh).toBe(3));
+  });
+
+  it('pauses new words while 30 are due', () => {
+    const forty = statesOf(due, L1.slice(0, 40));
+    eachRound(options(forty), (round) => {
+      expect(round).toHaveLength(10);
+      expect(mix(round, forty).fresh).toBe(0);
+    });
+    const twentyNine = statesOf(due, L1.slice(0, 29));
+    eachRound(options(twentyNine), (round) => expect(mix(round, twentyNine).fresh).toBe(3));
+  });
+
+  it("introduces the learner's own lower-level words first", () => {
+    const mine: Word = {
+      id: 'custom-1',
+      thai: 'กขค',
+      romanization: 'kor',
+      english: 'my own word',
+      categoryId: 'my-category',
+      custom: true,
+    };
+    eachRound(options({}, { words: [...STARTER_WORDS, mine], level: 2 }), (round) => {
+      expect(choices(round).map((q) => q.word.id)).toContain('custom-1');
+    });
+  });
+
+  it('asks a due listening word that was never answered on sight', () => {
+    const id = `listen:${idsAt(4)[0]}`;
+    eachRound(options({ [id]: due(id) }, { listening: true }), (round) => {
+      expect(ofType(round, 'listening').map((q) => q.word.id)).toEqual([id]);
+    });
+  });
+
+  it('comes back from a long break with full rounds', () => {
+    eachRound(options(statesOf(faded, L1.slice(0, 200))), (round) => {
+      expect(round).toHaveLength(10);
+      expect(round.filter(isSentence)).toHaveLength(2);
+    });
+  });
+
+  it('never asks the same word twice in a round, by ear or by sight', () => {
+    // Few enough words that every list offers the same ones.
+    const ids = [...L1.slice(0, 5), ...CONNECTORS.slice(0, 5)];
+    const words = STARTER_WORDS.filter((w) => ids.includes(w.id));
+    const states = { ...statesOf(learning, ids), ...statesOf(due, ids.map((id) => `listen:${id}`)) };
+    eachRound(options(states, { words, listening: true }), (round) => {
+      expect(round).toHaveLength(10);
+      expect(new Set(round.map((q) => baseId(q.word.id))).size).toBe(round.length);
+      expect(new Set(round.map((q) => q.id)).size).toBe(round.length);
+    });
+  });
+
+  it('keeps locked exam words out as answers to every question', () => {
+    // One word per category, so wrong answers have to come from other categories, where exam words are.
+    const oneEach = [...new Map(STARTER_WORDS.filter((w) => w.level === 1).map((w) => [w.categoryId, w])).values()];
+    const exam = STARTER_WORDS.filter(isExamWord);
+    const words = [...oneEach, ...exam, ...STARTER_WORDS.filter((w) => CONNECTOR_INFO[w.id])];
+    // Still being learned: known words are hardly ever wrong answers, which would hide a leak.
+    const states = statesOf(learning, [...oneEach.map((w) => w.id), ...EXAM, ...EXAM.map((id) => `listen:${id}`)]);
+    const examWordsIn = (round: QuizQuestion[]) =>
+      round.flatMap((q) => [q.word, ...(q.options ?? []).map((o) => o.word)]).filter(isExamWord);
+
+    eachRound(options(states, { words, listening: true }), (round) => {
+      expect(round.length).toBe(10);
+      expect(examWordsIn(round)).toEqual([]);
+    });
+    eachRound(options(states, { words, listening: true, examUnlocked: true }), (round) => {
+      expect(examWordsIn(round).length).toBeGreaterThan(0);
+    });
+  });
+
+  it('uses at most 2 listening questions before backfill, all for words already seen', () => {
+    const seen = { ...statesOf(learning, L1.slice(0, 6)), ...statesOf(due, L1.slice(6, 12)) };
+    eachRound(options(seen, { listening: true }), (round) => {
+      const heard = ofType(round, 'listening');
+      expect(heard).toHaveLength(2);
+      for (const q of heard) expect(seen[baseId(q.word.id)]).toBeDefined();
+      // Not due by ear, so they take the place of two words being learned.
+      expect(mix(round, seen)).toMatchObject({ learning: 2, due: 3 });
+    });
+
+    const dueByEar = { ...seen, ...statesOf(due, L1.slice(12, 16).map((id) => `listen:${id}`)) };
+    eachRound(options(dueByEar, { listening: true }), (round) => {
+      const heard = ofType(round, 'listening');
+      expect(heard).toHaveLength(2);
+      for (const q of heard) expect(dueByEar[q.word.id]).toBeDefined();
+      // Due by ear, so they take the place of two reviews.
+      expect(mix(round, dueByEar)).toMatchObject({ learning: 4, due: 1 });
+    });
+  });
+
+  it('asks no listening question when listening is off', () => {
+    const ids = L1.slice(0, 12);
+    const states = { ...statesOf(learning, ids), ...statesOf(due, ids.map((id) => `listen:${id}`)) };
+    eachRound(options(states), (round) => {
+      expect(round).toHaveLength(10);
+      expect(ofType(round, 'listening')).toEqual([]);
+    });
+  });
+
+  it('rotates connectors', () => {
+    for (let run = 0; run < 30; run++) {
+      let states: States = {};
+      let previousWordIds: string[] = [];
+      const asked = new Set<string>();
+      for (let i = 0; i < 12; i++) {
+        const at = now + i * 5 * MINUTE;
+        const round = buildRound(options(states, { words: ASKABLE, previousWordIds, now: at }));
+        for (const { word } of round.filter(isSentence)) {
+          expect(previousWordIds).not.toContain(word.id);
+          if (CONNECTOR_INFO[word.id]) asked.add(word.id);
+        }
+        states = answerRight(states, round, at);
+        previousWordIds = round.map((q) => q.word.id);
+      }
+      expect(asked.size).toBeGreaterThanOrEqual(5);
+    }
+  });
+
+  it('spreads known connectors evenly', () => {
+    for (let run = 0; run < 30; run++) {
+      let states: States = { ...statesOf(learned, CONNECTORS.slice(8)), ...statesOf(resting, CONNECTORS.slice(0, 8)) };
+      let previousWordIds: string[] = [];
+      const asked: string[] = [];
+      for (let i = 0; i < 4; i++) {
+        const at = now + i * 5 * MINUTE;
+        const round = buildRound(options(states, { words: ASKABLE, previousWordIds, now: at }));
+        asked.push(...ofType(round, 'connector').map((q) => q.word.id));
+        states = answerRight(states, round, at);
+        previousWordIds = round.map((q) => q.word.id);
+      }
+      expect(asked).toHaveLength(4);
+      expect(new Set(asked).size).toBe(4);
+    }
+  });
+
+  it('does not open a round with the word that closed the last one', () => {
+    // Only three words to ask, so without the rule it would open a third of the rounds.
+    const [a, b, c] = L1;
+    const words = STARTER_WORDS.filter((w) => [a, b, c].includes(w.id));
+    for (const last of [a, `listen:${a}`]) {
+      eachRound(options(statesOf(learning, [a, b, c]), { words, previousWordIds: [b, c, last] }), (round) => {
+        expect(round).toHaveLength(3);
+        expect(round[0].word.id).not.toBe(a);
+      });
+    }
+  });
+
+  it('returns [] when every word and sentence is fully learned', () => {
+    const states = statesOf(learned, STARTER_WORDS.map((w) => w.id));
+    eachRound(options(states, { level: 5 }), (round) => expect(round).toEqual([]));
+    eachRound(options(states, { level: 5, listening: true }), (round) => {
+      expect(round.map((q) => q.type)).toEqual(['listening', 'listening']);
+    });
+  });
+});
+
+describe('practiceCounts', () => {
+  it("counts faded words as due on the card, and only the next round's new words", () => {
+    expect(practiceCounts(options(statesOf(faded, L1.slice(0, 200))))).toEqual({ due: 200, fresh: 0 });
+    const mixed = { ...statesOf(learning, L1.slice(0, 6)), ...statesOf(due, L1.slice(6, 12)) };
+    expect(practiceCounts(options(mixed))).toEqual({ due: 6, fresh: 1 });
+    expect(practiceCounts(options({}))).toEqual({ due: 0, fresh: 8 });
+  });
+});

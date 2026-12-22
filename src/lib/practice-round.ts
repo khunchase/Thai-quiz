@@ -1,0 +1,179 @@
+import type { Word, WordLevel } from '../types/word';
+import type { ReviewState } from '../types/progress';
+import type { Direction, QuestionType, QuizQuestion } from '../types/quiz';
+import { CONNECTOR_INFO } from '../data/conjunctions';
+import { ORDER_SENTENCES } from '../data/word-order';
+import { isExamWord, levelOf, newWords, practicePool } from './learner-level';
+import { LISTEN_ITEM_PREFIX, buildQuestions, classifyWords, listeningQuizWords, shuffle } from './quiz-generator';
+import { isDue, isFullyLearned } from './srs';
+
+export const ROUND_SIZE = 10;
+
+const SENTENCE_SLOTS = 2;
+/** One in five of the questions that aren't sentences. */
+const LISTENING_SLOTS = Math.round((ROUND_SIZE - SENTENCE_SLOTS) / 5);
+const LEARNING_SLOTS = 4;
+const DUE_SLOTS = 3;
+const NEW_SLOTS = 3;
+/** New words pause while this many are still being learned... */
+const MAX_LEARNING = 15;
+/** ...or this many are due, so reviews don't pile up faster than they clear. */
+const MAX_DUE = 30;
+
+export interface RoundOptions {
+  words: Word[];
+  reviewStates: Record<string, ReviewState>;
+  level: WordLevel;
+  examUnlocked: boolean;
+  direction: Direction | 'both';
+  listening: boolean;
+  /** `question.word.id` of the last round, in the order asked. */
+  previousWordIds?: string[];
+  now?: number;
+}
+
+type SentenceType = 'connector' | 'order';
+
+interface RoundPicks {
+  sentences: { type: SentenceType; word: Word }[];
+  listening: Word[];
+  words: Word[];
+}
+
+/** The word's own id, whether it was asked by ear or on sight. */
+export function baseId(id: string): string {
+  return id.startsWith(LISTEN_ITEM_PREFIX) ? id.slice(LISTEN_ITEM_PREFIX.length) : id;
+}
+
+/** Decides what a round asks, before any question is built. */
+function pickRound(options: RoundOptions): RoundPicks {
+  const { words, reviewStates, level, examUnlocked, listening, previousWordIds = [], now = Date.now() } = options;
+
+  const previous = new Set(previousWordIds.map(baseId));
+  const previousLast = (list: Word[]) => [
+    ...list.filter((w) => !previous.has(baseId(w.id))),
+    ...list.filter((w) => previous.has(baseId(w.id))),
+  ];
+  const mix = (list: Word[]) => previousLast(shuffle(list));
+
+  const used = new Set<string>();
+  /** Takes up to `count` words from the front of the list, skipping any already in the round. */
+  function take(list: Word[], count: number): Word[] {
+    const taken: Word[] = [];
+    for (const word of list) {
+      if (taken.length >= count) break;
+      if (used.has(baseId(word.id))) continue;
+      used.add(baseId(word.id));
+      taken.push(word);
+    }
+    return taken;
+  }
+
+  const pool = classifyWords(practicePool(words, reviewStates, level, examUnlocked), reviewStates, now);
+  const learning = mix(pool.learning);
+  const due = mix(pool.reviews);
+  const unseen = shuffle(newWords(words, reviewStates, level, examUnlocked));
+  const fresh = previousLast([...unseen.filter((w) => w.custom), ...unseen.filter((w) => !w.custom)]);
+
+  /** Sentence words at any level: due or learning, then unseen, then known ones, longest-unpractised first. */
+  function rankSentenceWords(hasSentence: (id: string) => boolean): Word[] {
+    const candidates = words.filter(
+      (w) => hasSentence(w.id) && (examUnlocked || !isExamWord(w)) && !isFullyLearned(reviewStates[w.id], now)
+    );
+    const groups = classifyWords(candidates, reviewStates, now);
+    const grouped = new Set([...groups.reviews, ...groups.learning, ...groups.unseen]);
+    const lastSeen = (w: Word) => reviewStates[w.id].lastReviewedAt ?? 0;
+    const known = candidates.filter((w) => !grouped.has(w)).sort((a, b) => lastSeen(a) - lastSeen(b));
+    return previousLast([...shuffle([...groups.reviews, ...groups.learning]), ...shuffle(groups.unseen), ...known]);
+  }
+  const sentenceWords: Record<SentenceType, Word[]> = {
+    connector: rankSentenceWords((id) => !!CONNECTOR_INFO[id]),
+    order: rankSentenceWords((id) => !!ORDER_SENTENCES[id]),
+  };
+  const sentences: RoundPicks['sentences'] = [];
+  /** Alternates the two types; when one runs out, the other takes its place. */
+  function addSentences(count: number) {
+    for (let i = 0; i < count; i++) {
+      const turns: SentenceType[] = sentences.at(-1)?.type === 'connector' ? ['order', 'connector'] : ['connector', 'order'];
+      for (const type of turns) {
+        const [word] = take(sentenceWords[type], 1);
+        if (!word) continue;
+        sentences.push({ type, word });
+        break;
+      }
+    }
+  }
+  addSentences(SENTENCE_SLOTS);
+
+  let heard: Word[] = [];
+  let heardDue = 0;
+  if (listening) {
+    const seen = practicePool(words, reviewStates, level, examUnlocked, LISTEN_ITEM_PREFIX).filter(
+      (w) => reviewStates[w.id] || reviewStates[LISTEN_ITEM_PREFIX + w.id]
+    );
+    const byEar = classifyWords(listeningQuizWords(seen), reviewStates, now);
+    const dueByEar = take(mix(byEar.reviews), LISTENING_SLOTS);
+    heardDue = dueByEar.length;
+    heard = [...dueByEar, ...take([...mix(byEar.learning), ...mix(byEar.unseen)], LISTENING_SLOTS - heardDue)];
+  }
+
+  const picked: Word[] = [];
+  const slotsLeft = () => ROUND_SIZE - sentences.length - heard.length - picked.length;
+  const add = (list: Word[], count: number) => picked.push(...take(list, Math.min(count, slotsLeft())));
+
+  // Connectors have no level and are only introduced by sentences, so they don't hold back new words.
+  const beingLearned = pool.learning.filter((w) => levelOf(w) !== undefined).length;
+  const pauseNew = beingLearned >= MAX_LEARNING || pool.reviews.length >= MAX_DUE;
+  // A listening question stands in for a review if it's due, else for a word being learned.
+  add(learning, LEARNING_SLOTS - (heard.length - heardDue));
+  add(due, DUE_SLOTS - heardDue);
+  if (!pauseNew) add(fresh, NEW_SLOTS);
+
+  // A full round matters more than the mix.
+  for (const list of [learning, due, fresh]) add(list, ROUND_SIZE);
+  addSentences(slotsLeft());
+
+  return { sentences, listening: heard, words: picked };
+}
+
+/** The next questions for Continue; empty only when there's nothing to ask. */
+export function buildRound(options: RoundOptions): QuizQuestion[] {
+  const { words, reviewStates, examUnlocked, direction, previousWordIds = [] } = options;
+  const picks = pickRound(options);
+  const ctx = {
+    // Locked exam words don't show up as wrong answers either.
+    allWords: examUnlocked ? words : words.filter((w) => !isExamWord(w)),
+    reviewStates,
+    direction,
+  };
+  const build = (type: QuestionType, list: Word[]) => buildQuestions(type, list, ctx);
+
+  const sentences = picks.sentences.flatMap(({ type, word }) => build(type, [word]));
+  const round = shuffle([
+    ...build('multiple-choice', picks.words),
+    ...build('listening', picks.listening),
+    ...sentences.slice(SENTENCE_SLOTS),
+  ]);
+  // One sentence halfway and one at the end; splice puts them last in a shorter round.
+  sentences.slice(0, SENTENCE_SLOTS).forEach((question, i) => {
+    round.splice(((i + 1) * ROUND_SIZE) / SENTENCE_SLOTS - 1, 0, question);
+  });
+
+  const lastAsked = previousWordIds.at(-1);
+  if (lastAsked && round.length > 1 && baseId(round[0].word.id) === baseId(lastAsked)) {
+    [round[0], round[1]] = [round[1], round[0]];
+  }
+  return round;
+}
+
+/** The numbers on the Continue card: words waiting for review, and new words the next round brings. */
+export function practiceCounts(options: RoundOptions): { due: number; fresh: number } {
+  const { words, reviewStates, level, examUnlocked, now = Date.now() } = options;
+  const due = practicePool(words, reviewStates, level, examUnlocked).filter((w) => {
+    const state = reviewStates[w.id];
+    // Not classifyWords: it files words that have faded below 50% under learning.
+    return state && !isFullyLearned(state, now) && isDue(state, now);
+  }).length;
+  const fresh = pickRound(options).words.filter((w) => !reviewStates[w.id]).length;
+  return { due, fresh };
+}
