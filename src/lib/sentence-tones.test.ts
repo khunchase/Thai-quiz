@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SENTENCE_WORDS } from '../data/sentence-words';
 import { STARTER_WORDS } from '../data/starter-words';
-import { withExampleSentence } from '../data/example-sentences';
+import { examplesOf, withExampleSentence } from '../data/example-sentences';
 import { buildToneDictionary, sentencePieces } from './sentence-tones';
 import { explainTones } from './tone';
 
@@ -14,6 +14,11 @@ const letters = (text: string) => text.normalize('NFD').replace(/\p{M}|[^\p{L}]/
 const WRITTEN_DIFFERENTLY = new Set([
   ...['เนคไท', 'พลศึกษา', 'ถุงพลาสติก', 'เกษตรกร', 'เชฟ', 'สมมติฐาน', 'ดุลยภาพ', 'ความผิดปกติ', 'ผัดกะเพรา'],
   ...['สระ', 'เร็ว', 'พนักงานเสิร์ฟ'],
+]);
+/** Loanwords said with another tone than the spelling's, and Thai words the dictionary gives an irregular reading. */
+const READ_IRREGULARLY = new Set([
+  ...['ยุโรป', 'เมตร', 'เซนติเมตร', 'เต็นท์', 'แบงก์', 'เคาน์เตอร์', 'ออเดอร์', 'สลิป'],
+  ...['สมาชิก', 'สมาธิ', 'อยุธยา', 'แผนก', 'เสนอ', 'ข้อเสนอ', 'สำรวจ', 'ประสบความสำเร็จ', 'กระทรวง', 'รัฐมนตรี', 'โฆษณา'],
 ]);
 
 describe('sentencePieces', () => {
@@ -37,19 +42,19 @@ describe('sentencePieces', () => {
     let known = 0;
     let all = 0;
     for (const word of STARTER_WORDS) {
-      const example = withExampleSentence(word).exampleSentence;
-      if (!example) continue;
-      const pieces = split(example.thai);
-      expect(pieces.map((p) => p.thai).join('')).toBe(example.thai.normalize('NFC'));
-      const read = letters(example.romanization);
-      let from = 0;
-      for (const piece of pieces) {
-        all += piece.thai.length;
-        if (!piece.pronunciation) continue;
-        known += piece.thai.length;
-        const at = read.indexOf(letters(piece.pronunciation), from);
-        if (at < 0 && !WRITTEN_DIFFERENTLY.has(piece.thai)) wrong.push(`${piece.thai} ${piece.pronunciation} | ${example.romanization}`);
-        if (at >= 0) from = at + 1;
+      for (const example of examplesOf(withExampleSentence(word))) {
+        const pieces = split(example.thai);
+        expect(pieces.map((p) => p.thai).join('')).toBe(example.thai.normalize('NFC'));
+        const read = letters(example.romanization);
+        let from = 0;
+        for (const piece of pieces) {
+          all += piece.thai.length;
+          if (!piece.pronunciation) continue;
+          known += piece.thai.length;
+          const at = read.indexOf(letters(piece.pronunciation), from);
+          if (at < 0 && !WRITTEN_DIFFERENTLY.has(piece.thai)) wrong.push(`${piece.thai} ${piece.pronunciation} | ${example.romanization}`);
+          if (at >= 0) from = at + 1;
+        }
       }
     }
     expect(wrong).toEqual([]);
@@ -59,9 +64,8 @@ describe('sentencePieces', () => {
 
 describe('SENTENCE_WORDS', () => {
   it('gives each word the tone its spelling does', () => {
-    // สมาชิก is an exception: the ส doesn't lend its class to มา.
     const odd = SENTENCE_WORDS.filter(([thai, p]) => {
-      if (thai === 'สมาชิก') return false;
+      if (READ_IRREGULARLY.has(thai)) return false;
       const syllables = explainTones(thai, p);
       return !syllables || syllables.some((s) => !s.regular) || syllables.map((s) => s.thai).join('') !== thai;
     });

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
-import type { Word } from '../../types/word';
+import type { ExampleSentence, Word } from '../../types/word';
 import type { Grade } from '../../types/quiz';
 import { useProgressStore } from '../../stores/progress-store';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
@@ -14,6 +14,7 @@ import { FontToggle } from './FontToggle';
 import { BreakdownHeadword, WordBreakdown } from './WordBreakdown';
 import { ClassifierNote } from './ClassifierNote';
 import { classifierFor } from '../../data/classifiers';
+import { examplesOf } from '../../data/example-sentences';
 import { ToneSiblingsSection } from './ToneSiblings';
 import { PosTag } from './PosTag';
 import { Romanization } from './Romanization';
@@ -225,7 +226,7 @@ export function WordDetails({ word }: { word: Word }) {
 
       {word.exampleSentence && (
         <DetailSection title="Examples">
-          <ExampleLine word={word} />
+          <ExampleLines word={word} />
         </DetailSection>
       )}
     </div>
@@ -264,10 +265,20 @@ function DetailSection({ title, children }: { title: string; children: ReactNode
   );
 }
 
-/** The example sentence, with the word itself standing out from the rest. */
-export function ExampleLine({ word }: { word: Word }) {
+/** The word's example sentences, one under the other. */
+export function ExampleLines({ word }: { word: Word }) {
+  return (
+    <div className="flex flex-col gap-5">
+      {examplesOf(word).map((example) => (
+        <ExampleLine key={example.thai} word={word} example={example} />
+      ))}
+    </div>
+  );
+}
+
+/** An example sentence, with the word itself standing out from the rest. */
+function ExampleLine({ word, example }: { word: Word; example: ExampleSentence }) {
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
-  const example = word.exampleSentence!;
   const pieces = example.thai.split(word.thai);
 
   return (

@@ -14,7 +14,21 @@ export function useWordLookup(): (thai: string) => Word {
     }
     return map;
   }, [words]);
-  return (thai) => {
+  const lookup = (thai: string): Word => {
+    // เด็กๆ: the word, said twice.
+    if (/.ๆ$/.test(thai)) {
+      const word = lookup(thai.slice(0, -1));
+      const twice = (text?: string) => text && `${text} ${text}`;
+      return {
+        ...word,
+        id: `block:${thai}`,
+        thai,
+        romanization: twice(word.romanization) ?? '',
+        pronunciation: twice(word.pronunciation),
+        exampleSentence: undefined,
+        moreExamples: undefined,
+      };
+    }
     const found = byThai.get(thai.replace(/\s+/g, '').normalize('NFC'));
     if (found) return found;
     const gloss = BLOCK_GLOSSARY[thai];
@@ -27,4 +41,5 @@ export function useWordLookup(): (thai: string) => Word {
       categoryId: '',
     };
   };
+  return lookup;
 }

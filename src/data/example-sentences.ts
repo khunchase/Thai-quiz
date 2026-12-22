@@ -1,4 +1,5 @@
 import type { ExampleSentence, Word } from '../types/word';
+import { SECOND_EXAMPLES } from './second-examples';
 
 // One example sentence for each built-in word whose entry doesn't carry its
 // own, keyed by word id: [thai, romanization, english]. The Thai is written
@@ -156,7 +157,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'body-fingernail': ['เธอทาเล็บสีแดง', 'thəə thaa lep sii dɛɛŋ', 'She painted her nails red.'],
   'body-wrist': ['ฉันใส่นาฬิกาที่ข้อมือซ้าย', 'chan sai naa li kaa thii khɔɔ mɯɯ saai', 'I wear my watch on my left wrist.'],
   'body-fist': ['เขาทุบโต๊ะด้วยกำปั้น', 'khau thup to duuay kam pan', 'He pounded the table with his fist.'],
-  'body-chest': ['ฉันรู้สึกแน่นหน้าอก', 'chan ruu sɯk nɛn naa ok', 'My chest feels tight.'],
+  'body-chest': ['ลูกหลับอยู่บนอกพ่อ', 'luuk lap yuu bon ok phɔɔ', "The child is asleep on Dad's chest."],
   'body-back': ['ยกของหนักแล้วปวดหลัง', 'yok khɔɔŋ nak lɛɛw puuat laŋ', 'Lifting heavy things made my back hurt.'],
   'body-stomach': ['กินเผ็ดมากจนปวดท้อง', 'kin phet maak con puuat thɔɔŋ', 'I ate such spicy food that my stomach hurts.'],
   'body-waist': ['กางเกงตัวนี้หลวมที่เอว', 'kaaŋ keeŋ tuua nii luuam thii eeu', 'These pants are loose at the waist.'],
@@ -221,7 +222,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'clothing-earrings': ['เธอใส่ต่างหูมุก', 'thəə sai taaŋ huu muk', 'She\'s wearing pearl earrings.'],
   'clothing-button': ['กระดุมเสื้อหลุดไปหนึ่งเม็ด', 'kra dum sɯɯa lut pai nɯŋ met', 'A button came off my shirt.'],
   'clothing-zipper': ['ซิปกระเป๋าเสียแล้ว', 'sip kra pau siia lɛɛw', 'The bag\'s zipper is broken.'],
-  'clothing-fabric': ['ผ้าไหมไทยมีชื่อเสียง', 'phaa mai thai mii chɯɯ siiaŋ', 'Thai silk is famous.'],
+  'clothing-fabric': ['ผ้าผืนนี้นุ่มมาก', 'phaa phɯɯn nii num maak', 'This fabric is very soft.'],
   'clothing-pajamas': ['ลูกเปลี่ยนเป็นชุดนอนแล้ว', 'luuk pliian pen chut nɔɔn lɛɛw', 'My child has changed into pajamas.'],
   'clothing-swimsuit': ['อย่าลืมเอาชุดว่ายน้ำไปทะเลนะ', 'yaa lɯɯm au chut waai naam pai tha lee na', 'Don\'t forget to bring your swimsuit to the beach.'],
   'clothing-necktie': ['พ่อผูกเนคไทสีน้ำเงินไปทำงาน', 'phɔɔ phuuk nek thai sii naam ŋən pai tham ŋaan', 'Dad wears a blue tie to work.'],
@@ -237,7 +238,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'clothing-jacket': ['เขาลืมเสื้อแจ็คเก็ตไว้ที่ร้าน', 'khau lɯɯm sɯɯa cɛk ket wai thii raan', 'He left his jacket at the shop.'],
   'clothing-to-wear-put-on': ['กรุณาสวมใส่หมวกกันน็อคทุกครั้ง', 'ka ru naa suuam sai muuak kan nɔk thuk khraŋ', 'Please wear a helmet every time.'],
   'clothing-to-wear': ['ฉันใส่แว่นตา', 'chan sai wɛɛn taa', 'I wear glasses.'],
-  'clothing-to-take-off': ['ถอดรองเท้าก่อนเข้าบ้าน', 'thɔɔt rɔɔŋ thaau kɔɔn khau baan', 'Take off your shoes before entering the house.'],
+  'clothing-to-take-off': ['ถ้าร้อนก็ถอดเสื้อกันหนาวสิ', 'thaa rɔɔn kɔɔ thɔɔt sɯɯa kan naau si', "If you're hot, take off your sweater."],
   'clothing-to-wash': ['แม่ซักผ้าทุกวันเสาร์', 'mɛɛ sak phaa thuk wan sau', 'Mom does the laundry every Saturday.'],
   'clothing-to-sew': ['เธอไปตัดชุดใหม่ที่ร้านตัดเสื้อ', 'thəə pai tat chut mai thii raan tat sɯɯa', 'She went to have a new outfit made at the tailor\'s.'],
   'clothing-to-try-on': ['ขอลองตัวนี้ได้ไหม', 'khɔɔ lɔɔŋ tuua nii dai mai', 'Can I try this one on?'],
@@ -318,7 +319,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'dir-like': ['ลูกสาวหน้าเหมือนแม่', 'luuk saau naa mɯɯan mɛɛ', 'The daughter looks like her mother.'],
   'dir-than': ['พี่ชายสูงกว่าฉัน', 'phii chaai suuŋ kwaa chan', 'My older brother is taller than me.'],
   'dir-if': ['ถ้าฝนตกเราจะไม่ไป', 'thaa fon tok rau ca mai pai', 'If it rains, we won\'t go.'],
-  'dir-before': ['ล้างมือก่อนกินข้าว', 'laaŋ mɯɯ kɔɔn kin khaau', 'Wash your hands before eating.'],
+  'dir-before': ['ฉันอ่านหนังสือก่อนนอน', 'chan aan naŋ sɯɯ kɔɔn nɔɔn', 'I read before going to bed.'],
   'dir-after': ['หลังจากเลิกงานฉันไปยิม', 'laŋ caak ləək ŋaan chan pai yim', 'After work I go to the gym.'],
   'dir-while': ['ขณะที่ฉันทำอาหารโทรศัพท์ก็ดัง', 'kha na thii chan tham aa haan thoo ra sap kɔ daŋ', 'While I was cooking, the phone rang.'],
   'dir-every': ['ฉันออกกำลังกายทุกเช้า', 'chan ɔɔk kam laŋ kaai thuk chaau', 'I exercise every morning.'],
@@ -677,8 +678,8 @@ const EXAMPLES: Record<string, [string, string, string]> = {
 
   // shopping
   'shopping-money': ['ฉันไม่มีเงินแล้ว', 'chan mai mii ŋən lɛɛw', 'I\'m out of money.'],
-  'shopping-price': ['เสื้อตัวนี้ราคาเท่าไร', 'sɯɯa tuua nii raa khaa thau rai', 'How much is this shirt?'],
-  'shopping-shop': ['ร้านนี้ขายก๋วยเตี๋ยว', 'raan nii khaay kuuay tiiaw', 'This shop sells noodles.'],
+  'shopping-price': ['ราคาแพงไปหน่อย', 'raa khaa phɛɛŋ pai nɔɔy', 'The price is a bit too high.'],
+  'shopping-shop': ['ร้านนั้นขายขนมอร่อย', 'raan nan khaai kha nom a rɔɔy', 'That shop sells tasty snacks.'],
   'shopping-baht': ['กาแฟแก้วละห้าสิบบาท', 'kaa fɛɛ kɛɛw la haa sip baat', 'Coffee is fifty baht a cup.'],
   'shopping-satang': ['ลูกอมเม็ดละห้าสิบสตางค์', 'luuk om met la haa sip sa taaŋ', 'The candies are fifty satang each.'],
   'shopping-coin': ['เขาเก็บเหรียญไว้ในกระปุก', 'khau kep riian wai nai kra puk', 'He keeps coins in a piggy bank.'],
@@ -838,7 +839,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'transport-suitcase': ['กระเป๋าเดินทางของฉันหนักมาก', 'kra pau dəən thaaŋ khɔɔŋ chan nak maak', 'My suitcase is very heavy.'],
   'transport-luggage': ['ผู้โดยสารรับสัมภาระที่สายพาน', 'phuu dooy saan rap sam phaa ra thii saay phaan', 'Passengers collect their luggage at the carousel.'],
   'transport-to-drive': ['พ่อขับรถไปทำงาน', 'phɔɔ khap rot pai tham ŋaan', 'My dad drives to work.'],
-  'transport-to-ride': ['ฉันนั่งรถเมล์ไปโรงเรียน', 'chan naŋ rot mee pai rooŋ riian', 'I ride the bus to school.'],
+  'transport-to-ride': ['นั่งรถนานๆแล้วปวดหลัง', 'naŋ rot naan naan lɛɛw puuat laŋ', 'Riding in a car for a long time makes my back hurt.'],
   'transport-get-on': ['เราขึ้นรถที่ป้ายนี้', 'rau khɯn rot thii paai nii', 'We get on the bus at this stop.'],
   'transport-get-off': ['เขาลงรถหน้าตลาด', 'khau loŋ rot naa ta laat', 'He got off in front of the market.'],
   'transport-to-park': ['จอดรถตรงนี้ได้ไหม', 'cɔɔt rot troŋ nii dai mai', 'Can I park here?'],
@@ -858,9 +859,9 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'transport-to-travel': ['เราจะเดินทางไปเชียงใหม่พรุ่งนี้', 'rau ca dəən thaaŋ pai chiiaŋ mai phruŋ nii', 'We\'ll travel to Chiang Mai tomorrow.'],
   'transport-to-tour': ['เธอชอบท่องเที่ยวต่างประเทศ', 'thəə chɔɔp thɔɔŋ thiiau taaŋ pra theet', 'She loves traveling abroad.'],
   'transport-tourist': ['ที่นี่มีนักท่องเที่ยวเยอะมาก', 'thii nii mii nak thɔɔŋ thiiau yə maak', 'There are lots of tourists here.'],
-  'transport-direction': ['เราเดินผิดทิศทาง', 'rau dəən phit thit thaaŋ', 'We walked in the wrong direction.'],
+  'transport-direction': ['เขาเดินไปคนละทิศทางกับเรา', 'khau dəən pai khon la thit thaaŋ kap rau', 'He walked off in a different direction from us.'],
   'transport-go-straight': ['ตรงไปอีกนิดหนึ่ง', 'troŋ pai iik nit nɯŋ', 'Go straight a little further.'],
-  'transport-turn-left': ['เลี้ยวซ้ายที่ไฟแดง', 'liiau saai thii fai dɛɛŋ', 'Turn left at the traffic light.'],
+  'transport-turn-left': ['เลี้ยวซ้ายหน้าธนาคาร', 'liaw saai naa tha naa khaan', 'Turn left in front of the bank.'],
   'transport-turn-right': ['เลี้ยวขวาตรงนี้', 'liiau khwaa troŋ nii', 'Turn right here.'],
   'transport-rent-car': ['เราเช่ารถขับเที่ยวภูเก็ต', 'rau chau rot khap thiiau phuu ket', 'We rented a car to drive around Phuket.'],
   'transport-distance': ['ระยะทางจากที่นี่ประมาณสิบกิโล', 'ra ya thaaŋ caak thii nii pra maan sip ki loo', 'The distance from here is about ten kilometers.'],
@@ -900,7 +901,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'weather-rock': ['ระวังหินลื่น', 'ra waŋ hin lɯɯn', 'Watch out, the rocks are slippery.'],
   'weather-sand': ['รองเท้ามีทรายเต็มเลย', 'rɔɔŋ thaau mii saai tem ləəy', 'My shoes are full of sand.'],
   'weather-soil': ['ดินตรงนี้ดีสำหรับปลูกผัก', 'din troŋ nii dii sam rap pluuk phak', 'The soil here is good for growing vegetables.'],
-  'weather-sun': ['ดวงอาทิตย์ขึ้นทางทิศตะวันออก', 'duuaŋ aa thit khɯn thaaŋ thit ta wan ɔɔk', 'The sun rises in the east.'],
+  'weather-sun': ['ดวงอาทิตย์ร้อนมาก', 'duuaŋ aa thit rɔɔn maak', 'The sun is very hot.'],
   'weather-moon': ['คืนนี้ดวงจันทร์สวยมาก', 'khɯɯn nii duuaŋ can suuay maak', 'The moon is beautiful tonight.'],
   'weather-star': ['บนท้องฟ้ามีดวงดาวเต็มไปหมด', 'bon thɔɔŋ faa mii duuaŋ daau tem pai mot', 'The sky is full of stars.'],
   'weather-summer': ['ฤดูร้อนที่ไทยร้อนมาก', 'rɯ duu rɔɔn thii thai rɔɔn maak', 'Summer in Thailand is very hot.'],
@@ -908,7 +909,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'weather-winter': ['ฉันชอบฤดูหนาวที่สุด', 'chan chɔɔp rɯ duu naau thii sut', 'I like winter the most.'],
   'weather-spring': ['ญี่ปุ่นสวยมากในฤดูใบไม้ผลิ', 'yii pun suuay maak nai rɯ duu bai maai phli', 'Japan is very beautiful in spring.'],
   'weather-autumn': ['ใบไม้เปลี่ยนสีในฤดูใบไม้ร่วง', 'bai maai pliian sii nai rɯ duu bai maai ruuaŋ', 'Leaves change color in autumn.'],
-  'weather-air': ['วันนี้อากาศดีมาก', 'wan nii aa kaat dii maak', 'The weather is really nice today.'],
+  'weather-air': ['เมื่อวานอากาศไม่ดี', 'mɯɯa waan aa kaat mai dii', 'The weather was bad yesterday.'],
   'weather-humidity': ['กรุงเทพมีความชื้นสูง', 'kruŋ theep mii khwaam chɯɯn suuŋ', 'Bangkok has high humidity.'],
   'weather-stream': ['น้ำในลำธารใสมาก', 'naam nai lam thaan sai maak', 'The water in the stream is very clear.'],
   'weather-waterfall': ['เราไปเล่นน้ำที่น้ำตก', 'rau pai len naam thii nam tok', 'We went swimming at the waterfall.'],
@@ -933,7 +934,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'weather-seed': ['ฉันปลูกเมล็ดมะม่วงในกระถาง', 'chan pluuk ma let ma muuaŋ nai kra thaaŋ', 'I planted a mango seed in a pot.'],
   'weather-rice-field': ['ทุ่งนาตอนนี้เขียวไปหมด', 'thuŋ naa tɔɔn nii khiiau pai mot', 'The rice fields are all green now.'],
   'weather-meadow': ['ม้าวิ่งอยู่ในทุ่งหญ้า', 'maa wiŋ yuu nai thuŋ yaa', 'Horses are running in the meadow.'],
-  'weather-temperature': ['อุณหภูมิวันนี้สามสิบห้าองศา', 'un ha phuum wan nii saam sip haa ɔŋ saa', 'Today\'s temperature is 35 degrees.'],
+  'weather-temperature': ['อุณหภูมิวันนี้สามสิบห้าองศา', 'un ha phuum wan nii saam sip haa oŋ saa', 'Today\'s temperature is 35 degrees.'],
   'weather-raining': ['ข้างนอกฝนตก', 'khaaŋ nɔɔk fon tok', 'It\'s raining outside.'],
   'weather-sunny': ['พอแดดออกเราก็ไปเดินเล่น', 'phɔɔ dɛɛt ɔɔk rau kɔ pai dəən len', 'Once the sun came out, we went for a walk.'],
   'weather-strong-wind': ['ลมแรงจนร่มพัง', 'lom rɛɛŋ con rom phaŋ', 'The wind was so strong it broke my umbrella.'],
@@ -1032,7 +1033,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'cutep-adj-adamant': ['เขายืนกรานว่าไม่ได้ทำ', 'khau yɯɯn kraan waa mai dai tham', 'He insisted that he didn\'t do it.'],
   'cutep-adj-benevolent': ['ยายเป็นคนมีเมตตากรุณา', 'yaai pen khon mii met taa ka ru naa', 'Grandma is a kind and caring person.'],
   'cutep-adj-conspicuous': ['ความแตกต่างเห็นได้เด่นชัด', 'khwaam tɛɛk taaŋ hen dai den chat', 'The difference is clearly visible.'],
-  'cutep-adj-deceptive': ['ระวังโฆษณาหลอกลวง', 'ra waŋ khoo sa naa lɔɔk luuaŋ', 'Beware of deceptive ads.'],
+  'cutep-adj-deceptive': ['ระวังโฆษณาหลอกลวง', 'ra waŋ khoot sa naa lɔɔk luuaŋ', 'Beware of deceptive ads.'],
   'cutep-adj-diligent': ['น้องสาวฉันขยันเรียนมาก', 'nɔɔŋ saau chan kha yan riian maak', 'My younger sister studies very hard.'],
   'cutep-adj-empirical': ['งานวิจัยนี้ใช้ข้อมูลเชิงประจักษ์', 'ŋaan wi cai nii chai khɔɔ muun chəəŋ pra cak', 'This research uses empirical data.'],
   'cutep-adj-erratic': ['อากาศช่วงนี้ไม่แน่นอนเลย', 'aa kaat chuuaŋ nii mai nɛɛ nɔɔn ləəy', 'The weather is really unpredictable these days.'],
@@ -1071,14 +1072,14 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'cutep-verb-compensate': ['บริษัทจะชดเชยค่าเสียหายให้', 'bɔɔ ri sat ca chot chəəy khaa sia haai hai', 'The company will compensate for the damage.'],
   'cutep-verb-comprise': ['ทีมนี้ประกอบด้วยคนห้าคน', 'thiim nii pra kɔɔp duuay khon haa khon', 'This team is made up of five people.'],
   'cutep-verb-consolidate': ['เธอรวบรวมข้อมูลทั้งหมดไว้ในไฟล์เดียว', 'thəə ruuap ruuam khɔɔ muun thaŋ mot wai nai fai diiau', 'She consolidated all the data into one file.'],
-  'cutep-verb-constitute': ['ผู้หญิงประกอบเป็นครึ่งหนึ่งของพนักงาน', 'phuu yiŋ pra kɔɔp pen khrɯŋ nɯŋ khɔɔŋ pha nak ŋaan', 'Women make up half of the staff.'],
+  'cutep-verb-constitute': ['ไม้หลายชิ้นประกอบเป็นโต๊ะตัวนี้', 'mai laai chin pra kɔɔp pen to tuua nii', 'Several pieces of wood make up this table.'],
   'cutep-verb-contradict': ['คำพูดของเขาขัดแย้งกับการกระทำ', 'kham phuut khɔɔŋ khau khat yɛɛŋ kap kaan kra tham', 'His words contradict his actions.'],
   'cutep-verb-convey': ['เพลงนี้ถ่ายทอดความรู้สึกได้ดี', 'phleeŋ nii thaai thɔɔt khwaam ruu sɯk daai dii', 'This song conveys feelings well.'],
   'cutep-verb-correlate': ['การนอนกับสุขภาพสัมพันธ์กัน', 'kaan nɔɔn kap suk kha phaap sam phan kan', 'Sleep and health are connected.'],
   'cutep-verb-counteract': ['ยานี้ช่วยต่อต้านเชื้อโรค', 'yaa nii chuuay tɔɔ taan chɯɯa rook', 'This medicine helps fight germs.'],
   'cutep-verb-deduce': ['เราอนุมานได้ว่าเขาไม่อยู่บ้าน', 'rau a nu maan daai waa khau mai yuu baan', 'We can deduce that he isn\'t home.'],
   'cutep-verb-delineate': ['เราต้องกำหนดขอบเขตของงานก่อน', 'rau tɔɔŋ kam not khɔɔp kheet khɔɔŋ ŋaan kɔɔn', 'We need to define the scope of the work first.'],
-  'cutep-verb-demonstrate': ['ครูแสดงให้เห็นวิธีทำ', 'khruu sa dɛɛŋ hai hen wi thii tham', 'The teacher demonstrated how to do it.'],
+  'cutep-verb-demonstrate': ['ครูแสดงให้เห็นว่าต้องทำอย่างไร', 'khruu sa dɛɛŋ hai hen waa tɔɔŋ tham yaaŋ rai', 'The teacher demonstrated how to do it.'],
   'cutep-verb-deprive': ['สงครามพรากลูกไปจากแม่', 'soŋ khraam phraak luuk pai caak mɛɛ', 'The war took the child away from its mother.'],
   'cutep-verb-derive': ['คำนี้ได้มาจากภาษาบาลี', 'kham nii daai maa caak phaa saa baa lii', 'This word is derived from Pali.'],
   'cutep-verb-designate': ['หัวหน้ากำหนดให้เธอเป็นผู้ประสานงาน', 'hua naa kam not hai thəə pen phuu pra saan ŋaan', 'The boss designated her as the coordinator.'],
@@ -1098,7 +1099,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'cutep-verb-exert': ['ต้องออกแรงดันประตูนี้', 'tɔɔŋ ɔɔk rɛɛŋ dan pra tuu nii', 'You have to push hard on this door.'],
   'cutep-verb-formulate': ['นักวิทยาศาสตร์คิดค้นยาใหม่', 'nak wit tha yaa saat khit khon yaa mai', 'Scientists developed a new medicine.'],
   'cutep-verb-fluctuate': ['ราคาน้ำมันผันผวนทุกวัน', 'raa khaa nam man phan phuuan thuk wan', 'Oil prices fluctuate every day.'],
-  'cutep-verb-hinder': ['ฝนตกหนักขัดขวางการเดินทาง', 'fon tok nak khat khwaaŋ kaan dəən thaaŋ', 'Heavy rain hindered the journey.'],
+  'cutep-verb-hinder': ['อย่าขัดขวางการทำงานของตำรวจ', 'yaa khat khwaaŋ kaan tham ŋaan khɔɔŋ tam ruuat', "Don't hinder the police in their work."],
   'cutep-verb-impede': ['รถเสียกีดขวางการจราจร', 'rot sia kiit khwaaŋ kaan ca raa cɔɔn', 'A broken-down car is blocking traffic.'],
   'cutep-verb-implement': ['แผนนี้จะถูกนำไปปฏิบัติเดือนหน้า', 'phɛɛn nii ca thuuk nam pai pa ti bat dɯɯan naa', 'This plan will be implemented next month.'],
   'cutep-verb-incorporate': ['เราผนวกรวมความคิดของทุกคนไว้ในแผน', 'rau pha nuuak ruuam khwaam khit khɔɔŋ thuk khon wai nai phɛɛn', 'We incorporated everyone\'s ideas into the plan.'],
@@ -1149,16 +1150,16 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'cutep-noun-hindsight': ['การมองย้อนหลังทำให้เห็นความผิดพลาด', 'kaan mɔɔŋ yɔɔn laŋ tham hai hen khwaam phit phlaat', 'In hindsight, the mistakes are clear.'],
   'cutep-noun-juxtaposition': ['การวางเคียงกันของสองภาพนี้น่าสนใจ', 'kaan waaŋ khiiaŋ kan khɔɔŋ sɔɔŋ phaap nii naa son cai', 'The juxtaposition of these two pictures is interesting.'],
   'cutep-noun-legacy': ['เขาทิ้งมรดกทางดนตรีไว้มากมาย', 'khau thiŋ mɔɔ ra dok thaaŋ don trii wai maak maai', 'He left behind a great musical legacy.'],
-  'cutep-noun-magnitude': ['แผ่นดินไหวครั้งนี้มีความรุนแรงหกจุดห้า', 'phɛn din wai khraŋ nii mii khwaam run rɛɛŋ hok cut haa', 'This earthquake had a magnitude of 6.5.'],
+  'cutep-noun-magnitude': ['แผ่นดินไหวครั้งนี้มีความรุนแรงมาก', 'phɛɛn din wai khraŋ nii mii khwaam run rɛɛŋ maak', 'This earthquake was of great magnitude.'],
   'cutep-noun-mediocrity': ['เขาไม่พอใจกับความธรรมดา', 'khau mai phɔɔ cai kap khwaam tham ma daa', 'He isn\'t satisfied with mediocrity.'],
   'cutep-noun-notion': ['แนวคิดนี้ฟังดูน่าสนใจ', 'nɛɛw khit nii faŋ duu naa son cai', 'This notion sounds interesting.'],
-  'cutep-noun-obsolescence': ['มือถือมีความล้าสมัยเร็วมาก', 'mɯɯ thɯɯ mii khwaam laa sa mai reu maak', 'Mobile phones become obsolete very quickly.'],
+  'cutep-noun-obsolescence': ['ความล้าสมัยของมือถือเกิดขึ้นเร็วมาก', 'khwaam laa sa mai khɔɔŋ mɯɯ thɯɯ kəət khɯn rew maak', 'The obsolescence of mobile phones happens very quickly.'],
   'cutep-noun-plausibility': ['เรื่องของเขาขาดความน่าเชื่อถือ', 'rɯɯaŋ khɔɔŋ khau khaat khwaam naa chɯɯa thɯɯ', 'His story lacks plausibility.'],
   'cutep-noun-precedent': ['คดีนี้จะเป็นบรรทัดฐานในอนาคต', 'kha dii nii ca pen ban that thaan nai a naa khot', 'This case will set a precedent for the future.'],
   'cutep-noun-premise': ['ข้อสมมติของบทความนี้ผิด', 'khɔɔ som mut khɔɔŋ bot khwaam nii phit', 'The premise of this article is wrong.'],
   'cutep-noun-proliferation': ['การแพร่ขยายของข่าวปลอมน่ากังวล', 'kaan phrɛɛ kha yaai khɔɔŋ khaau plɔɔm naa kaŋ won', 'The proliferation of fake news is worrying.'],
   'cutep-noun-redundancy': ['เราต้องลดความซ้ำซ้อนในการทำงาน', 'rau tɔɔŋ lot khwaam sam sɔɔn nai kaan tham ŋaan', 'We need to reduce redundancy in our work.'],
-  'cutep-noun-resurgence': ['แผ่นเสียงมีการกลับมาเฟื่องฟูอีกครั้ง', 'phɛn siiaŋ mii kaan klap maa fɯɯaŋ fuu iik khraŋ', 'Vinyl records are making a comeback.'],
+  'cutep-noun-resurgence': ['การกลับมาเฟื่องฟูของแผ่นเสียงทำให้หลายคนแปลกใจ', 'kaan klap maa fɯɯaŋ fuu khɔɔŋ phɛn siiaŋ tham hai laai khon plɛɛk cai', 'The resurgence of vinyl records has surprised many people.'],
   'cutep-noun-scrutiny': ['โครงการนี้อยู่ภายใต้การตรวจสอบของสื่อ', 'khrooŋ kaan nii yuu phaai tai kaan truuat sɔɔp khɔɔŋ sɯɯ', 'This project is under media scrutiny.'],
   'cutep-noun-subsidy': ['ชาวนาได้รับเงินอุดหนุนจากรัฐ', 'chaau naa daai rap ŋən ut nun caak rat', 'Farmers receive subsidies from the state.'],
   'cutep-noun-tenet': ['ความซื่อสัตย์เป็นหลักการสำคัญของเขา', 'khwaam sɯɯ sat pen lak kaan sam khan khɔɔŋ khau', 'Honesty is one of his core tenets.'],
@@ -1190,11 +1191,11 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'story-piglet-goat-raise': ['ยายเลี้ยงไก่ไว้หลังบ้าน', 'yaai liiaŋ kai wai laŋ baan', 'Grandma raises chickens behind the house.'],
   'story-piglet-goat-chase': ['หมาไล่แมวรอบบ้าน', 'maa lai mɛɛw rɔɔp baan', 'The dog chased the cat around the house.'],
   'story-piglet-goat-catch': ['ตำรวจจับขโมยได้แล้ว', 'tam ruuat cap kha mooy daai lɛɛw', 'The police have caught the thief.'],
-  'story-piglet-goat-cry': ['ไก่ร้องตอนเช้า', 'kai rɔɔŋ tɔɔn chaau', 'The rooster crows in the morning.'],
+  'story-piglet-goat-cry': ['นกร้องอยู่บนต้นไม้', 'nok rɔɔŋ yuu bon ton mai', 'The birds are singing in the tree.'],
   'story-piglet-goat-confine': ['เขาขังหมาไว้ในกรง', 'khau khaŋ maa wai nai kroŋ', 'He locked the dog in a cage.'],
   'story-piglet-goat-struggle': ['ปลาดิ้นอยู่บนพื้น', 'plaa din yuu bon phɯɯn', 'The fish is flopping on the floor.'],
   'story-piglet-goat-complain': ['แม่บ่นเรื่องห้องรก', 'mɛɛ bon rɯɯaŋ hɔɔŋ rok', 'Mom complained about the messy room.'],
-  'story-piglet-goat-milk': ['ชาวไร่รีดนมวัวทุกเช้า', 'chaau rai riit nom wuua thuk chaau', 'The farmer milks the cow every morning.'],
+  'story-piglet-goat-milk': ['ลุงรีดนมวัวทุกเช้า', 'luŋ riit nom wuua thuk chau', 'My uncle milks the cows every morning.'],
   'story-piglet-goat-slaughter': ['เขาเชือดไก่มาทำแกง', 'khau chɯɯat kai maa tham kɛɛŋ', 'He slaughtered a chicken to make curry.'],
   'story-piglet-goat-shout': ['อย่าตะโกนในห้องสมุด', 'yaa ta koon nai hɔɔŋ sa mut', 'Don\'t shout in the library.'],
   'story-piglet-goat-fuss': ['ลูกค้าโวยวายเพราะอาหารช้า', 'luuk khaa wooy waai phrɔ aa haan chaa', 'The customer made a fuss because the food was slow.'],
@@ -1208,19 +1209,19 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'greet-polite-f': ['ดิฉันเป็นครูค่ะ', 'di chan pen khruu kha', 'I\'m a teacher.'],
   'greet-name': ['เพื่อนของฉันชื่อมาลี', 'phɯɯan khɔɔŋ chan chɯɯ maa lii', 'My friend\'s name is Mali.'],
   'greet-what-name': ['คุณชื่ออะไร', 'khun chɯɯ a rai', 'What\'s your name?'],
-  'greet-see-you': ['พรุ่งนี้แล้วเจอกัน', 'phruŋ nii lɛɛw cəə kan', 'See you tomorrow.'],
+  'greet-see-you': ['แล้วเจอกันพรุ่งนี้นะ', 'lɛɛw cəə kan phruŋ nii na', 'See you tomorrow.'],
   'greet-fine': ['ฉันสบายดีขอบคุณ', 'chan sa baai dii khɔɔp khun', 'I\'m fine, thank you.'],
   'greet-congrats': ['ยินดีด้วยนะที่สอบผ่าน', 'yin dii duuay na thii sɔɔp phaan', 'Congratulations on passing the exam.'],
   'greet-never-mind': ['ไม่เป็นไรครับไม่ต้องขอโทษ', 'mai pen rai khrap mai tɔɔŋ khɔɔ thoot', 'Never mind, no need to apologize.'],
   'greet-dont-understand': ['ขอโทษฉันไม่เข้าใจ', 'khɔɔ thoot chan mai khau cai', 'Sorry, I don\'t understand.'],
-  'greet-say-again': ['ช่วยพูดอีกครั้งได้ไหม', 'chuuay phuut iik khraŋ daai mai', 'Could you say it again?'],
+  'greet-say-again': ['ฟังไม่ทันครับ ช่วยพูดอีกครั้งหน่อย', 'faŋ mai than khrap chuay phuut iik khraŋ nɔɔy', "I didn't catch that. Please say it again."],
   'greet-what-mean': ['คำนี้แปลว่าอะไร', 'kham nii plɛɛ waa a rai', 'What does this word mean?'],
   'greet-speak-slowly': ['กรุณาพูดช้าๆหน่อย', 'ka ru naa phuut chaa chaa nɔɔi', 'Please speak a little more slowly.'],
   'greet-can-speak-thai': ['คุณพูดภาษาไทยได้เก่งมาก', 'khun phuut phaa saa thai daai keŋ maak', 'You speak Thai very well.'],
   'greet-a-little': ['ฉันกินเผ็ดได้นิดหน่อย', 'chan kin phet daai nit nɔɔi', 'I can eat a little spicy food.'],
   'greet-age': ['น้องชายอายุสิบขวบ', 'nɔɔŋ chaai aa yu sip khuuap', 'My younger brother is ten years old.'],
   'greet-how-old': ['ปีนี้คุณอายุเท่าไหร่', 'pii nii khun aa yu thau rai', 'How old are you this year?'],
-  'greet-where-from': ['คุณมาจากไหน', 'khun maa caak nai', 'Where are you from?'],
+  'greet-where-from': ['พี่มาจากไหนคะ', 'phii maa caak nai kha', 'Where are you from?'],
   'greet-thai-person': ['แม่ของเขาเป็นคนไทย', 'mɛɛ khɔɔŋ khau pen khon thai', 'His mother is Thai.'],
   'greet-foreigner': ['ชาวต่างชาติชอบมาเที่ยวภูเก็ต', 'chaau taaŋ chaat chɔɔp maa thiiau phuu ket', 'Foreigners love visiting Phuket.'],
   'greet-farang': ['ฝรั่งคนนั้นพูดไทยชัด', 'fa raŋ khon nan phuut thai chat', 'That Westerner speaks Thai clearly.'],
@@ -1233,7 +1234,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'fam-son': ['ลูกชายของเธอไปโรงเรียนแล้ว', 'luuk chaai khɔɔŋ thəə pai rooŋ riian lɛɛw', 'Her son has gone to school.'],
   'fam-daughter': ['ลูกสาวชอบวาดรูป', 'luuk saau chɔɔp waat ruup', 'My daughter likes drawing.'],
   'fam-parents': ['พ่อแม่ของฉันอยู่ต่างจังหวัด', 'phɔɔ mɛɛ khɔɔŋ chan yuu taaŋ caŋ wat', 'My parents live upcountry.'],
-  'fam-siblings': ['คุณมีพี่น้องกี่คน', 'khun mii phii nɔɔŋ kii khon', 'How many siblings do you have?'],
+  'fam-siblings': ['สองคนนี้เป็นพี่น้องกัน', 'sɔɔŋ khon nii pen phii nɔɔŋ kan', 'These two are siblings.'],
   'fam-uncle-older': ['ลุงของฉันเป็นตำรวจ', 'luŋ khɔɔŋ chan pen tam ruuat', 'My uncle is a police officer.'],
   'fam-aunt-older': ['ป้าทำกับข้าวอร่อยมาก', 'paa tham kap khaau a rɔɔy maak', 'My aunt is a really good cook.'],
   'fam-grandchild': ['ยายรักหลานมาก', 'yaai rak laan maak', 'Grandma loves her grandchild very much.'],
@@ -1272,7 +1273,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'food-juice': ['ลูกชอบดื่มน้ำผลไม้', 'luuk chɔɔp dɯɯm naam phon la mai', 'My kid likes drinking fruit juice.'],
   'food-vegetable': ['แม่บอกให้กินผักเยอะๆ', 'mɛɛ bɔɔk hai kin phak yə yə', 'Mom told me to eat lots of vegetables.'],
   'food-fish-sauce': ['ใส่น้ำปลานิดหน่อย', 'sai naam plaa nit nɔɔy', 'Add a little fish sauce.'],
-  'food-papaya-salad': ['ส้มตำจานนี้เผ็ดมาก', 'som tam caan nii phet maak', 'This papaya salad is very spicy.'],
+  'food-papaya-salad': ['ยายทำส้มตำอร่อยมาก', 'yaai tham som tam a rɔɔy maak', 'Grandma makes delicious papaya salad.'],
   'food-mango': ['ฉันชอบกินมะม่วงกับข้าวเหนียว', 'chan chɔɔp kin ma muuaŋ kap khaau niiau', 'I like eating mango with sticky rice.'],
   'food-banana': ['ลิงกินกล้วย', 'liŋ kin kluuay', 'The monkey is eating a banana.'],
   'food-bread': ['ผมซื้อขนมปังที่ร้านนั้น', 'phom sɯɯ kha nom paŋ thii raan nan', 'I bought bread at that shop.'],
@@ -1304,7 +1305,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'food-pork-basil': ['ขอผัดกะเพราหมูไข่ดาว', 'khɔɔ phat ka phrau muu khai daau', 'Stir-fried holy basil pork with a fried egg, please.'],
 
   // time
-  'time-day': ['วันนี้อากาศดี', 'wan nii aa kaat dii', 'The weather is nice today.'],
+  'time-day': ['คุณจะอยู่ที่นี่กี่วัน', 'khun ca yuu thii nii kii wan', 'How many days will you be staying here?'],
   'time-afternoon': ['บ่ายนี้ฉันว่าง', 'baai nii chan waaŋ', 'I\'m free this afternoon.'],
   'time-night': ['กลางคืนที่นี่เงียบมาก', 'klaaŋ khɯɯn thii nii ŋiiap maak', 'It\'s very quiet here at night.'],
   'time-daytime': ['กลางวันอากาศร้อนมาก', 'klaaŋ wan aa kaat rɔɔn maak', 'It\'s very hot in the daytime.'],
@@ -1379,7 +1380,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'verb-start': ['หนังเริ่มกี่โมง', 'naŋ rəəm kii mooŋ', 'What time does the movie start?'],
   'verb-finish': ['การบ้านเสร็จหรือยัง', 'kaan baan set rɯɯ yaŋ', 'Is your homework done yet?'],
   'verb-stop': ['หยุดตรงนี้ครับ', 'yut troŋ nii khrap', 'Stop here, please.'],
-  'verb-borrow': ['ขอยืมปากกาหน่อย', 'khɔɔ yɯɯm paak kaa nɔɔy', 'Can I borrow a pen?'],
+  'verb-borrow': ['ขอยืมร่มได้ไหม', 'khɔɔ yɯɯm rom dai mai', 'Can I borrow an umbrella?'],
   'verb-need': ['ลูกค้าต้องการห้องเดี่ยว', 'luuk khaa tɔŋ kaan hɔɔŋ diiau', 'The customer needs a single room.'],
   'verb-know-person': ['คุณรู้จักร้านนี้ไหม', 'khun ruu cak raan nii mai', 'Do you know this restaurant?'],
   'verb-ride': ['น้องขี่จักรยานไปโรงเรียน', 'nɔɔŋ khii cak kra yaan pai rooŋ riian', 'My younger sibling rides a bike to school.'],
@@ -1420,7 +1421,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'verb-dream': ['เมื่อคืนฉันฝันร้าย', 'mɯɯa khɯɯn chan fan raai', 'I had a nightmare last night.'],
   'verb-guess': ['ลองเดาดูสิ', 'lɔɔŋ dau duu si', 'Try to guess.'],
   'verb-count': ['ลูกนับเลขถึงสิบได้แล้ว', 'luuk nap leek thɯŋ sip dai lɛɛw', 'My child can count to ten now.'],
-  'verb-should': ['คุณควรพักผ่อนให้มาก', 'khun khuuan phak phɔɔn hai maak', 'You should get plenty of rest.'],
+  'verb-should': ['คุณควรไปหาหมอ', 'khun khuuan pai haa mɔɔ', 'You should see a doctor.'],
   'verb-able': ['เขาสามารถพูดได้สามภาษา', 'khau saa maat phuut dai saam phaa saa', 'He can speak three languages.'],
   'verb-allow': ['ที่นี่ไม่อนุญาตให้สูบบุหรี่', 'thii nii mai a nu yaat hai suup bu rii', 'Smoking is not allowed here.'],
 
@@ -1447,7 +1448,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'adj-smart': ['หมาตัวนี้ฉลาดมาก', 'maa tuua nii cha laat maak', 'This dog is very smart.'],
   'adj-important': ['เรื่องนี้สำคัญมาก', 'rɯɯaŋ nii sam khan maak', 'This matter is very important.'],
   'adj-comfortable': ['เตียงนี้นอนสบาย', 'tiiaŋ nii nɔɔn sa baay', 'This bed is comfortable to sleep on.'],
-  'adj-same': ['เราสองคนชอบสีเหมือนกัน', 'rau sɔɔŋ khon chɔɔp sii mɯɯan kan', 'The two of us like the same color.'],
+  'adj-same': ['เสื้อของเราสองคนเหมือนกัน', 'sɯɯa khɔɔŋ rau sɔɔŋ khon mɯɯan kan', 'Our two shirts are the same.'],
   'adj-true': ['เรื่องนี้เป็นเรื่องจริง', 'rɯɯaŋ nii pen rɯɯaŋ ciŋ', 'This is a true story.'],
   'adj-enough': ['เงินไม่พอซื้อรถ', 'ŋən mai phɔɔ sɯɯ rot', 'There isn\'t enough money to buy a car.'],
   'adj-crowded': ['ตลาดนี้คนเยอะทุกวัน', 'ta laat nii khon yə thuk wan', 'This market is crowded every day.'],
@@ -1475,7 +1476,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'adj-empty': ['ตู้เย็นว่างเปล่าไม่มีอะไรเลย', 'tuu yen waaŋ plaau mai mii a rai ləəy', 'The fridge is empty; there\'s nothing in it.'],
   'adj-warm': ['ซุปยังอุ่นอยู่', 'sup yaŋ un yuu', 'The soup is still warm.'],
   'adj-hard': ['ขนมปังนี้แข็งมาก', 'kha nom paŋ nii khɛŋ maak', 'This bread is very hard.'],
-  'adj-soft': ['หมอนใบนี้นุ่มมาก', 'mɔɔn bai nii num maak', 'This pillow is very soft.'],
+  'adj-soft': ['ขนมปังร้านนี้นุ่มมาก', 'kha nom paŋ raan nii num maak', 'The bread at this bakery is very soft.'],
   'adj-famous': ['ร้านนี้มีชื่อเสียงเรื่องต้มยำ', 'raan nii mii chɯɯ siiaŋ rɯɯaŋ tom yam', 'This restaurant is famous for its tom yum.'],
   'adj-sure': ['คุณแน่ใจไหมว่าปิดประตูแล้ว', 'khun nɛɛ cai mai waa pit pra tuu lɛɛw', 'Are you sure you closed the door?'],
   'adj-ready': ['ทุกคนพร้อมหรือยัง', 'thuk khon phrɔɔm rɯɯ yaŋ', 'Is everyone ready?'],
@@ -1509,7 +1510,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'animals-buffalo': ['ชาวนาใช้ควายไถนา', 'chaau naa chai khwaay thai naa', 'Farmers use water buffalo to plow the rice fields.'],
   'animals-ant': ['มีมดขึ้นขนมเต็มเลย', 'mii mot khɯn kha nom tem ləəy', 'There are ants all over the snacks.'],
   'animals-fly': ['ปิดอาหารไว้นะเดี๋ยวแมลงวันตอม', 'pit aa haan wai na diiaw ma lɛɛŋ wan tɔɔm', 'Cover the food, or the flies will get on it.'],
-  'animals-lizard': ['มีจิ้งจกอยู่บนเพดาน', 'mii ciŋ cok yuu bon phee daan', 'There\'s a house lizard on the ceiling.'],
+  'animals-lizard': ['จิ้งจกตัวนี้หางขาด', 'ciŋ cok tuua nii haaŋ khaat', 'This house lizard has lost its tail.'],
   'animals-gecko': ['ตุ๊กแกร้องเสียงดังตอนกลางคืน', 'tuk kɛɛ rɔɔŋ siiaŋ daŋ tɔɔn klaaŋ khɯɯn', 'The gecko calls loudly at night.'],
   'animals-crocodile': ['ในแม่น้ำนี้มีจระเข้', 'nai mɛɛ naam nii mii cɔɔ ra khee', 'There are crocodiles in this river.'],
   'animals-bear': ['หมีชอบกินน้ำผึ้ง', 'mii chɔɔp kin naam phɯŋ', 'Bears like eating honey.'],
@@ -1571,7 +1572,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   // school
   'school-word': ['คำนี้อ่านว่าอะไร', 'kham nii aan waa a rai', 'How do you read this word?'],
   'school-language': ['เขาพูดได้สามภาษา', 'khau phuut daai saam phaa saa', 'He can speak three languages.'],
-  'school-sentence': ['ช่วยแปลประโยคนี้หน่อย', 'chuuay plɛɛ pra yook nii nɔy', 'Could you translate this sentence for me?'],
+  'school-sentence': ['ประโยคนี้ยาวเกินไป', 'pra yook nii yaau kəən pai', 'This sentence is too long.'],
   'school-meaning': ['คำนี้มีความหมายว่าอะไร', 'kham nii mii khwaam maay waa a rai', 'What is the meaning of this word?'],
   'school-vowel': ['ภาษาไทยมีสระเยอะมาก', 'phaa saa thai mii sa ra yə maak', 'Thai has a lot of vowels.'],
   'school-alphabet': ['ลูกชายเขียนตัวอักษรไทยได้แล้ว', 'luuk chaay khiian tuua ak sɔɔn thai daai lɛɛw', 'My son can write the Thai letters now.'],
@@ -1587,10 +1588,10 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'shopping-department-store': ['ห้างสรรพสินค้าเปิดสิบโมงเช้า', 'haaŋ sap pha sin khaa pəət sip mooŋ chaau', 'The department store opens at 10 a.m.'],
 
   // transport
-  'transport-arrive': ['รถไฟมาถึงตรงเวลา', 'rot fai maa thɯŋ troŋ wee laa', 'The train arrived on time.'],
+  'transport-arrive': ['แม่มาถึงบ้านตอนหกโมงเย็น', 'mɛɛ maa thɯŋ baan tɔɔn hok mooŋ yen', 'Mom arrived home at six in the evening.'],
   'transport-stop-here': ['พี่จอดตรงนี้ได้เลย', 'phii cɔɔt troŋ nii daai ləəy', 'You can stop right here.'],
   'transport-is-it-far': ['ตลาดน้ำไกลไหม', 'ta laat naam klai mai', 'Is the floating market far?'],
-  'transport-late': ['ขอโทษที่มาสาย', 'khɔɔ thoot thii maa saay', 'Sorry I\'m late.'],
+  'transport-late': ['เขามาสายทุกวัน', 'khau maa saai thuk wan', "He's late every day."],
   'transport-u-turn': ['ข้างหน้ากลับรถได้ไหม', 'khaaŋ naa klap rot daai mai', 'Can we make a U-turn up ahead?'],
   'transport-motorbike-taxi': ['นั่งวินมอเตอร์ไซค์ไปเร็วกว่า', 'naŋ win mɔɔ təə sai pai reo kwaa', 'It\'s faster to take a motorbike taxi.'],
   'transport-queue': ['คิวยาวมากต้องรอนาน', 'khiu yaau maak tɔŋ rɔɔ naan', 'The queue is very long, so we\'ll have to wait a while.'],
@@ -1655,12 +1656,20 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'conj-no-matter': ['ไม่ว่าจะเกิดอะไรขึ้นฉันจะอยู่ข้างเธอ', 'mai waa ca kəət a rai khɯn chan ca yuu khaaŋ thəə', 'No matter what happens, I\'ll be by your side.'],
 };
 
-/** The word with an example sentence filled in, when it has none of its own. */
+const toExample = ([thai, romanization, english]: [string, string, string]): ExampleSentence => ({ thai, romanization, english });
+
+/** The word with its example sentences filled in: the first one when it has none of its own, and the second. */
 export function withExampleSentence<T extends Word>(word: T): T {
-  if (word.exampleSentence) return word;
-  const example = EXAMPLES[word.id];
-  if (!example) return word;
-  const [thai, romanization, english] = example;
-  const exampleSentence: ExampleSentence = { thai, romanization, english };
-  return { ...word, exampleSentence };
+  const first = EXAMPLES[word.id];
+  const second = SECOND_EXAMPLES[word.id];
+  return {
+    ...word,
+    ...(!word.exampleSentence && first ? { exampleSentence: toExample(first) } : {}),
+    ...(second ? { moreExamples: [toExample(second)] } : {}),
+  };
+}
+
+/** All of a word's examples, the first one first. */
+export function examplesOf(word: Word): ExampleSentence[] {
+  return [...(word.exampleSentence ? [word.exampleSentence] : []), ...(word.moreExamples ?? [])];
 }
