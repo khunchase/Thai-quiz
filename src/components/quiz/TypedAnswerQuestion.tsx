@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import type { QuizQuestion, Grade } from '../../types/quiz';
 import { gradeForTyped, GRADE_GIVE_UP } from '../../lib/srs';
-import { isRomanizationCorrect, isTypedAnswerCorrect } from '../../lib/answer';
+import { isThaiAnswerCorrect } from '../../lib/answer';
 import { GhostButton } from '../ui/Button';
 import { CheckIcon } from '../ui/icons';
-import { useSettingsStore } from '../../stores/settings-store';
+import { singleThaiFontClass, useSettingsStore } from '../../stores/settings-store';
 import { AnswerMark } from './AnswerRow';
 import { ANSWER_STYLE, spokenResult } from './answer-style';
-import { ExerciseLayout, StageMeaning, StageWord, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
-import { Romanization } from './Romanization';
+import { ExerciseLayout, StageMeaning, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
@@ -23,22 +22,17 @@ interface Pending {
   answer?: string;
 }
 
+/** An English word to type in Thai. Sets saved before typing was Thai-only may hold the other direction; it's ignored. */
 export function TypedAnswerQuestion({ question, onAnswered, ...frame }: Props) {
   const [value, setValue] = useState('');
   const [result, setResult] = useState<Result | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
-  const scriptPractice = useSettingsStore((s) => s.settings.scriptPracticeMode);
-  const { word, direction } = question;
-
-  const correctAnswer = direction === 'th-en' ? word.english : word.romanization;
-  const showRomanization = direction === 'th-en' && !scriptPractice;
+  const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
+  const { word } = question;
 
   function submit() {
     if (result || !value.trim()) return;
-    const correct =
-      direction === 'th-en'
-        ? isTypedAnswerCorrect(value, correctAnswer)
-        : isRomanizationCorrect(value, [word.romanization, word.pronunciation ?? word.romanization]);
+    const correct = isThaiAnswerCorrect(value, word.thai);
     setResult(correct ? 'correct' : 'incorrect');
     setPending({ grade: gradeForTyped(correct), correct, answer: value });
   }
@@ -61,24 +55,19 @@ export function TypedAnswerQuestion({ question, onAnswered, ...frame }: Props) {
       {...frame}
       word={word}
       answered={!!result}
-      spoken={result ? spokenResult(result === 'correct' ? 'right' : result === 'incorrect' ? 'wrong' : 'gave-up', correctAnswer) : ''}
+      spoken={result ? spokenResult(result === 'correct' ? 'right' : result === 'incorrect' ? 'wrong' : 'gave-up', word.thai) : ''}
       pendingGrade={pending?.grade}
       onNext={next}
       action={result ? undefined : { label: 'Check', onClick: submit, disabled: !value.trim() }}
       ownTools
       playText={word.thai}
-      // Hearing the Thai would give away the romanization.
-      playDisabled={direction === 'en-th' && !result}
+      // Hearing the Thai would give away the spelling.
+      playDisabled={!result}
     >
       {/* The card doesn't fill the screen here, so the box below stays above the phone's keyboard. */}
       <div className="min-h-64 flex flex-col">
-        <WordStage label={direction === 'th-en' ? 'Type the meaning' : 'Type the romanization'}>
-          {direction === 'th-en' ? (
-            <StageWord text={word.thai} pronunciation={word.pronunciation} />
-          ) : (
-            <StageMeaning text={word.english} />
-          )}
-          {showRomanization && <Romanization word={word} />}
+        <WordStage label="Type it in Thai">
+          <StageMeaning text={word.english} />
         </WordStage>
       </div>
       {/* Giving up with nothing typed leaves no answer to mark. */}
@@ -91,14 +80,23 @@ export function TypedAnswerQuestion({ question, onAnswered, ...frame }: Props) {
             disabled={!!result}
             autoFocus
             enterKeyHint="done"
-            autoCapitalize="none"
-            aria-label={direction === 'th-en' ? 'The English meaning' : 'The romanization'}
-            placeholder={direction === 'th-en' ? 'Type the English meaning' : 'Type the romanization'}
+            lang="th"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-label="Your answer in Thai"
+            placeholder="พิมพ์ภาษาไทย"
             // Safari greys out disabled inputs on its own; opacity and fill undo that.
-            className={`flex-1 min-w-0 h-full rounded-[inherit] bg-transparent px-4 text-lg outline-none! opacity-100 [-webkit-text-fill-color:currentColor] ${
+            className={`${thaiFont} flex-1 min-w-0 h-full rounded-[inherit] bg-transparent px-4 text-2xl outline-none! opacity-100 [-webkit-text-fill-color:currentColor] ${
               state === 'wrong' ? 'line-through' : ''
             }`}
           />
+          {/* The phone's keyboard covers the Check below, so there's one here too while typing. */}
+          {!result && value.trim() && (
+            <button type="button" onClick={submit} className="h-11 mr-1.5 px-4 shrink-0 rounded-xl bg-app-surface font-semibold">
+              Check
+            </button>
+          )}
           {result && (
             <span className="pr-4">
               <AnswerMark state={state} />
@@ -107,8 +105,11 @@ export function TypedAnswerQuestion({ question, onAnswered, ...frame }: Props) {
         </div>
       )}
       {(result === 'incorrect' || result === 'gave-up') && (
-        <div className={`min-h-14 rounded-lg border px-4 py-2 flex items-center gap-3 text-lg ${ANSWER_STYLE.right}`}>
-          <span className="flex-1 min-w-0">{correctAnswer}</span>
+        <div className={`rounded-lg border px-4 py-2 flex items-center gap-3 ${ANSWER_STYLE.right}`}>
+          <span className="flex-1 min-w-0">
+            <span className={`${thaiFont} block text-3xl font-medium leading-normal`}>{word.thai}</span>
+            <span className="block text-lg">{word.pronunciation ?? word.romanization}</span>
+          </span>
           <span role="img" aria-label="Correct answer" className="shrink-0">
             <CheckIcon className="w-6 h-6 [stroke-width:2.6]" />
           </span>

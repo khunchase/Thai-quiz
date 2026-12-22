@@ -671,7 +671,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'school-question': ['ใครมีคำถามบ้าง', 'khrai mii kham thaam baaŋ', 'Does anyone have any questions?'],
   'school-answer': ['คำตอบข้อนี้ผิด', 'kham tɔɔp khɔɔ nii phit', 'The answer to this question is wrong.'],
   'school-report': ['ฉันต้องส่งรายงานพรุ่งนี้', 'chan tɔɔŋ soŋ raay ŋaan phruŋ nii', 'I have to hand in my report tomorrow.'],
-  'school-project': ['กลุ่มเราทำโครงงานวิทยาศาสตร์', 'klum rau tham krooŋ ŋaan wit tha yaa saat', 'Our group is doing a science project.'],
+  'school-project': ['กลุ่มเราทำโครงงานวิทยาศาสตร์', 'klum rau tham khrooŋ ŋaan wit tha yaa saat', 'Our group is doing a science project.'],
   'school-textbook': ['อย่าลืมเอาหนังสือเรียนมา', 'yaa lɯɯm au naŋ sɯɯ riian maa', 'Don\'t forget to bring your textbook.'],
   'school-term-break': ['ปิดเทอมนี้จะไปเที่ยวทะเล', 'pit thəəm nii ca pai thiiaw tha lee', 'This school break I\'m going to the beach.'],
 
@@ -982,7 +982,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'work-contract': ['เราเซ็นสัญญาเช่าบ้านแล้ว', 'rau sen san yaa chau baan lɛɛw', 'We\'ve signed the rental contract.'],
   'work-position': ['เขาได้เลื่อนตำแหน่ง', 'khau dai lɯɯan tam nɛŋ', 'He got promoted to a higher position.'],
   'work-interview': ['พรุ่งนี้ฉันมีสัมภาษณ์งาน', 'phruŋ nii chan mii sam phaat ŋaan', 'I have a job interview tomorrow.'],
-  'work-resume': ['ส่งเรซูเม่มาทางอีเมล', 'soŋ ree suu mee maa thaaŋ ii meeu', 'Send your resume by email.'],
+  'work-resume': ['ส่งเรซูเม่มาทางอีเมล', 'soŋ ree suu mee maa thaaŋ ii meen', 'Send your resume by email.'],
   'work-day-off': ['วันหยุดนี้จะไปไหน', 'wan yut nii ca pai nai', 'Where are you going this holiday?'],
   'work-sick-leave': ['วันนี้เขาลาป่วย', 'wan nii khau laa puuay', 'He\'s on sick leave today.'],
   'work-factory': ['ป้าทำงานในโรงงาน', 'paa tham ŋaan nai rooŋ ŋaan', 'My aunt works in a factory.'],

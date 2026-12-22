@@ -6,7 +6,8 @@ import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-sto
 import { GRADE_KNOWN, GRADE_GIVE_UP } from '../../lib/srs';
 import { usePracticeClock } from '../../lib/use-practice-clock';
 import { ToneSiblingsSection } from '../quiz/ToneSiblings';
-import { BreakdownHeadword, Romanization, WordBreakdown } from '../quiz/WordBreakdown';
+import { Romanization } from '../quiz/Romanization';
+import { BreakdownHeadword, WordBreakdown } from '../quiz/WordBreakdown';
 import { ToneExplanation } from '../quiz/ToneExplanation';
 import { ClassifierNote } from '../quiz/ClassifierNote';
 import { AccentButton } from '../ui/Button';

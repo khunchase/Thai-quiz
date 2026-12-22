@@ -9,6 +9,7 @@ import { BackIcon, ChevronDownIcon, CloseIcon } from '../ui/icons';
 import { type SyllableTone } from '../../lib/tone';
 import { TONE_STYLE } from './tone-style';
 import { ToneColoredThai } from './ThaiWord';
+import { Romanization } from './Romanization';
 import { TonedRomanization } from './TonedRomanization';
 import { ToneExplanation } from './ToneExplanation';
 import { partsSpellWord, partSyllables } from '../../lib/word-parts';
@@ -56,15 +57,6 @@ export function BreakdownHeadword({ word, className = '' }: { word: Word; classN
       )}
     </div>
   );
-}
-
-/** The word's romanization under its headword, with a pitch line per syllable. */
-export function Romanization({ word }: { word: Word }) {
-  if (word.pronunciation) {
-    const size = word.pronunciation.split(' ').length > 4 ? 'sm' : 'lg';
-    return <TonedRomanization lines size={size} text={word.thai} pronunciation={word.pronunciation} />;
-  }
-  return <div className="text-[22px] leading-7 font-medium">{word.romanization}</div>;
 }
 
 /** The deck word a part refers to, or a stand-in built from the part when it isn't in the deck. */
