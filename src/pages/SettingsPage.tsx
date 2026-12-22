@@ -52,7 +52,7 @@ function ChoiceRow<T extends string | number>({
             key={String(o.id)}
             onClick={() => onChange(o.id)}
             aria-pressed={value === o.id}
-            className={`flex-1 py-2 rounded-lg text-sm font-semibold ${
+            className={`flex-1 h-11 rounded-lg text-sm font-semibold ${
               value === o.id ? 'bg-accent text-app-bg' : 'bg-app-surface text-txt-secondary'
             }`}
           >
@@ -60,7 +60,7 @@ function ChoiceRow<T extends string | number>({
           </button>
         ))}
       </div>
-      {caption && <div className="text-txt-tertiary text-xs mt-2">{caption}</div>}
+      {caption && <div className="text-txt-secondary text-xs mt-2">{caption}</div>}
     </div>
   );
 }

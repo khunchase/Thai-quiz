@@ -102,7 +102,7 @@ export function ProgressPage() {
                 <span>
                   {g.icon} {g.name}
                 </span>
-                <span className="text-txt-tertiary">
+                <span className="text-txt-secondary">
                   {g.known}/{g.total}
                 </span>
               </div>

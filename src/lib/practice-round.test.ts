@@ -204,6 +204,16 @@ describe('buildRound', () => {
     });
   });
 
+  it("doesn't bring back words just asked by ear while others haven't been heard yet", () => {
+    const heard = L1.slice(0, 2).map((id) => `listen:${id}`);
+    const states = { ...statesOf(resting, L1.slice(0, 12)), ...statesOf(learning, heard) };
+    eachRound(options(states, { listening: true, previousWordIds: heard }), (round) => {
+      const ids = ofType(round, 'listening').map((q) => q.word.id);
+      expect(ids).toHaveLength(2);
+      expect(ids.filter((id) => heard.includes(id))).toEqual([]);
+    });
+  });
+
   it('asks no listening question when listening is off', () => {
     const ids = L1.slice(0, 12);
     const states = { ...statesOf(learning, ids), ...statesOf(due, ids.map((id) => `listen:${id}`)) };

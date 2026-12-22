@@ -132,7 +132,8 @@ function pickRound(options: RoundOptions): RoundPicks {
     const byEar = classifyWords(listeningQuizWords(seen), reviewStates, now);
     const dueByEar = take(mix(byEar.reviews), LISTENING_SLOTS);
     heardDue = dueByEar.length;
-    heard = [...dueByEar, ...take([...mix(byEar.learning), ...mix(byEar.unseen)], LISTENING_SLOTS - heardDue)];
+    const notDue = previousLast([...shuffle(byEar.learning), ...shuffle(byEar.unseen)]);
+    heard = [...dueByEar, ...take(notDue, LISTENING_SLOTS - heardDue)];
   }
 
   const picked: Word[] = [];
