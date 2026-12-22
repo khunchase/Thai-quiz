@@ -7,11 +7,6 @@ export function normalizeAnswer(text: string): string {
     .trim();
 }
 
-/** Drops a leading "to", "a", "an" or "the", so "hire" matches "to hire". */
-function withoutLeadingArticle(normalized: string): string {
-  return normalized.replace(/^(?:to|an?|the) (?=\S)/, '');
-}
-
 /** Splits an answer like "watch / look" or "you (polite)" into acceptable alternatives. */
 export function answerAlternatives(correctAnswer: string): string[] {
   const withoutParens = correctAnswer.replace(/\([^)]*\)/g, '').trim();
@@ -22,58 +17,23 @@ export function answerAlternatives(correctAnswer: string): string[] {
   return [correctAnswer, withoutParens, ...parts].filter(Boolean);
 }
 
-export function isTypedAnswerCorrect(userInput: string, correctAnswer: string): boolean {
-  const input = withoutLeadingArticle(normalizeAnswer(userInput));
-  if (!input) return false;
-  return answerAlternatives(correctAnswer).some((alt) => withoutLeadingArticle(normalizeAnswer(alt)) === input);
-}
-
 /**
- * Exact-match check for typed Thai script. Deliberately skips the general
- * normalizeAnswer() pipeline — its \p{L} filter would strip Thai combining
- * tone marks and vowel signs (they're Unicode category Mn, not L), silently
- * accepting wrong-toned spellings. Only trims whitespace and applies NFC so
- * visually-identical but differently-composed Unicode sequences still match.
+ * Evens out ways of typing the same Thai: spaces and invisible characters, two เ for แ, ํ + า for ำ, and a tone mark
+ * typed before the vowel it sits on. Tone marks and vowels themselves always count.
  */
-export function isThaiAnswerCorrect(userInput: string, correctThai: string): boolean {
-  const input = userInput.trim().normalize('NFC');
-  if (!input) return false;
-  return input === correctThai.trim().normalize('NFC');
-}
-
-/**
- * Reduces a romanization to a plain-keyboard skeleton for lenient comparison.
- * Strips tone diacritics (à â á ǎ), spaces, hyphens and case, folds the
- * textbook letters to their usual ASCII spellings (ɔ = o/aw/or, ɛ = ae/e,
- * ɯ = ue/eu, ə = oe/er, ŋ = ng, c = j, final y = i, final w = o) and
- * ignores vowel length, so "khɔ̀ɔp khun", "khop khun" and "Khawpkhun" all
- * compare equal.
- */
-export function normalizeRomanization(text: string): string {
+function normalizeThai(text: string): string {
   return text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]/gu, '')
-    .replace(/ŋ/g, 'ng')
-    .replace(/c(?!h)/g, 'j')
-    .replace(/ɯ|ue|eu/g, 'U')
-    .replace(/ə|oe|er/g, 'E')
-    .replace(/ɛ|ae/g, 'e')
-    .replace(/ɔ|aw|or/g, 'o')
-    .replace(/ao/g, 'au')
-    .replace(/(?<=[aeiouUE])y/g, 'i')
-    .replace(/(?<=[aeiE])[wo]/g, 'u')
-    .replace(/(.)\1+/g, '$1');
+    .normalize('NFC')
+    .replace(/[\s\u200B-\u200D\u2060\uFEFF]/g, '')
+    .replace(/เเ/g, 'แ')
+    .replace(/([\u0E48-\u0E4B])([\u0E31\u0E34-\u0E37\u0E4D])/g, '$2$1')
+    .replace(/\u0E4D([\u0E48-\u0E4B]?)\u0E32/g, '$1\u0E33');
 }
 
-/** Accepts either the plain romanization or the tone-marked pronunciation, ignoring tones and spacing. */
-export function isRomanizationCorrect(userInput: string, accepted: string[]): boolean {
-  const input = normalizeRomanization(userInput);
-  if (!input) return false;
-  return accepted.some((answer) =>
-    answerAlternatives(answer).some((alt) => normalizeRomanization(alt) === input)
-  );
+/** Whether typed Thai spells the word, tone marks included. */
+export function isThaiAnswerCorrect(userInput: string, correctThai: string): boolean {
+  const input = normalizeThai(userInput);
+  return !!input && input === normalizeThai(correctThai);
 }
 
 const THAI_TONE_MARKS = /[่-๋]/g;
