@@ -15,7 +15,7 @@
 - localStorage keys `thai-quiz-progress`, `thai-quiz-settings`, `thai-quiz-deck` and existing field shapes don't change. New fields are optional or defaulted. No Supabase schema change.
 - `categoryId` stays on every word. `src/data/categories.ts`, `src/pages/StoriesPage.tsx`, `src/components/stories/` and `src/data/stories/` stay in the repo.
 - Every answer is saved the moment it's given (`recordAnswer`), never at the end of a round.
-- The Daily Quiz (#55: `DailyQuiz`, `DailyQuizCard`, `daily-store`, `lib/daily-quiz`) keeps working exactly as it does on `main`: same questions, same-day resume, saved score.
+- The Daily Quiz (#55: `DailyQuiz`, `DailyQuizCard`, `daily-store`, `lib/daily-quiz`) is no longer a separate button: it's what Continue plays first each day. Its questions, same-day resume, retries of missed questions, saved score and `thai-quiz-daily` data stay as they are on `main`.
 - No new picker, filter or step before practice.
 - Speak is hidden when `import.meta.env.VITE_NO_MIC` is set.
 - CU-TEP (`LOCKED_CATEGORY_IDS`) stays out of Continue and the drills until `examWordsUnlocked` or every level 1–4 word is known.
@@ -374,9 +374,9 @@ it('counts faded words as due on the card, and only the next round\'s new words'
 ### Task 6: Practice screen, session and navigation
 
 **Files:**
-- Create: `src/lib/practice-modes.ts`, `src/lib/use-learner.ts`, `src/pages/PracticePage.tsx`, `src/components/practice/PracticeSession.tsx`, `src/components/practice/RoundCard.tsx`
-- Modify: `src/App.tsx`, `src/stores/navigation-store.ts`, `src/components/BottomTabBar.tsx`, `src/pages/SettingsPage.tsx`, `vite.config.ts`
-- Delete: `src/pages/QuizPage.tsx`
+- Create: `src/lib/practice-modes.ts`, `src/lib/use-learner.ts`, `src/lib/use-daily-set.ts`, `src/pages/PracticePage.tsx`, `src/components/practice/PracticeSession.tsx`, `src/components/practice/RoundCard.tsx`
+- Modify: `src/App.tsx`, `src/stores/navigation-store.ts`, `src/components/BottomTabBar.tsx`, `src/pages/SettingsPage.tsx`, `src/components/quiz/DailyQuiz.tsx`, `src/lib/use-practice-clock.ts`, `vite.config.ts`, `README.md`
+- Delete: `src/pages/QuizPage.tsx`, `src/components/quiz/DailyQuizCard.tsx`
 
 **Interfaces:**
 - Consumes: everything above; the `frontend-design` and `ux-copy` skills if available; `QuestionRenderer`, `generateQuiz`, `displayedStreak`
@@ -398,7 +398,12 @@ type Tab = 'practice' | 'words' | 'progress' | 'settings';   // default 'practic
   - ⚙ button with `aria-label="Settings"`.
   - The Continue card reads `▶ Continue` and `{due} due · {fresh} new · Lv {level}`. Both numbers come from `practiceCounts`, memoised, with the same options Continue uses.
   - The Today card shows `{floor(seconds / 60)} / {goal} min`, a `ProgressBar` capped at 100, and `🔥 {streak}`.
-  - The existing `DailyQuizCard` sits below the Today card, unchanged inside. Continue stays visually dominant: `DailyQuizCard`'s accent border and button give way if `design-critique` finds they compete.
+  - **One button for both.** Until today's 20-question set is finished, Continue plays it; after that, Continue plays rounds of 10. The card's second line is, in order of the day:
+    - not started: `Today's set · 20 questions`
+    - part-way: `Today's set · {answered} of {total}`, with a `ProgressBar`, or `Today's set · {n} missed to retry` once only retries are left
+    - finished: `{due} due · {fresh} new · Lv {level}`
+  - Once finished, the Today card also shows `Today's set ✓ {correct}/{total}`. Tapping it opens the results if this device has them.
+  - `dailyLog[today].dailyQuiz` decides "finished", so finishing on another synced device counts. Move the start-or-resume logic and `useToday` out of `DailyQuizCard` into `src/lib/use-daily-set.ts`, then delete `DailyQuizCard.tsx`. `DAILY_QUIZ_LENGTH` supplies the 20.
   - Under the heading "Practise one thing" sit the `DRILLS` chips, and a tap starts that drill.
   - Move the effect that sets `examWordsUnlocked` for good here from `QuizPage`.
 - [ ] **Step 4: Listening without sound.** With no speech support, tapping Listening shows `This browser can't read Thai aloud.` under the chips and starts nothing. With audio off, it shows `Audio pronunciation is off.` and a `Turn it on` button that switches the setting on and starts the drill. When `hasThaiVoice() === false`, today's warning text shows under the chips and the drill still starts.
@@ -408,16 +413,20 @@ type Tab = 'practice' | 'words' | 'progress' | 'settings';   // default 'practic
   - Distractors come from `allWords`. In the drills today, `generateQuiz` takes them from `words`, so add an optional `distractorWords?: Word[]` to `GenerateQuizOptions`, defaulting to `words`, and pass every word.
   - `onMarkWord` keeps `{ countActivity: false, markedKnown: correct }`.
   - Direction comes from `quizDirection`.
-  - The Daily Quiz is not a `PracticeSession` mode. `PracticePage` opens `DailyQuiz` as `QuizPage` does today, sets `isQuizActive` the same way, and `DailyQuiz` calls `usePracticeClock` while a question is showing.
+  - In `continue` mode, `PracticeSession` plays `DailyQuiz` first when today's set isn't finished. `DailyQuiz` calls `usePracticeClock` while a question is showing, and its title becomes `Today's set`.
+  - Its end screen reads `Today's set done`, drops "A new quiz is ready tomorrow.", and offers **Keep going** (`AccentButton`, starts the first round of 10) and **Done** (`GhostButton`). Opened later from the Today card, it offers only **Done**.
   - Nothing to ask: the 🎉 "All caught up" screen, with `Everything here is learned — come back when reviews are due.`
+- [ ] **Step 5b: Clock.** `usePracticeClock` also resumes on `window` `pageshow`, for browsers that restore a page without a `visibilitychange`. The README's Daily Quiz paragraph becomes part of a short Continue description.
 - [ ] **Step 6: `RoundCard`** shows `{correct}/{total} correct · {minutesToday} min today`, **Keep going** (`AccentButton`) and **Done** (`GhostButton`).
 - [ ] **Step 7: Check in a browser** with a Playwright script in the scratchpad, on `npm run build` output, 390×844, asserting:
   - three tabs, with no text matching "Stories", "Categor" or "Direction" on the start screen;
   - one tap on Continue shows a question;
   - answering one and reloading leaves `reviewed: 1` in `thai-quiz-progress`;
-  - ten answers show the round card, and Keep going shows a question;
+  - with today's set already finished, ten answers show the round card, and Keep going shows a question;
   - each chip opens its own quiz, and Back returns to Practice;
-  - Daily Quiz starts, survives a reload halfway and resumes at the same question, and its answers add practice time;
+  - with no saved data, Continue opens today's set; a reload halfway and Continue resumes at the same question; its answers add practice time;
+  - finishing the set shows the score, Keep going starts a round of 10, and the start screen then shows due and new counts and the set's score;
+  - no text matching "Daily Quiz" anywhere, and only one Continue-style button on the start screen;
   - Listening with `audioEnabled: false` shows the message, and Turn it on starts the drill;
   - ⚙ then Back returns to Practice;
   - a build with `VITE_NO_MIC=1` has no Speak chip.
@@ -473,5 +482,5 @@ type Tab = 'practice' | 'words' | 'progress' | 'settings';   // default 'practic
 - [ ] **Step 2: Interrupted session.** Answer 3 questions, close the page without Back, reopen: 3 answers and the time are saved.
 - [ ] **Step 3:** Run every check from Tasks 6–8 again on the final build, including the `VITE_NO_MIC=1` one.
 - [ ] **Step 4: Accessibility.** Run `accessibility-review` on Practice, the round card, Words, Progress and Settings. Required: text contrast of at least 4.5:1 (3:1 for large text), tap targets of at least 44×44 px on new controls, a visible keyboard focus, and names on icon-only buttons.
-- [ ] **Step 5: 60 simulated days** of 6 rounds a day at 85% correct, as a scratchpad script using the real deck and `buildRound`: known words that are due stay under 60 at every 10-day mark, and new words appear on at least 50 of the days.
+- [ ] **Step 5: 60 simulated days** at 85% correct, each with the 20-question set (`generateDailyQuiz`) and then 4 rounds, as a scratchpad script using the real deck: known words that are due stay under 60 at every 10-day mark, and new words appear on at least 50 of the days.
 - [ ] **Step 6:** Commit any fixes. Don't open a pull request, merge, or update the artifact until the user asks.
