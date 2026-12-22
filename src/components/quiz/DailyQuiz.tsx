@@ -1,16 +1,14 @@
-import { useState } from 'react';
 import type { Grade } from '../../types/quiz';
-import type { Word } from '../../types/word';
 import { gradeForMultipleChoice, type ScheduleOptions } from '../../lib/srs';
 import { usePracticeClock } from '../../lib/use-practice-clock';
 import { useDailyStore } from '../../stores/daily-store';
 import { useAllWords } from '../../stores/deck-store';
 import { displayedStreak, useProgressStore } from '../../stores/progress-store';
+import { Results } from '../practice/Results';
+import { StreakNote } from '../practice/StreakNote';
 import { AccentButton, GhostButton } from '../ui/Button';
 import { ProgressBar } from '../ui/ProgressBar';
 import { QuestionRenderer } from './QuestionRenderer';
-import { ThaiWord } from './ThaiWord';
-import { WordPopup } from './WordBreakdown';
 
 interface Props {
   onExit: () => void;
@@ -56,7 +54,7 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
 
   return (
     <>
-      <ProgressBar value={(session.answered / session.total) * 100} className="shrink-0 rounded-none!" />
+      <ProgressBar value={(session.answered / session.total) * 100} className="shrink-0 rounded-none! light:border-x-0 light:border-t-0 [&>div]:rounded-l-none" />
       <QuestionRenderer
         key={question.id}
         question={question}
@@ -78,50 +76,32 @@ function DailySummary({ onExit, onKeepGoing }: Props) {
   const session = useDailyStore((s) => s.session)!;
   const words = useAllWords();
   const streak = useProgressStore((s) => displayedStreak(s.currentStreak, s.lastActiveDate));
-  const [peek, setPeek] = useState<Word | null>(null);
   const missed = words.filter((w) => session.missedWordIds.includes(w.id));
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col p-4 gap-5 overflow-y-auto">
-      <div className="text-center pt-8">
-        <div className="text-5xl">🎉</div>
-        <div className="text-2xl font-bold mt-4">Today's set done</div>
-        <div className="text-5xl font-bold text-accent mt-4">
-          {session.correct}/{session.total}
-        </div>
-        <div className="text-txt-secondary text-sm mt-2">right on the first try · 🔥 {streak} day streak</div>
-      </div>
-
-      {missed.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <div className="text-txt-secondary text-xs font-semibold uppercase tracking-wide">Words to remember</div>
-          {missed.map((w) => (
-            <button
-              key={w.id}
-              type="button"
-              onClick={() => setPeek(w)}
-              className="w-full rounded-lg border border-border bg-app-card px-4 py-3 flex items-center justify-between gap-4 text-left"
-            >
-              <ThaiWord text={w.thai} pronunciation={w.pronunciation} size="sm" align="left" className="text-2xl!" />
-              <span className="text-txt-secondary text-sm text-right">{w.english}</span>
-            </button>
-          ))}
-        </div>
+    <Results
+      title={
+        <>
+          Today's set done <span aria-hidden="true">🎉</span>
+        </>
+      }
+      correct={session.correct}
+      total={session.total}
+      missed={missed}
+      detail={
+        <>
+          <span className="whitespace-nowrap">right on the first try ·</span> <StreakNote days={streak} />
+        </>
+      }
+    >
+      {onKeepGoing ? (
+        <>
+          <AccentButton onClick={onKeepGoing}>Keep going</AccentButton>
+          <GhostButton onClick={onExit}>Done</GhostButton>
+        </>
+      ) : (
+        <AccentButton onClick={onExit}>Done</AccentButton>
       )}
-
-      <div className="mt-auto flex flex-col gap-2">
-        {onKeepGoing ? (
-          <>
-            <AccentButton onClick={onKeepGoing}>Keep going</AccentButton>
-            <GhostButton onClick={onExit} className="h-11">
-              Done
-            </GhostButton>
-          </>
-        ) : (
-          <AccentButton onClick={onExit}>Done</AccentButton>
-        )}
-      </div>
-      {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
-    </div>
+    </Results>
   );
 }
