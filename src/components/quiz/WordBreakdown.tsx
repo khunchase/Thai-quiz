@@ -1,18 +1,22 @@
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Word, WordPart } from '../../types/word';
 import { useAllWords } from '../../stores/deck-store';
 import { AudioButton } from './AudioButton';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
+import { useCardFocus } from '../../lib/use-card-focus';
+import { BackIcon, ChevronDownIcon, CloseIcon } from '../ui/icons';
 import { type SyllableTone } from '../../lib/tone';
 import { TONE_STYLE } from './tone-style';
 import { ToneColoredThai } from './ThaiWord';
+import { Romanization } from './Romanization';
+import { TonedRomanization } from './TonedRomanization';
 import { ToneExplanation } from './ToneExplanation';
 import { partsSpellWord, partSyllables } from '../../lib/word-parts';
 import { ToneSiblingsSection } from './ToneSiblings';
 import { PosTag } from './PosTag';
 import { SwipeToMark, SwipeHint } from './SwipeToMark';
-
+import { TonesHidden, useHiddenToneClasses } from './tones-hidden';
 
 function useToneColors(): boolean {
   return useSettingsStore((s) => s.settings.toneColors);
@@ -41,7 +45,7 @@ export function BreakdownHeadword({ word, className = '' }: { word: Word; classN
   const groups = useMemo(() => partSyllables(word), [word]);
   const split = word.breakdown && word.breakdown.length > 1 && partsSpellWord(word);
   return (
-    <div className={`${singleThaiFontClass(fontStyle)} font-bold text-center leading-tight ${className}`}>
+    <div className={`${singleThaiFontClass(fontStyle)} max-w-full font-medium text-center leading-[1.4] wrap-anywhere ${className}`}>
       {split ? (
         <span className="inline-flex flex-wrap justify-center gap-x-[0.3em]">
           {word.breakdown!.map((part, i) => (
@@ -86,8 +90,8 @@ export function WordBreakdown({ word }: { word: Word }) {
   const pron = (i: number) => groups?.[i].map((s) => s.pronunciation).join(' ');
 
   return (
-    <div className="w-full flex flex-col gap-2">
-      <div className="text-txt-primary text-lg font-bold">Made of</div>
+    <div className="w-full flex flex-col gap-3">
+      <div className="text-txt-primary font-semibold">Made of</div>
       <PartList parts={word.breakdown} groups={groups} onOpen={(part, i) => setOpened(toWord(part, pron(i)))} />
       {opened && <WordPopup word={opened} onClose={() => setOpened(null)} />}
     </div>
@@ -127,7 +131,7 @@ function PartList({ parts, groups, onOpen }: PartListProps) {
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
   const toneColors = useToneColors();
   return (
-    <ul className="w-full flex flex-col gap-2">
+    <ul className="w-full rounded-lg border border-border divide-y divide-border overflow-hidden">
       {parts.map((part, i) => (
         <li key={i}>
           <button
@@ -137,22 +141,28 @@ function PartList({ parts, groups, onOpen }: PartListProps) {
               e.stopPropagation();
               onOpen(part, i);
             }}
-            className="w-full flex items-center gap-4 rounded-xl border border-border bg-app-surface/60 px-4 py-3 text-left active:scale-[0.98] active:bg-app-surface transition"
+            className="w-full min-h-16 flex items-center gap-4 px-4 py-2 text-left -outline-offset-2! active:opacity-60 transition-opacity"
           >
             <span
-              className={`${singleThaiFontClass(fontStyle)} shrink-0 min-w-16 text-3xl font-semibold leading-snug`}
+              className={`${singleThaiFontClass(fontStyle)} shrink-0 min-w-16 max-w-[45%] text-[27px] leading-10 font-medium`}
             >
               {toneColors && groups ? <ToneSyllables syllables={groups[i]} /> : part.thai}
             </span>
             <span className="flex-1 min-w-0">
-              <span className="block text-txt-primary text-base font-semibold leading-snug"><PosTag thai={part.thai} english={part.english} className="text-[0.75em]" />{part.english}</span>
-              <span className="block text-txt-secondary text-sm">
-                {groups ? groups[i].map((s) => s.pronunciation).join(' ') : part.romanization}
+              <span className="block text-txt-primary leading-5"><PosTag thai={part.thai} english={part.english} className="text-[0.75em]" />{part.english}</span>
+              <span className="block mt-0.5 text-txt-secondary leading-5">
+                {groups ? (
+                  <TonedRomanization
+                    size="sm"
+                    text={part.thai}
+                    pronunciation={groups[i].map((s) => s.pronunciation).join(' ')}
+                  />
+                ) : (
+                  part.romanization
+                )}
               </span>
             </span>
-            <span aria-hidden className="shrink-0 text-txt-tertiary text-2xl leading-none">
-              ›
-            </span>
+            <ChevronDownIcon className="w-5 h-5 shrink-0 -rotate-90 text-txt-secondary" />
           </button>
         </li>
       ))}
@@ -172,10 +182,12 @@ interface PeekProps {
 function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
   const parts = word.breakdown && word.breakdown.length >= 2 ? word.breakdown : null;
   const groups = useMemo(() => partSyllables(word), [word]);
+  const cardRef = useCardFocus(word.id, onClose);
+  const tonesHidden = useContext(TonesHidden);
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4"
+      className={`fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] ${useHiddenToneClasses()}`}
       onClick={(e) => {
         e.stopPropagation();
         onClose();
@@ -183,51 +195,65 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
     >
       <SwipeToMark
         key={word.id}
+        ref={cardRef}
+        tabIndex={-1}
         word={word}
         onMarked={() => (canGoBack ? onBack() : onClose())}
         role="dialog"
+        aria-modal="true"
         aria-label={word.english}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-sm max-h-[85vh] overflow-x-hidden overflow-y-auto rounded-2xl border border-border bg-app-card-light px-5 pt-12 pb-6 flex flex-col items-center gap-2"
+        className="relative w-full max-w-sm max-h-full flex flex-col rounded-3xl border border-border bg-app-card outline-none!"
       >
-        {canGoBack && (
+        <div className="shrink-0 h-14 px-2 flex items-center justify-between text-txt-secondary">
+          {canGoBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              className="h-11 pl-1 pr-3 flex items-center gap-0.5 rounded-full font-medium active:scale-95 transition-transform"
+            >
+              <BackIcon />
+              Back
+            </button>
+          ) : (
+            <span />
+          )}
           <button
             type="button"
-            onClick={onBack}
-            className="absolute top-3 left-3 h-8 px-3 rounded-full bg-app-surface text-txt-secondary text-sm font-semibold"
+            onClick={onClose}
+            aria-label="Close"
+            className="w-11 h-11 flex items-center justify-center rounded-full active:scale-90 transition-transform"
           >
-            ‹ Back
+            <CloseIcon />
           </button>
-        )}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-full bg-app-surface text-txt-secondary"
-        >
-          ✕
-        </button>
+        </div>
 
-        <BreakdownHeadword word={word} className="text-5xl" />
-        {(word.pronunciation ?? word.romanization) && (
-          <div className="text-txt-secondary text-lg">{word.pronunciation ?? word.romanization}</div>
-        )}
-        {word.english ? (
-          <div className="text-txt-primary text-2xl font-bold text-center"><PosTag thai={word.thai} english={word.english} />{word.english}</div>
-        ) : (
-          <div className="text-txt-tertiary text-sm text-center">Not in your word list yet. Tap play to hear it.</div>
-        )}
-        <AudioButton text={word.thai} />
+        {/* touch-pan-y: a scrolling box doesn't take it from the card, and without it the browser takes sideways swipes. */}
+        <div className="min-h-0 touch-pan-y overflow-x-hidden overflow-y-auto px-5 pb-5 flex flex-col items-center [&>*]:shrink-0">
+          <BreakdownHeadword word={word} className="text-5xl" />
+          <Romanization word={word} />
+          {word.english ? (
+            <div className="mt-4 text-2xl font-semibold text-center">
+              <PosTag thai={word.thai} english={word.english} />
+              {word.english}
+            </div>
+          ) : (
+            <div className="mt-4 text-txt-secondary text-[15px] text-center">
+              Not in your word list yet. Tap play to hear it.
+            </div>
+          )}
+          <AudioButton text={word.thai} variant="tile" className="mt-4" />
 
-        {parts && (
-          <div className="w-full flex flex-col gap-2 mt-4 pt-4 border-t border-border">
-            <div className="text-txt-primary text-lg font-bold">Made of</div>
-            <PartList parts={parts} groups={groups} onOpen={(part, i) => onOpen(part, i, groups)} />
-          </div>
-        )}
-        {word.pronunciation && <ToneExplanation word={word} className="mt-3" />}
-        <ToneSiblingsSection word={word} className="mt-4 pt-4 border-t border-border" />
-        <SwipeHint word={word} />
+          {parts && (
+            <div className="w-full flex flex-col gap-3 mt-6">
+              <div className="font-semibold">Made of</div>
+              <PartList parts={parts} groups={groups} onOpen={(part, i) => onOpen(part, i, groups)} />
+            </div>
+          )}
+          {word.pronunciation && !tonesHidden && <ToneExplanation word={word} className="mt-6" />}
+          <ToneSiblingsSection word={word} className="mt-6" />
+        </div>
+        <SwipeHint word={word} className="min-h-12 px-5 border-t border-border" />
       </SwipeToMark>
     </div>
   );

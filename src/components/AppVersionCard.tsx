@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Card } from './ui/Card';
 import { GhostButton, SecondaryButton } from './ui/Button';
+import { CheckIcon } from './ui/icons';
 import {
   CURRENT_BUILD,
   fetchLatestBuild,
@@ -37,50 +38,53 @@ export function AppVersionCard() {
   };
 
   return (
-    <Card>
-      <div className="text-txt-secondary text-xs font-semibold uppercase tracking-wide mb-3">App version</div>
-
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="font-mono text-sm">{CURRENT_BUILD.version}</div>
-        <div className="text-txt-tertiary text-xs">Built {formatBuiltAt(CURRENT_BUILD.builtAt)}</div>
-      </div>
-
-      <div className="mt-3">
-        {state.kind === 'latest' && (
-          <div className="flex items-center gap-2 text-success text-sm font-semibold">
-            <span>✓</span>
-            <span>You're on the latest version</span>
-          </div>
-        )}
-        {state.kind === 'available' && (
-          <div className="flex flex-col gap-2">
-            <div className="text-sm">
-              New version available:{' '}
-              <span className="font-mono">{state.latest.version}</span>
-              <span className="text-txt-tertiary text-xs"> · {formatBuiltAt(state.latest.builtAt)}</span>
-            </div>
-            <SecondaryButton onClick={update}>Update now</SecondaryButton>
-          </div>
-        )}
-        {state.kind === 'error' && (
-          <div className="text-txt-secondary text-sm">Couldn't reach the server. Check your connection and try again.</div>
-        )}
-        {state.kind === 'updating' && <div className="text-txt-secondary text-sm">Updating…</div>}
-      </div>
-
-      {state.kind !== 'available' && state.kind !== 'updating' && (
-        <div className="mt-3 flex items-center justify-between gap-3">
-          <SecondaryButton onClick={check} disabled={state.kind === 'checking'}>
-            {state.kind === 'checking' ? 'Checking…' : 'Check for updates'}
-          </SecondaryButton>
-          <GhostButton onClick={update} className="text-xs">
-            Force reload
-          </GhostButton>
+    <section>
+      <h2 className="mb-3 text-base leading-5 font-semibold">App version</h2>
+      <Card>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <div className="font-medium">{CURRENT_BUILD.version}</div>
+          <div className="text-txt-secondary text-sm">Built {formatBuiltAt(CURRENT_BUILD.builtAt)}</div>
         </div>
-      )}
-      <div className="text-txt-tertiary text-[11px] mt-2">
-        Updating only reloads the app's files — your progress and words are kept.
-      </div>
-    </Card>
+
+        <div role="status">
+          {state.kind === 'latest' && (
+            <div className="mt-3 flex items-center gap-2 text-[15px] font-medium">
+              <CheckIcon className="w-5 h-5 shrink-0" />
+              You're on the latest version
+            </div>
+          )}
+          {state.kind === 'available' && (
+            <div className="mt-3 text-[15px]">
+              New version available: <span className="font-medium">{state.latest.version}</span>
+              
+              <div className="text-txt-secondary text-sm">Built {formatBuiltAt(state.latest.builtAt)}</div>
+            </div>
+          )}
+          {state.kind === 'error' && (
+            <div className="mt-3 text-[15px]">Couldn't reach the server. Check your connection and try again.</div>
+          )}
+          {state.kind === 'updating' && <div className="mt-3 text-txt-secondary text-[15px]">Updating…</div>}
+        </div>
+
+        {state.kind === 'available' && (
+          <SecondaryButton onClick={update} className="w-full mt-3">
+            Update now
+          </SecondaryButton>
+        )}
+        {state.kind !== 'available' && state.kind !== 'updating' && (
+          <div className="mt-4 flex items-center justify-between gap-1">
+            <SecondaryButton onClick={check} size="small" className="whitespace-nowrap" disabled={state.kind === 'checking'}>
+              {state.kind === 'checking' ? 'Checking…' : 'Check for updates'}
+            </SecondaryButton>
+            <GhostButton size="small" onClick={update} className="-mr-3 whitespace-nowrap">
+              Force reload
+            </GhostButton>
+          </div>
+        )}
+        <p className="mt-3 text-txt-secondary text-sm">
+          Updating only reloads the app's files — your progress and words are kept.
+        </p>
+      </Card>
+    </section>
   );
 }

@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import type { Tone } from './tone';
+import { withoutTones, type Tone } from './tone';
 import { useAllWords } from '../stores/deck-store';
 import { TONE_SET_EXTRAS } from '../data/tone-sets';
 
@@ -19,12 +19,7 @@ const TONE_ORDER: Tone[] = ['mid', 'low', 'falling', 'high', 'rising'];
 
 /** The pronunciation without its tone marks: words with the same sound key differ only in tone. */
 export function soundKey(pronunciation: string): string {
-  return pronunciation
-    .normalize('NFD')
-    .replace(/[̀́̂̌]/g, '')
-    .normalize('NFC')
-    .toLowerCase()
-    .trim();
+  return withoutTones(pronunciation).toLowerCase().trim();
 }
 
 function toneOf(pronunciation: string): Tone | null {

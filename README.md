@@ -59,8 +59,7 @@ account or backend required.
   words, conjunctions & connectors, and classifiers). The Words tab lists them by level, searches all of them, and
   lets you add, edit, and delete your own words.
 - **Textbook romanization** — pronunciations follow the Thai Language
-  Station convention (khɔ̀ɔp khun, chɯ̂ɯ, rooŋ riian); typed answers also
-  accept plain-keyboard spellings (khop khun, chue, rong rian).
+  Station convention (khɔ̀ɔp khun, chɯ̂ɯ, rooŋ riian).
 - **Word breakdowns** — compound words list the smaller words they're made
   of under the word's details (น้ำตก → น้ำ water, ตก fall), for about 750
   words. Tap a part to open its own card.
@@ -71,6 +70,12 @@ account or backend required.
   classifiers themselves are in the word list too.
 - **Audio pronunciation** via the browser's built-in speech synthesis
   (`th-TH` voice when available).
+- **Tone colors and pitch lines** — each Thai syllable is colored by its tone,
+  and a small line under its romanization shows how the pitch moves. Settings
+  can turn both off; only the places that teach tones keep the line, without
+  color. A question never shows the tone it asks for before you answer.
+- **Dark and light looks** — a warm dark look and a bright light one. Pick
+  either in Settings, or let the app match your phone.
 - **Thai script practice mode** — hides romanization hints so you read the
   Thai script directly.
 - **Progress dashboard** — level/XP bar, day streak, 7-day activity chart,

@@ -7,7 +7,7 @@ export function PosTag({ thai, english, className = '' }: { thai: string; englis
   return (
     <span
       title={POS_NAMES[pos]}
-      className={`inline-block align-middle italic font-medium text-txt-tertiary text-[0.6em] mr-1.5 ${className}`}
+      className={`inline-block align-middle italic font-medium text-txt-secondary text-[0.6em] mr-1.5 ${className}`}
     >
       {pos}
     </span>

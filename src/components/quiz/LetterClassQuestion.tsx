@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import type { QuizQuestion, Grade } from '../../types/quiz';
-import { consonantClass, type ConsonantClass } from '../../lib/tone';
+import { consonantClass, withoutTones, type ConsonantClass } from '../../lib/tone';
 import { CLASS_MNEMONIC, classTip, consonantFor, lettersOfClass } from '../../lib/letter-classes';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
-import { ExerciseLayout, type ExerciseFrame } from './ExerciseLayout';
+import { AnswerMark } from './AnswerRow';
+import { ANSWER_STYLE, answerState, spokenResult } from './answer-style';
+import { WordDetails } from './ItemSheet';
+import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
@@ -35,6 +38,14 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
   const mnemonic = cls === 'low' ? null : CLASS_MNEMONIC[cls];
   const tip = classTip(consonant.letter);
 
+  // The name without its tones or its class, or the hint would be the answer.
+  const hint = {
+    ...question.word,
+    pronunciation: undefined,
+    romanization: withoutTones(consonant.pronunciation),
+    english: consonant.english,
+  };
+
   function next() {
     if (grade === null) return;
     onAnswered(grade, correct, pick ? LABEL[pick] : undefined);
@@ -45,81 +56,75 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
       {...frame}
       word={question.word}
       answered={done}
+      spoken={done ? spokenResult(gaveUp ? 'gave-up' : correct ? 'right' : 'wrong', `${LABEL[cls]} class`) : ''}
       pendingGrade={grade}
       onNext={next}
+      // Every high-class name is said with a rising tone, so its color, like its sound, would give the class away.
+      hideTones={!done}
+      sheet={done ? undefined : { label: 'Hint: show the letter\'s name', content: <WordDetails word={hint} /> }}
       playText={`${consonant.letter} ${consonant.nameWord}`}
-      // Every high-class name is said with a rising tone, so hearing it would give the class away.
       playDisabled={!done}
     >
-      <div className="text-txt-secondary font-semibold py-2">Which class is this letter?</div>
-
-      <div className="flex flex-col items-center gap-1 py-2">
-        <span
-          className={`${thaiFont} text-8xl font-semibold leading-tight ${
-            !done ? 'text-txt-primary' : correct ? 'text-success' : 'text-danger'
-          }`}
-        >
-          {consonant.letter}
-        </span>
-        <span className="text-txt-secondary text-sm">
-          <span className={`${thaiFont} text-base`}>
+      <WordStage label="Which class is this letter?">
+        <span className={`${thaiFont} text-[clamp(72px,12dvh,104px)] leading-[1.4] font-medium`}>{consonant.letter}</span>
+        <span className="text-txt-secondary text-base">
+          <span className={`${thaiFont} text-lg`}>
             {consonant.letter} {consonant.nameWord}
-          </span>{' '}
+          </span>
           {done && <> · {consonant.pronunciation}</>} · {consonant.english}
         </span>
-      </div>
+      </WordStage>
 
-      {!done ? (
-        <>
-          <div className="grid grid-cols-3 gap-2">
-            {CLASSES.map((c) => (
+      <div className="flex flex-col">
+        <div className="grid grid-cols-3 gap-2">
+          {CLASSES.map((c) => {
+            const state = answerState(done, c.cls === cls, c.cls === pick);
+            return (
               <button
                 key={c.cls}
                 type="button"
                 onClick={() => setPick(c.cls)}
-                className="rounded-xl border border-border bg-app-card py-4 text-txt-primary font-bold active:scale-95 active:bg-app-surface transition"
+                disabled={done}
+                className={`h-16 rounded-lg border flex items-center justify-center gap-1.5 text-lg font-medium transition-colors active:bg-app-surface ${ANSWER_STYLE[state]}`}
               >
-                {c.label}
+                <span className={state === 'wrong' ? 'line-through' : ''}>{c.label}</span>
+                <AnswerMark state={state} className="w-5 h-5" />
               </button>
-            ))}
-          </div>
-          <div className="flex justify-center">
+            );
+          })}
+        </div>
+        {!done && (
+          <UnderAnswers>
             <GhostButton onClick={() => setGaveUp(true)}>I don't know</GhostButton>
-          </div>
-        </>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <div
-            className={`rounded-lg border-2 px-3 py-2 text-center font-bold ${
-              correct ? 'border-success text-success bg-success/10' : 'border-danger bg-danger/10'
-            }`}
-          >
-            {!correct && pick && <span className="text-danger line-through mr-2">{LABEL[pick]}</span>}
-            <span className={correct ? '' : 'text-success'}>{LABEL[cls]} class</span>
-          </div>
+          </UnderAnswers>
+        )}
+      </div>
 
-          {tip && <div className="text-txt-secondary text-sm leading-relaxed">{tip}</div>}
+      {done && (
+        <div className="flex flex-col gap-3 pb-3">
+          {tip && <div className="text-txt-secondary text-[15px] leading-relaxed">{tip}</div>}
 
-          <div className="rounded-xl border border-border bg-app-surface/60 px-4 py-3 flex flex-col gap-2">
-            <div className="text-txt-tertiary text-[11px] font-semibold uppercase tracking-wide">
-              {LABEL[cls]} class letters
-            </div>
-            <div className={`${thaiFont} text-2xl flex flex-wrap gap-x-2.5 gap-y-1`}>
+          <div className="rounded-lg border border-transparent light:border-border bg-app-card px-4 py-3 flex flex-col gap-2">
+            <div className="text-base font-semibold">{LABEL[cls]} class letters</div>
+            <div className={`${thaiFont} text-2xl leading-normal text-txt-secondary flex flex-wrap gap-x-2.5`}>
               {lettersOfClass(cls).map((l) => (
-                <span key={l} className={l === consonant.letter ? 'text-accent font-bold' : 'text-txt-primary'}>
+                <span
+                  key={l}
+                  className={l === consonant.letter ? 'text-txt-primary font-semibold underline decoration-2 underline-offset-8' : ''}
+                >
                   {l}
                 </span>
               ))}
             </div>
             {mnemonic ? (
-              <div className="text-xs text-txt-secondary leading-relaxed border-t border-border pt-2">
-                <div className="text-txt-tertiary">Remember it with:</div>
-                <div className={`${thaiFont} text-base text-txt-primary`}>{mnemonic.thai}</div>
+              <div className="text-[15px] text-txt-secondary leading-relaxed border-t border-border pt-2">
+                <div>Remember it with:</div>
+                <div className={`${thaiFont} text-lg text-txt-primary`}>{mnemonic.thai}</div>
                 <div>{mnemonic.romanization}</div>
-                <div className="italic">“{mnemonic.english}”</div>
+                <div>“{mnemonic.english}”</div>
               </div>
             ) : (
-              <div className="text-xs text-txt-secondary leading-relaxed border-t border-border pt-2">
+              <div className="text-[15px] text-txt-secondary leading-relaxed border-t border-border pt-2">
                 Low class is everything that isn't mid or high — learn the {lettersOfClass('mid').length} mid and{' '}
                 {lettersOfClass('high').length} high letters and the other {lettersOfClass('low').length} are low.
               </div>

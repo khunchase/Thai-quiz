@@ -1,12 +1,14 @@
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { Word } from '../../types/word';
 import type { Grade } from '../../types/quiz';
 import type { ScheduleOptions } from '../../lib/srs';
 import { isSpeechSupported } from '../../lib/speech';
-import { useSettingsStore } from '../../stores/settings-store';
-import { BackIcon, HelpIcon } from '../ui/icons';
+import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
+import { BackIcon, LightbulbIcon } from '../ui/icons';
 import { AudioButton } from './AudioButton';
 import { ItemSheet } from './ItemSheet';
+import { ToneColoredThai } from './ThaiWord';
+import { fitThai } from './thai-size';
 
 /** What the screen hosting an exercise decides: its title and where Back goes. */
 export interface ExerciseFrame {
@@ -16,102 +18,155 @@ export interface ExerciseFrame {
 }
 
 interface HeaderProps extends ExerciseFrame {
-  /** Thai text the ▶ button reads out; no ▶ without it. */
+  /** Thai text a ▶ on the right reads out. Only stories use it: questions keep ▶ by the word. */
   playText?: string;
   playSpeed?: number;
-  /** Greyed out while hearing it would give the answer away. */
-  playDisabled?: boolean;
-  /** What ? does; no ? without it. */
-  onHelp?: () => void;
-  helpLabel?: string;
-  helpDisabled?: boolean;
 }
 
-/** Round back button, centered title, and a pill holding ▶ and ?. */
-export function ExerciseHeader({
-  title,
-  subtitle,
-  onExit,
-  playText,
-  playSpeed,
-  playDisabled,
-  onHelp,
-  helpLabel = "I don't know",
-  helpDisabled,
-}: HeaderProps) {
-  const audioEnabled = useSettingsStore((s) => s.settings.audioEnabled);
-  const showPlay = !!playText && audioEnabled && isSpeechSupported();
-
+/** Back, and the title over the count. */
+export function ExerciseHeader({ title, subtitle, onExit, playText, playSpeed }: HeaderProps) {
   return (
-    <div className="shrink-0 flex items-center gap-3 px-3 pt-3 pb-2">
+    <div className="shrink-0 h-13 px-2 flex items-center">
       <button
         type="button"
         onClick={onExit}
         aria-label="Back"
-        className="w-14 h-14 shrink-0 rounded-full border border-border bg-app-card text-txt-primary flex items-center justify-center active:scale-95 transition-transform"
+        className="w-12 h-12 shrink-0 rounded-full text-txt-secondary flex items-center justify-center active:scale-95 transition-transform"
       >
-        <BackIcon />
+        <BackIcon className="w-[26px] h-[26px]" />
       </button>
       <div className="flex-1 min-w-0 text-center">
-        <div className="text-txt-primary text-xl font-bold truncate">{title}</div>
-        {subtitle && <div className="text-txt-secondary text-xs font-semibold mt-0.5">{subtitle}</div>}
+        <div className="text-base leading-5 font-semibold truncate">{title}</div>
+        {subtitle && <div className="text-txt-secondary text-sm leading-[18px]">{subtitle}</div>}
       </div>
-      {showPlay || onHelp ? (
-        <div className="shrink-0 h-14 px-1.5 rounded-full border border-border bg-app-card flex items-center gap-1">
-          {showPlay && <AudioButton text={playText} speed={playSpeed} variant="bare" disabled={playDisabled} />}
-          {onHelp && (
-            <button
-              type="button"
-              onClick={onHelp}
-              disabled={helpDisabled}
-              aria-label={helpLabel}
-              title={helpLabel}
-              className="w-11 h-11 rounded-full inline-flex items-center justify-center text-accent active:scale-90 transition-transform disabled:opacity-30 disabled:pointer-events-none"
-            >
-              <HelpIcon className="w-8 h-8" />
-            </button>
-          )}
-        </div>
-      ) : (
-        // Keeps the title centered when there are no buttons on the right.
-        <div className="w-14 shrink-0" />
-      )}
+      {/* As wide as Back, so the title stays centered. */}
+      <div className="w-12 shrink-0">{playText && <AudioButton text={playText} speed={playSpeed} variant="bare" />}</div>
     </div>
   );
 }
 
-interface PromptProps {
-  label: string;
-  /** Thai text the ▶ tile beside the prompt reads out; no tile without it. */
+interface Tools {
+  playText?: string;
+  playDisabled?: boolean;
+  onHint: () => void;
+  hintLabel: string;
+}
+
+const ToolsContext = createContext<Tools | null>(null);
+
+/** Play in the middle and Hint beside it. `before` sits on Play's other side. */
+export function ExerciseTools({ before, className = '' }: { before?: ReactNode; className?: string }) {
+  const audioEnabled = useSettingsStore((s) => s.settings.audioEnabled);
+  const tools = useContext(ToolsContext);
+  if (!tools) return null;
+  const showPlay = !!tools.playText && audioEnabled && isSpeechSupported();
+
+  return (
+    <div className={`relative w-full h-14 flex items-center justify-center ${className}`}>
+      {before && <div className="absolute right-[calc(50%+44px)]">{before}</div>}
+      {showPlay && <AudioButton text={tools.playText!} variant="tile" disabled={tools.playDisabled} />}
+      <button
+        type="button"
+        onClick={tools.onHint}
+        aria-label={tools.hintLabel}
+        title={tools.hintLabel}
+        className={`w-12 h-12 rounded-full inline-flex items-center justify-center text-txt-secondary active:scale-90 transition-transform ${
+          showPlay ? 'absolute left-[calc(50%+52px)]' : ''
+        }`}
+      >
+        <LightbulbIcon className="w-[23px] h-[23px]" />
+      </button>
+    </div>
+  );
+}
+
+interface StageProps {
+  /** The instruction, e.g. "What does this mean?". */
+  label: ReactNode;
+  /** Sits on Play's other side from Hint. */
+  beforePlay?: ReactNode;
+  children?: ReactNode;
+}
+
+/** The card a question is asked on: the instruction, what's asked about, then Play and Hint. Fills the room left over. */
+export function WordStage({ label, beforePlay, children }: StageProps) {
+  return (
+    <section className="flex-[1_0_auto] flex flex-col items-center rounded-lg border border-transparent light:border-border bg-app-card px-4 py-3 text-center">
+      <h2 className="mb-[clamp(8px,calc(8dvh_-_58px),12px)] text-base leading-5 font-medium text-txt-secondary">{label}</h2>
+      <div className="my-auto w-full flex flex-col items-center">
+        {children}
+        <ExerciseTools before={beforePlay} className="mt-[clamp(8px,calc(10dvh_-_70px),24px)]" />
+      </div>
+    </section>
+  );
+}
+
+/** The Thai asked about, as large as fits on one line. In Daylight it sits on the lines of a practice book. */
+export function StageWord({ text, pronunciation }: { text: string; pronunciation?: string }) {
+  const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
+  return (
+    // As wide as the card, so the lines run to its edges. The size is measured against the part inside the padding.
+    <div className="@container self-stretch -mx-4 px-4">
+      <div
+        className={`relative isolate ${singleThaiFontClass(fontStyle)} font-medium leading-[1.5] text-balance wrap-anywhere`}
+        style={{ fontSize: fitThai(text, 'clamp(46px, 14dvh - 53px, 80px)') }}
+      >
+        <div aria-hidden className="hidden light:block absolute -z-20 -inset-x-4 inset-y-0 overflow-hidden">
+          {/* One set per line of text; the box cuts off the ones not needed. */}
+          {[0, 1, 2].map((row) => (
+            <div key={row} className="relative h-[1.5em]">
+              <div className="absolute inset-x-0 top-[0.2em] border-t border-dashed border-border" />
+              <div className="absolute inset-x-0 top-[1.095em] border-t-[1.5px] border-edge/60" />
+              <div className="absolute inset-x-0 top-[1.42em] border-t border-dashed border-border" />
+            </div>
+          ))}
+        </div>
+        {/* A paper-colored outline behind the letters, so a line stops short of any mark that reaches it. */}
+        <div
+          data-thai={text}
+          lang="th"
+          className="relative light:before:content-[attr(data-thai)_/_''] before:absolute before:inset-0 before:-z-10 before:text-transparent before:[-webkit-text-stroke:6px_var(--color-app-card)]"
+        >
+          <ToneColoredThai text={text} pronunciation={pronunciation} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The English asked about, stepped down when it's long. */
+export function StageMeaning({ text }: { text: string }) {
+  const size = text.length > 44 ? 'text-xl' : text.length > 18 ? 'text-2xl' : 'text-[32px]';
+  return <div className={`${size} leading-snug font-semibold text-balance`}>{text}</div>;
+}
+
+/** The line under the answers, always as tall as "I don't know" so nothing jumps when it's swapped for a note. */
+export function UnderAnswers({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-11 flex flex-col items-center justify-center text-center text-txt-secondary text-[13px] leading-[18px] text-balance">
+      {children}
+    </div>
+  );
+}
+
+interface LayoutProps extends ExerciseFrame {
+  word: Word;
+  /** Thai text ▶ reads out; no ▶ without it. */
   playText?: string;
   /** Greyed out while hearing it would give the answer away. */
   playDisabled?: boolean;
-  children: ReactNode;
-}
-
-/** The instruction ("Find the word") over the thing being asked about, with a ▶ tile to hear it. */
-export function ExercisePrompt({ label, playText, playDisabled, children }: PromptProps) {
-  return (
-    <div className="flex flex-col gap-3 py-2">
-      <div className="text-txt-secondary font-semibold">{label}</div>
-      <div className="flex items-center gap-4">
-        {playText && <AudioButton text={playText} variant="tile" disabled={playDisabled} />}
-        <div className="flex-1 min-w-0">{children}</div>
-      </div>
-    </div>
-  );
-}
-
-interface LayoutProps extends Omit<HeaderProps, 'onHelp' | 'helpLabel' | 'helpDisabled'> {
-  word: Word;
   /** The question has been answered, so Next is live. Only matters with `onNext`. */
   answered?: boolean;
+  /** The tones are the question and it isn't answered yet: the hint sheet leaves out their colors and pitch lines. */
+  hideTones?: boolean;
+  /** Read out by screen readers when it changes: the result, once there is one. */
+  spoken?: string;
   pendingGrade?: Grade | null;
   pendingOptions?: ScheduleOptions;
   onNext?: () => void;
   /** Leave out the bottom sheet's progress bar. */
   hideProgress?: boolean;
-  /** Replaces the word's details in the ? sheet, with its own label for the ? button. */
+  /** Replaces the word's details in the hint sheet, with its own label for the Hint button. */
   sheet?: { label: string; content: ReactNode };
   /** Replaces the sheet's Next button (e.g. Check, then Next). */
   action?: { label: string; onClick: () => void; disabled?: boolean };
@@ -120,10 +175,17 @@ interface LayoutProps extends Omit<HeaderProps, 'onHelp' | 'helpLabel' | 'helpDi
   children: ReactNode;
 }
 
-/** A full exercise screen: header, the question, and the progress sheet along the bottom; ? pulls the sheet up. */
+/**
+ * A full exercise screen: header, the question, and the progress sheet along the bottom; Hint pulls the sheet up.
+ * The children place Play and Hint themselves, in a WordStage or an ExerciseTools.
+ */
 export function ExerciseLayout({
   word,
+  playText,
+  playDisabled,
   answered = false,
+  hideTones,
+  spoken = '',
   pendingGrade,
   pendingOptions,
   onNext,
@@ -137,29 +199,43 @@ export function ExerciseLayout({
   // Keyed by word so moving to the next flashcard starts with the sheet closed.
   const [openFor, setOpenFor] = useState<string | null>(null);
   const sheetOpen = openFor === word.id;
+  const tools: Tools = {
+    playText,
+    playDisabled,
+    onHint: () => setOpenFor(word.id),
+    hintLabel: sheet?.label ?? 'Hint: show word info',
+  };
 
   return (
-    <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
-      <ExerciseHeader {...header} onHelp={() => setOpenFor(word.id)} helpLabel={sheet?.label ?? 'Show word info'} />
-      {/* Bottom padding clears the collapsed sheet. Children never shrink: when the content is taller than the
-          screen it scrolls, instead of squashing a box (like the Order answer row) so its blocks spill out. */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-2 pb-[calc(9rem+env(safe-area-inset-bottom))] flex flex-col gap-4 [&>*]:shrink-0">
-        {children}
+    <ToolsContext value={tools}>
+      {/* Clipped rather than hidden, so nothing can scroll the closed sheet into view. */}
+      <div className="relative flex-1 min-h-0 flex flex-col overflow-clip">
+        <ExerciseHeader {...header} />
+        {/* Always there, since only a change to it is announced. */}
+        <div role="status" className="sr-only">
+          {spoken}
+        </div>
+        {/* Bottom padding clears the collapsed sheet. Children never shrink: when the content is taller than the
+            screen it scrolls, instead of squashing a box (like the Order answer row) so its blocks spill out. */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(5rem+env(safe-area-inset-bottom))] flex flex-col gap-3 [&>*]:shrink-0">
+          {children}
+        </div>
+        <ItemSheet
+          key={word.id}
+          word={word}
+          open={sheetOpen}
+          onOpenChange={(open) => setOpenFor(open ? word.id : null)}
+          answered={answered}
+          hideTones={hideTones}
+          pendingGrade={pendingGrade}
+          pendingOptions={pendingOptions}
+          onNext={onNext}
+          hideProgress={hideProgress}
+          details={sheet?.content}
+          action={action}
+          secondaryAction={secondaryAction}
+        />
       </div>
-      <ItemSheet
-        key={word.id}
-        word={word}
-        open={sheetOpen}
-        onOpenChange={(open) => setOpenFor(open ? word.id : null)}
-        answered={answered}
-        pendingGrade={pendingGrade}
-        pendingOptions={pendingOptions}
-        onNext={onNext}
-        hideProgress={hideProgress}
-        details={sheet?.content}
-        action={action}
-        secondaryAction={secondaryAction}
-      />
-    </div>
+    </ToolsContext>
   );
 }

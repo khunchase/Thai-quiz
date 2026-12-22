@@ -49,7 +49,7 @@ export function ThaiWord({ text, pronunciation, size = 'lg', align = 'center', c
   const fontStyle = useSettingsStore((state) => state.settings.thaiFontStyle);
   return (
     <div
-      className={`${singleThaiFontClass(fontStyle)} font-semibold leading-tight ${SIZE_CLASSES[size]} ${
+      className={`${singleThaiFontClass(fontStyle)} font-medium leading-normal ${SIZE_CLASSES[size]} ${
         align === 'center' ? 'text-center' : 'text-left'
       } ${className}`}
     >

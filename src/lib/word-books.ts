@@ -1,14 +1,14 @@
 import type { Word } from '../types/word';
 import type { ReviewState } from '../types/progress';
 import { knownCount } from './learner-level';
-import type { WordGroup } from './word-groups';
+import type { GroupIcon, WordGroup } from './word-groups';
 
 export const BOOK_SIZE = 50;
 
 export interface WordBook {
   id: string;
   name: string;
-  icon: string;
+  icon: GroupIcon;
   words: Word[];
 }
 

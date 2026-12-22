@@ -40,8 +40,8 @@ describe('groupWords', () => {
 describe('buildWordBooks', () => {
   it('splits a big group into books of 50 and leaves a small one whole', () => {
     const groups: WordGroup[] = [
-      { id: 'level-1', name: 'Level 1 · Beginner', icon: '1️⃣', level: 1, words: fake(120, 'a') },
-      { id: 'connectors', name: 'Connecting words', icon: '🔗', words: fake(37, 'c') },
+      { id: 'level-1', name: 'Level 1 · Beginner', icon: 'cards', level: 1, words: fake(120, 'a') },
+      { id: 'connectors', name: 'Connecting words', icon: 'message', words: fake(37, 'c') },
     ];
     expect(buildWordBooks(groups).map((b) => [b.name, b.words.length])).toEqual([
       ['Level 1 · Beginner — Book 1', 50], ['Level 1 · Beginner — Book 2', 50],

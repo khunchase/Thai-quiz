@@ -1,13 +1,15 @@
-import { useMemo } from 'react';
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid } from 'recharts';
+import { useMemo, type ReactNode } from 'react';
+import { BarChart, Bar, Rectangle, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import { useAllWords } from '../stores/deck-store';
 import { useProgressStore, displayedStreak } from '../stores/progress-store';
 import { knownCount } from '../lib/learner-level';
 import { groupWords } from '../lib/word-groups';
 import { xpProgress } from '../lib/level';
 import { dateKey } from '../lib/date-utils';
-import { Card } from '../components/ui/Card';
 import { ProgressBar } from '../components/ui/ProgressBar';
+import { FlameIcon } from '../components/ui/icons';
+
+const HEADING = 'mt-7 mb-3 text-base leading-5 font-semibold';
 
 export function ProgressPage() {
   const words = useAllWords();
@@ -24,7 +26,6 @@ export function ProgressPage() {
       groupWords(words).map((g) => ({
         id: g.id,
         name: g.name,
-        icon: g.icon,
         total: g.words.length,
         known: knownCount(g.words, reviewStates),
       })),
@@ -49,70 +50,108 @@ export function ProgressPage() {
   const totalWords = words.length;
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Progress</h1>
+    <div className="flex-1 min-h-0 flex flex-col">
+      <header className="h-13 shrink-0 px-5 flex items-center">
+        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Progress</h1>
+      </header>
 
-      <Card>
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-txt-secondary text-sm">Level {level}</span>
-          <span className="text-txt-tertiary text-xs">
-            {into} / {span} XP
-          </span>
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-1 pb-6">
+        <div className="flex gap-11">
+          <Stat value={currentStreak}>
+            <FlameIcon className="w-[17px] h-[17px]" />
+            Day streak
+          </Stat>
+          <Stat value={wordsSeen} outOf={totalWords}>
+            Words studied
+          </Stat>
         </div>
-        <ProgressBar value={(into / span) * 100} />
-      </Card>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Card className="text-center">
-          <div className="text-3xl font-bold text-accent">🔥 {currentStreak}</div>
-          <div className="text-txt-secondary text-xs mt-1">Day streak</div>
-        </Card>
-        <Card className="text-center">
-          <div className="text-3xl font-bold text-accent">
-            {wordsSeen}/{totalWords}
-          </div>
-          <div className="text-txt-secondary text-xs mt-1">Words studied</div>
-        </Card>
-      </div>
-
-      <Card>
-        <div className="text-txt-secondary text-xs font-semibold uppercase tracking-wide mb-3">Last 7 days</div>
-        <div style={{ width: '100%', height: 140 }}>
+        <h2 className={HEADING}>Last 7 days</h2>
+        {/* No outline on a tap; from the keyboard, the day's band and count show where you are. */}
+        <div className="h-44 [&_*]:outline-none!">
           <ResponsiveContainer>
-            <BarChart data={last7Days}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#2E2A22" vertical={false} />
-              <XAxis dataKey="label" stroke="#7A7364" fontSize={11} tickLine={false} axisLine={false} />
+            {/* The side margins take back half a gap, so the end bars line up with the rest of the page. */}
+            <BarChart data={last7Days} margin={{ top: 0, right: -5, bottom: 0, left: -5 }} barCategoryGap={5}>
+              <XAxis dataKey="label" height={24} interval={0} tickLine={false} axisLine={false} tick={DayLabel} />
               <YAxis hide />
+              {/* Named colors, not their values, so the chart changes with the look. */}
               <Tooltip
-                contentStyle={{ background: '#17140F', border: '1px solid #2E2A22', borderRadius: 8 }}
-                labelStyle={{ color: '#FAF7F0' }}
+                cursor={{ fill: 'var(--color-app-card)' }}
+                contentStyle={{
+                  background: 'var(--color-app-surface)',
+                  border: '1px solid var(--color-edge)',
+                  borderRadius: 10,
+                }}
+                labelStyle={{ color: 'var(--color-txt-primary)', fontWeight: 600 }}
+                itemStyle={{ color: 'var(--color-txt-primary)' }}
               />
-              <Bar dataKey="reviewed" fill="#E8B23D" radius={[4, 4, 0, 0]} />
+              <Bar
+                dataKey="reviewed"
+                radius={[5, 5, 0, 0]}
+                shape={(bar) => <Rectangle {...bar} className={bar.index === TODAY ? 'fill-bar' : 'fill-bar/60'} />}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>
-      </Card>
 
-      <Card>
-        <div className="text-txt-secondary text-xs font-semibold uppercase tracking-wide mb-3">Known by level</div>
-        <div className="flex flex-col gap-3">
+        <h2 className={HEADING}>Known by level</h2>
+        <div className="flex flex-col gap-4">
           {knownByLevel.map((g) => (
-            <div key={g.id}>
-              <div className="flex justify-between text-sm mb-1">
-                <span>
-                  {g.icon} {g.name}
-                </span>
-                <span className="text-txt-secondary">
-                  {g.known}/{g.total}
-                </span>
-              </div>
-              <ProgressBar value={(g.known / g.total) * 100} />
-            </div>
+            <LabelledBar key={g.id} label={g.name} value={g.known} outOf={g.total} />
           ))}
         </div>
-      </Card>
 
-      <div className="text-txt-tertiary text-xs text-center pb-2">Longest streak: {longestStreak} days</div>
+        <div className="mt-7 pt-5 border-t border-border flex flex-col gap-4">
+          <LabelledBar label={`XP level ${level}`} value={into} outOf={span} unit="XP" />
+          <div className="flex justify-between items-baseline text-[15px] leading-5">
+            <span>Longest streak</span>
+            <span className="text-txt-secondary text-sm">{longestStreak} days</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The last bar. */
+const TODAY = 6;
+
+function DayLabel({ x, y, index, payload }: { x: number | string; y: number | string; index: number; payload: { value: string } }) {
+  return (
+    <text
+      x={x}
+      y={y}
+      dy={10}
+      textAnchor="middle"
+      className={`text-[13px] ${index === TODAY ? 'fill-txt-primary font-semibold' : 'fill-txt-secondary'}`}
+    >
+      {payload.value}
+    </text>
+  );
+}
+
+function Stat({ value, outOf, children }: { value: number; outOf?: number; children: ReactNode }) {
+  return (
+    <div>
+      <p className="text-lg leading-10 text-txt-secondary">
+        <span className="mr-0.5 text-[32px] font-semibold tracking-[-0.03em] text-txt-primary">{value}</span>
+        {outOf !== undefined && `/${outOf}`}
+      </p>
+      <div className="flex items-center gap-1.5 text-sm leading-[18px] text-txt-secondary">{children}</div>
+    </div>
+  );
+}
+
+function LabelledBar({ label, value, outOf, unit }: { label: string; value: number; outOf: number; unit?: string }) {
+  return (
+    <div>
+      <div className="mb-[5px] flex justify-between items-baseline gap-3 text-[15px] leading-5">
+        <span>{label}</span>
+        <span className="text-txt-secondary text-sm whitespace-nowrap">
+          {value}/{outOf} {unit}
+        </span>
+      </div>
+      <ProgressBar value={(value / outOf) * 100} />
     </div>
   );
 }

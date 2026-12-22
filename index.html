@@ -3,18 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
-    />
-    <meta name="theme-color" content="#0B0A08" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#191511" />
+    <script>
+      // Shows the saved look from the first paint, so light never flashes dark. Same rule as src/lib/look.ts.
+      (function () {
+        var look;
+        try {
+          look = JSON.parse(localStorage.getItem('thai-quiz-settings')).state.settings.look;
+        } catch (e) {
+          // Nothing saved yet, or not readable: dark.
+        }
+        var light = look === 'light' || (look === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
+        document.documentElement.dataset.look = light ? 'light' : 'dark';
+        document.querySelector('meta[name="theme-color"]').content = light ? '#E9F2F6' : '#191511';
+      })();
+    </script>
     <title>Thai Word Quiz</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
   </head>
   <body>
     <div id="root"></div>

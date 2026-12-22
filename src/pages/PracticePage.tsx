@@ -2,13 +2,25 @@ import { useEffect, useState } from 'react';
 import { PracticeSession } from '../components/practice/PracticeSession';
 import { DailyQuiz } from '../components/quiz/DailyQuiz';
 import { AccentButton, SecondaryButton } from '../components/ui/Button';
-import { Card } from '../components/ui/Card';
-import { ProgressBar } from '../components/ui/ProgressBar';
-import { ArrowRightIcon, SettingsIcon } from '../components/ui/icons';
+import {
+  CardsIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  EarIcon,
+  FlameIcon,
+  LetterIcon,
+  MessageIcon,
+  MicIcon,
+  PlayIcon,
+  RulerIcon,
+  SettingsIcon,
+  SwapIcon,
+  ToneIcon,
+} from '../components/ui/icons';
 import { DAILY_QUIZ_LENGTH } from '../lib/daily-quiz';
 import { todayKey } from '../lib/date-utils';
 import { isExamUnlocked } from '../lib/learner-level';
-import { DRILLS, type DrillMode } from '../lib/practice-modes';
+import { DRILLS, type DrillIcon, type DrillMode } from '../lib/practice-modes';
 import { isSpeechSupported } from '../lib/speech';
 import { isSetFinished, openDailySet, useDailySet, useToday } from '../lib/use-daily-set';
 import { useLearner, useThaiVoice } from '../lib/use-learner';
@@ -18,6 +30,17 @@ import { useAllWords } from '../stores/deck-store';
 import { useNavigationStore } from '../stores/navigation-store';
 import { displayedStreak, useProgressStore } from '../stores/progress-store';
 import { useSettingsStore } from '../stores/settings-store';
+
+const DRILL_ICONS: Record<DrillIcon, typeof CardsIcon> = {
+  cards: CardsIcon,
+  ear: EarIcon,
+  message: MessageIcon,
+  swap: SwapIcon,
+  tone: ToneIcon,
+  mic: MicIcon,
+  ruler: RulerIcon,
+  letter: LetterIcon,
+};
 
 type View = 'start' | 'set-results' | 'continue' | DrillMode;
 
@@ -47,6 +70,17 @@ function setDetail(session: DailySession | null): string {
   if (session.answered >= session.total) return `Today's set · ${session.queue.length} missed to retry`;
   if (session.answered === 0) return `Today's set · ${session.total} questions`;
   return `Today's set · ${session.answered} of ${session.total}`;
+}
+
+/** One small block per minute or question. The count is in the text beside it, so screen readers skip this. */
+function Ticks({ total, done, className, onClass, offClass }: { total: number; done: number; className: string; onClass: string; offClass: string }) {
+  return (
+    <div aria-hidden="true" className={`flex ${className}`}>
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className={`flex-1 rounded-[2px] ${i < done ? onClass : offClass}`} />
+      ))}
+    </div>
+  );
 }
 
 function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
@@ -80,95 +114,102 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
 
   const setScore = result && (
     <>
-      <span>Today's set</span>
-      <span className="text-success font-semibold">
-        ✓ {result.correct}/{result.total}
+      <span className="flex-1 text-left font-medium">Today's set</span>
+      <CheckIcon className="w-5 h-5 text-txt-secondary" />
+      <span className="font-semibold">
+        {result.correct}/{result.total}
       </span>
     </>
   );
+  const scoreRow = 'mt-4 min-h-12 px-4 flex items-center gap-2 rounded-lg border border-border bg-app-card';
+  const minutes = Math.floor(seconds / 60);
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col p-4 gap-4 overflow-y-auto [&>*]:shrink-0">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Practice</h1>
+    <div className="flex-1 min-h-0 flex flex-col">
+      <header className="shrink-0 h-13 px-5 flex items-center justify-between">
+        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Practice</h1>
         <button
           type="button"
           onClick={() => setTab('settings')}
           aria-label="Settings"
-          className="w-11 h-11 -mr-2 rounded-full text-txt-secondary flex items-center justify-center active:scale-95 transition-transform"
+          className="w-12 h-12 -mr-3 rounded-full text-txt-secondary flex items-center justify-center active:scale-95 transition-transform"
         >
           <SettingsIcon />
         </button>
+      </header>
+
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-1 flex flex-col [&>*]:shrink-0">
+        <section className="pt-[clamp(8px,2.4vh,24px)]">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold leading-5">Today</h2>
+            <span className="flex items-center gap-1.5 text-[15px] text-txt-secondary">
+              <FlameIcon className="w-5 h-5" />
+              Streak <b className="text-base font-semibold text-txt-primary">{streak}</b>
+            </span>
+          </div>
+          <p className="mt-1 mb-3 text-txt-secondary">
+            <b className="mr-1 text-[32px] leading-10 font-semibold tracking-[-0.03em] text-txt-primary">{minutes}</b> /{' '}
+            {goal} min
+          </p>
+          <Ticks
+            total={goal}
+            done={minutes}
+            className={`h-2.5 ${goal > 30 ? 'gap-0.5' : 'gap-1'}`}
+            onClass="bg-bar"
+            // Daylight's track is white, which doesn't show on its ground.
+            offClass="bg-track light:bg-edge/50"
+          />
+          {setScore &&
+            (hasResults ? (
+              <button
+                type="button"
+                onClick={() => onOpen('set-results')}
+                className={`${scoreRow} w-full light:border-edge active:scale-[0.98] transition-transform`}
+              >
+                {setScore}
+                <ChevronDownIcon className="w-5 h-5 -mr-1 -rotate-90 text-txt-secondary" />
+              </button>
+            ) : (
+              <div className={scoreRow}>{setScore}</div>
+            ))}
+        </section>
+
+        <h2 className="mt-[clamp(24px,3.8vh,40px)] mb-3 font-semibold leading-5">Practise one thing</h2>
+        <div className="flex-1 min-h-56 max-h-100 grid grid-cols-2 auto-rows-fr rounded-lg border border-transparent light:border-border bg-app-card">
+          {DRILLS.map((d) => {
+            const Icon = DRILL_ICONS[d.icon];
+            return (
+              <button
+                key={d.id}
+                type="button"
+                onClick={() => startDrill(d.id)}
+                className="px-4 flex items-center gap-3 text-left font-medium border-border not-nth-[-n+2]:border-t odd:border-r -outline-offset-2! active:opacity-60 transition-opacity"
+              >
+                <Icon className="w-[22px] h-[22px] shrink-0 text-txt-secondary" />
+                {d.label}
+              </button>
+            );
+          })}
+        </div>
+        {audioEnabled && thaiVoice === false && (
+          <p role="status" className="mt-3 text-sm text-txt-secondary">
+            No Thai voice found on this device, so words may be silent or sound wrong. You can usually add one in the
+            device's text-to-speech settings.
+          </p>
+        )}
       </div>
 
-      <AccentButton onClick={startContinue} className="h-auto! px-5 py-6 text-left">
-        <span className="flex items-center gap-3 text-3xl font-bold">
-          {/* The variant selector keeps phones from drawing ▶ as an emoji. */}
-          <span aria-hidden="true">{'▶\uFE0E'}</span>
-          Continue
-        </span>
-        <span className="block text-base font-medium mt-2">
-          {result ? `${due} due · ${fresh} new · Lv ${level}` : setDetail(session)}
-        </span>
-        {partway && (
-          <ProgressBar
-            value={(session.answered / session.total) * 100}
-            className="mt-4 bg-app-bg/20! [&>div]:bg-none [&>div]:bg-app-bg"
-          />
-        )}
-      </AccentButton>
-
-      <Card>
-        <div className="flex items-center gap-3 text-sm">
-          <span className="font-semibold">Today</span>
-          <span className="text-txt-secondary whitespace-nowrap">
-            {Math.floor(seconds / 60)} / {goal} min
-          </span>
-          <ProgressBar value={Math.min(100, (seconds / 60 / goal) * 100)} className="flex-1" />
-          <span className="font-semibold whitespace-nowrap" aria-label={`${streak} day streak`}>
-            🔥 {streak}
-          </span>
-        </div>
-        {setScore &&
-          (hasResults ? (
-            <button
-              type="button"
-              onClick={() => onOpen('set-results')}
-              className="w-full mt-3 -mb-4 h-12 border-t border-border flex items-center gap-2 text-sm text-txt-secondary active:opacity-70"
-            >
-              {setScore}
-              <ArrowRightIcon className="w-4 h-4 ml-auto text-txt-tertiary" />
-            </button>
-          ) : (
-            <div className="mt-3 -mb-4 h-12 border-t border-border flex items-center gap-2 text-sm text-txt-secondary">
-              {setScore}
-            </div>
-          ))}
-      </Card>
-
-      <div className="mt-2 flex flex-col gap-3">
-        <h2 className="font-semibold text-txt-secondary">Practise one thing</h2>
-        <div className="flex flex-wrap gap-2">
-          {DRILLS.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              onClick={() => startDrill(d.id)}
-              className="h-11 px-4 rounded-full bg-app-surface text-sm font-semibold active:scale-[0.98] transition-transform"
-            >
-              {d.label}
-            </button>
-          ))}
-        </div>
-        <div role="status" className="text-sm">
+      <div className="shrink-0 px-5 py-3">
+        {/* Beside Continue, so it's in sight however far the rest is scrolled. */}
+        <div role="status">
           {listeningBlocked && !isSpeechSupported() && (
-            <div className="text-danger">This browser can't read Thai aloud.</div>
+            <p className="pb-3 text-[15px]">This browser can't read Thai aloud.</p>
           )}
           {listeningBlocked && isSpeechSupported() && (
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-danger">Audio pronunciation is off.</span>
+            <div className="pb-3 flex items-center justify-between gap-3 text-[15px]">
+              Audio pronunciation is off.
               <SecondaryButton
-                className="h-11 shrink-0"
+                className="shrink-0"
                 onClick={() => {
                   updateSettings({ audioEnabled: true });
                   onOpen('listening');
@@ -178,13 +219,25 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
               </SecondaryButton>
             </div>
           )}
-          {audioEnabled && thaiVoice === false && (
-            <div className="text-warning text-xs">
-              No Thai voice found on this device, so words may be silent or sound wrong. You can usually add one in the
-              device's text-to-speech settings.
-            </div>
-          )}
         </div>
+        <AccentButton onClick={startContinue} className="h-auto! px-5 pt-4 pb-5 flex items-center gap-4 text-left">
+          <PlayIcon className="w-[34px] h-[34px] shrink-0" />
+          <span className="flex-1 min-w-0">
+            <span className="block text-2xl leading-[30px] tracking-[-0.01em]">Continue</span>
+            <span className="block text-[15px] leading-5 font-medium">
+              {result ? `${due} due · ${fresh} new · Lv ${level}` : setDetail(session)}
+            </span>
+            {partway && (
+              <Ticks
+                total={session.total}
+                done={session.answered}
+                className="mt-3 h-2 gap-[3px]"
+                onClass="bg-on-accent"
+                offClass="bg-on-accent/25 light:bg-transparent light:border light:border-on-accent"
+              />
+            )}
+          </span>
+        </AccentButton>
       </div>
     </div>
   );

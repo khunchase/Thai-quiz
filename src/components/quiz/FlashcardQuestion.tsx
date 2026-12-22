@@ -2,29 +2,31 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { QuizQuestion, Grade } from '../../types/quiz';
 import { gradeForFlashcard, type FlashcardRating } from '../../lib/srs';
-import { ThaiWord } from './ThaiWord';
+import { CheckIcon, CloseIcon } from '../ui/icons';
+import { ANSWER_STYLE } from './answer-style';
 import { ClassifierNote } from './ClassifierNote';
-import { ExerciseLayout, type ExerciseFrame } from './ExerciseLayout';
+import { ExerciseLayout, ExerciseTools, StageMeaning, StageWord, type ExerciseFrame } from './ExerciseLayout';
+import { Romanization } from './Romanization';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
   onAnswered: (grade: Grade, correct: boolean) => void;
 }
 
-const ratingButtons: { rating: FlashcardRating; label: string; color: string }[] = [
-  { rating: 'again', label: "Don't know", color: 'bg-danger/15 text-danger' },
-  { rating: 'hard', label: 'Struggled', color: 'bg-warning/15 text-warning' },
-  { rating: 'good', label: 'Know it', color: 'bg-success/15 text-success' },
-  { rating: 'easy', label: 'Easy', color: 'bg-accent/15 text-accent' },
+const ratingButtons: { rating: FlashcardRating; label: string; Icon?: typeof CheckIcon }[] = [
+  { rating: 'again', label: "Don't know", Icon: CloseIcon },
+  { rating: 'hard', label: 'Struggled' },
+  { rating: 'good', label: 'Know it', Icon: CheckIcon },
+  { rating: 'easy', label: 'Easy' },
 ];
+
+const FACE =
+  'absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-lg border border-transparent light:border-border bg-app-card px-4 text-center [backface-visibility:hidden]';
 
 export function FlashcardQuestion({ question, onAnswered, ...frame }: Props) {
   const [flipped, setFlipped] = useState(false);
   const [grade, setGrade] = useState<Grade | null>(null);
   const { word, direction } = question;
-
-  const front = direction === 'th-en' ? word.thai : word.english;
-  const back = direction === 'th-en' ? word.english : word.thai;
 
   function rate(rating: FlashcardRating) {
     setGrade(gradeForFlashcard(rating));
@@ -44,50 +46,63 @@ export function FlashcardQuestion({ question, onAnswered, ...frame }: Props) {
       playText={word.thai}
       playDisabled={direction === 'en-th' && !flipped}
     >
-      <div className="[perspective:1000px]" onClick={() => setFlipped((f) => !f)}>
+      <div
+        role="button"
+        tabIndex={0}
+        className="flex-[1_0_16rem] flex rounded-lg [perspective:1000px] cursor-pointer"
+        onClick={() => setFlipped((f) => !f)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          setFlipped((f) => !f);
+        }}
+      >
         <motion.div
           animate={{ rotateY: flipped ? 180 : 0 }}
-          transition={{ duration: 0.4 }}
-          className="relative h-56 [transform-style:preserve-3d] cursor-pointer"
+          transition={{ duration: 0.3 }}
+          className="relative flex-1 [transform-style:preserve-3d]"
         >
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-lg bg-app-card border border-border [backface-visibility:hidden]">
+          <div className={FACE} aria-hidden={flipped}>
             {direction === 'th-en' ? (
-              <ThaiWord text={front} pronunciation={word.pronunciation} size="lg" />
+              <StageWord text={word.thai} pronunciation={word.pronunciation} />
             ) : (
-              <div className="text-4xl font-semibold">{front}</div>
+              <StageMeaning text={word.english} />
             )}
-            <div className="text-txt-tertiary text-xs">Tap to flip</div>
+            <div className="text-txt-secondary text-sm">Tap to flip</div>
           </div>
-          <div
-            className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-lg bg-app-card-light border border-border-accent [backface-visibility:hidden]"
-            style={{ transform: 'rotateY(180deg)' }}
-          >
+          <div className={FACE} style={{ transform: 'rotateY(180deg)' }} aria-hidden={!flipped}>
             {direction === 'en-th' ? (
-              <ThaiWord text={back} pronunciation={word.pronunciation} size="md" className="text-accent" />
+              <StageWord text={word.thai} pronunciation={word.pronunciation} />
             ) : (
-              <div className="text-3xl font-semibold text-accent">{back}</div>
+              <StageMeaning text={word.english} />
             )}
-            <div className="text-txt-secondary text-lg">{word.pronunciation ?? word.romanization}</div>
+            <Romanization word={word} />
             <ClassifierNote word={word} compact />
           </div>
         </motion.div>
       </div>
-      {flipped && (
-        <div className="grid grid-cols-2 gap-2">
-          {ratingButtons.map((b) => (
+      <ExerciseTools />
+      {/* The buttons' room is kept while they're hidden, so the card doesn't shrink as it turns. */}
+      <div className={`grid grid-cols-2 gap-2 pb-3 ${flipped ? '' : 'invisible'}`}>
+        {ratingButtons.map(({ rating, label, Icon }) => {
+          const chosen = grade !== null && gradeForFlashcard(rating) === grade;
+          return (
             <button
-              key={b.rating}
-              onClick={() => rate(b.rating)}
+              key={rating}
+              type="button"
+              onClick={() => rate(rating)}
               disabled={grade !== null}
-              className={`py-3 rounded-lg font-semibold text-sm ${b.color} active:scale-[0.97] transition-transform ${
-                grade !== null && gradeForFlashcard(b.rating) !== grade ? 'opacity-30' : ''
-              }`}
+              aria-pressed={chosen}
+              className={`h-14 rounded-lg border flex items-center justify-center gap-2 text-base transition-colors ${
+                ANSWER_STYLE[grade === null ? 'open' : chosen ? 'right' : 'other']
+              } ${chosen ? '' : 'font-medium'}`}
             >
-              {b.label}
+              {Icon && <Icon className="w-5 h-5" />}
+              {label}
             </button>
-          ))}
-        </div>
-      )}
+          );
+        })}
+      </div>
     </ExerciseLayout>
   );
 }

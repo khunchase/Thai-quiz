@@ -5,21 +5,19 @@ import { toneQuizSyllables } from '../../lib/tone';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
-import { ExerciseLayout, type ExerciseFrame } from './ExerciseLayout';
+import { CheckIcon } from '../ui/icons';
+import { AnswerMark } from './AnswerRow';
+import { spokenResult } from './answer-style';
+import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { SyllableRow } from './ToneExplanation';
-import { WordDetails } from './ItemSheet';
+import { WordDetailsRow } from './ItemSheet';
 import { ToneContour } from './ToneContour';
-import { TONE_LABEL as LABEL, TONE_ORDER } from './tone-style';
+import { TonePicker } from './TonePicker';
+import { TONE_LABEL as LABEL, TONE_STYLE } from './tone-style';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
   onAnswered: (grade: Grade, correct: boolean, userAnswer?: string, options?: ScheduleOptions) => void;
-}
-
-function Contour({ tone, className = 'w-7 h-4' }: { tone: Tone; className?: string }) {
-  return (
-    <ToneContour tone={tone} className={className} />
-  );
 }
 
 /**
@@ -29,11 +27,15 @@ function Contour({ tone, className = 'w-7 h-4' }: { tone: Tone; className?: stri
  */
 export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
+  const toneColors = useSettingsStore((s) => s.settings.toneColors);
   const { word } = question;
   const syllables = useMemo(() => toneQuizSyllables(word.thai, word.pronunciation) ?? [], [word]);
   const [picks, setPicks] = useState<Tone[]>([]);
   const [gaveUp, setGaveUp] = useState(false);
   const thaiFont = singleThaiFontClass(fontStyle);
+
+  // A long word gets smaller boxes, four to a row, so the tones to pick stay on screen and an answer moves nothing.
+  const many = syllables.length > 3;
 
   const done = gaveUp || picks.length === syllables.length;
   const current = done ? -1 : picks.length;
@@ -56,101 +58,91 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
       {...frame}
       word={word}
       answered={done}
+      spoken={done ? spokenResult(gaveUp ? 'gave-up' : allRight ? 'right' : 'wrong', syllables.map((s) => LABEL[s.tone]).join(', ')) : ''}
       pendingGrade={grade}
       onNext={next}
+      hideTones={!done}
       playText={word.thai}
       // Hearing it would give the tones away.
       playDisabled={!done}
     >
-      <div className="flex flex-col gap-1 py-2">
-        <div className="text-txt-secondary font-semibold">
-          {syllables.length > 1 ? 'Pick the tone of each syllable' : 'Pick the tone'}
-        </div>
-        <div className="text-txt-tertiary text-sm">{word.english}</div>
-      </div>
-
-      <div className="flex flex-wrap justify-center gap-2">
-        {syllables.map((s, i) => {
-          const answered = i < picks.length || gaveUp;
-          const right = i < picks.length && picks[i] === s.tone;
-          const border =
-            i === current
-              ? 'border-accent bg-accent/10'
-              : !answered
-                ? 'border-border bg-app-surface/40'
-                : right
-                  ? 'border-success bg-success/10'
-                  : 'border-danger bg-danger/10';
-          return (
-            <div key={i} className={`min-w-16 rounded-xl border-2 px-3 pt-2 pb-1.5 flex flex-col items-center ${border}`}>
-              <span
-                className={`${thaiFont} text-4xl font-semibold leading-snug ${
-                  !answered && i !== current ? 'text-txt-tertiary' : 'text-txt-primary'
+      <WordStage label={syllables.length > 1 ? 'Pick the tone of each syllable' : 'Pick the tone'}>
+        <div className={`w-full flex flex-wrap justify-center pt-2 ${many ? 'gap-1.5' : 'gap-2'}`}>
+          {syllables.map((s, i) => {
+            const answered = i < picks.length || gaveUp;
+            const color = toneColors ? TONE_STYLE[s.tone].text : 'text-txt-primary';
+            const right = i < picks.length && picks[i] === s.tone;
+            return (
+              <div
+                key={i}
+                aria-current={i === current ? 'step' : undefined}
+                className={`${many ? 'w-[calc((100%-18px)/4)]' : 'min-w-[84px] px-2'} rounded-lg border-2 pt-1 pb-2 flex flex-col items-center ${
+                  i === current ? 'border-txt-primary bg-app-surface light:bg-app-bg' : 'border-border'
                 }`}
               >
-                {s.thai}
-              </span>
-              <span className="h-10 flex flex-col items-center justify-center text-xs">
-                {answered ? (
-                  <>
-                    <span className="text-txt-secondary">{s.pronunciation}</span>
-                    {right ? (
-                      <span className="text-success font-semibold">✓ {LABEL[s.tone]}</span>
-                    ) : (
-                      <span className="font-semibold">
-                        {i < picks.length && <span className="text-danger line-through mr-1">{LABEL[picks[i]]}</span>}
-                        <span className="text-success">{LABEL[s.tone]}</span>
+                <span
+                  className={`${thaiFont} ${many ? 'text-[28px]' : 'text-[44px]'} font-medium leading-[1.5] ${
+                    answered ? color : i === current ? 'text-txt-primary' : 'text-txt-secondary'
+                  }`}
+                >
+                  {s.thai}
+                </span>
+                <span className={`min-h-[74px] flex flex-col items-center justify-start gap-1 font-medium ${many ? 'text-xs' : 'text-sm'}`}>
+                  {answered ? (
+                    <>
+                      <span className={`flex flex-col items-center gap-1 text-base leading-5 ${color}`}>
+                        {s.pronunciation}
+                        {toneColors && <ToneContour tone={s.tone} className="w-9 h-4" />}
                       </span>
-                    )}
-                  </>
-                ) : i === current ? (
-                  <span className="text-accent font-semibold">?</span>
-                ) : null}
-              </span>
-            </div>
-          );
-        })}
-      </div>
+                      {right ? (
+                        <span className={`h-6 rounded-full bg-right text-on-right inline-flex items-center font-semibold ${many ? 'px-1 gap-px' : 'px-2 gap-1'}`}>
+                          <AnswerMark state="right" className={many ? 'w-3 h-3' : 'w-4 h-4'} />
+                          {LABEL[s.tone]}
+                        </span>
+                      ) : (
+                        <>
+                          {i < picks.length && (
+                            <span className={`inline-flex items-center text-txt-secondary ${many ? 'gap-px' : 'gap-1'}`}>
+                              <AnswerMark state="wrong" className={many ? 'w-3 h-3' : 'w-4 h-4'} />
+                              <span className="line-through">{LABEL[picks[i]]}</span>
+                            </span>
+                          )}
+                          <span className="font-semibold">{LABEL[s.tone]}</span>
+                        </>
+                      )}
+                    </>
+                  ) : i === current ? (
+                    <span className="pt-2 text-xl font-semibold">?</span>
+                  ) : null}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-2 text-base text-txt-secondary">{word.english}</div>
+      </WordStage>
 
       {!done && (
-        <>
-          <div className="grid grid-cols-5 gap-2">
-            {TONE_ORDER.map(({ tone, label }) => (
-              <button
-                key={tone}
-                type="button"
-                onClick={() => pick(tone)}
-                className="rounded-xl border border-border bg-app-card py-3 flex flex-col items-center gap-1 text-txt-primary active:scale-95 active:bg-app-surface transition"
-              >
-                <Contour tone={tone} />
-                <span className="text-sm font-bold">{label}</span>
-              </button>
-            ))}
-          </div>
-          <div className="flex justify-center">
+        <div className="flex flex-col">
+          <TonePicker onPick={pick} />
+          <UnderAnswers>
             <GhostButton onClick={() => setGaveUp(true)}>I don't know</GhostButton>
-          </div>
-        </>
+          </UnderAnswers>
+        </div>
       )}
 
       {done && (
-        <div className="flex flex-col gap-2">
-          <div className={`text-center font-bold ${allRight ? 'text-success' : 'text-danger'}`}>
-            {allRight
-              ? 'Correct!'
-              : gaveUp
-                ? 'Here’s why'
-                : `${rightCount} of ${syllables.length} right`}
+        <div className="flex flex-col gap-3 pb-3">
+          <div className="flex items-center justify-center gap-1.5 text-lg font-semibold">
+            {allRight && <CheckIcon className="w-5 h-5 [stroke-width:2.6]" />}
+            {allRight ? 'Correct!' : gaveUp ? 'Here’s why' : `${rightCount} of ${syllables.length} right`}
           </div>
-          <div className="rounded-xl border border-border bg-app-surface/60 px-4 py-2 flex flex-col">
+          <div className="rounded-lg border border-transparent light:border-border bg-app-card px-4 py-2 flex flex-col">
             {syllables.map((s, i) => (
               <SyllableRow key={i} s={s} thaiFont={thaiFont} />
             ))}
           </div>
-          {/* The word itself: what it means, its parts and an example. */}
-          <div className="mt-2 rounded-xl border border-border bg-app-card px-4">
-            <WordDetails word={word} />
-          </div>
+          <WordDetailsRow word={word} />
         </div>
       )}
     </ExerciseLayout>
