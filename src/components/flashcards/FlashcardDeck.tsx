@@ -5,6 +5,7 @@ import type { Word } from '../../types/word';
 import { useProgressStore } from '../../stores/progress-store';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GRADE_KNOWN, GRADE_GIVE_UP } from '../../lib/srs';
+import { usePracticeClock } from '../../lib/use-practice-clock';
 import { BreakdownHeadword, WordBreakdown } from '../quiz/WordBreakdown';
 import { ToneExplanation } from '../quiz/ToneExplanation';
 import { ClassifierNote } from '../quiz/ClassifierNote';
@@ -30,6 +31,7 @@ export function FlashcardDeck({ words, bookName, onExit }: Props) {
   const [known, setKnown] = useState(0);
   const [learning, setLearning] = useState(0);
   const [finished, setFinished] = useState(false);
+  const markAnswer = usePracticeClock(!finished);
 
   const word = words[index];
 
@@ -38,6 +40,7 @@ export function FlashcardDeck({ words, bookName, onExit }: Props) {
     recordAnswer(word.id, status === 'known' ? GRADE_KNOWN : GRADE_GIVE_UP, status === 'known', {
       markedKnown: status === 'known',
     });
+    markAnswer();
     if (status === 'known') setKnown((k) => k + 1);
     else setLearning((l) => l + 1);
     setFlipped(false);

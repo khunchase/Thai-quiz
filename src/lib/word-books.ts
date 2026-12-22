@@ -1,6 +1,7 @@
-import type { Category, Word } from '../types/word';
+import type { Word } from '../types/word';
 import type { ReviewState } from '../types/progress';
-import { isKnown } from './srs';
+import { knownCount } from './learner-level';
+import type { WordGroup } from './word-groups';
 
 export const BOOK_SIZE = 50;
 
@@ -12,25 +13,20 @@ export interface WordBook {
 }
 
 /**
- * Groups words into ~50-word "books" for flashcard study. Chunks within
- * category (rather than a flat slice across the whole deck) so each book
- * stays topically coherent; a category over BOOK_SIZE splits into
- * "Book 1", "Book 2", etc. in its existing (curated) word order.
+ * Splits each word group into ~50-word "books" for flashcard study. A group
+ * over BOOK_SIZE becomes "Book 1", "Book 2", etc. in its existing word order;
+ * a smaller one stays whole.
  */
-export function buildWordBooks(words: Word[], categories: Category[]): WordBook[] {
+export function buildWordBooks(groups: WordGroup[]): WordBook[] {
   const books: WordBook[] = [];
-  for (const category of categories) {
-    const categoryWords = words.filter((w) => w.categoryId === category.id);
-    if (categoryWords.length === 0) continue;
-
-    const chunkCount = Math.ceil(categoryWords.length / BOOK_SIZE);
+  for (const group of groups) {
+    const chunkCount = Math.ceil(group.words.length / BOOK_SIZE);
     for (let i = 0; i < chunkCount; i++) {
-      const chunk = categoryWords.slice(i * BOOK_SIZE, (i + 1) * BOOK_SIZE);
       books.push({
-        id: `${category.id}-book${i + 1}`,
-        name: chunkCount > 1 ? `${category.name} — Book ${i + 1}` : category.name,
-        icon: category.icon,
-        words: chunk,
+        id: `${group.id}-book${i + 1}`,
+        name: chunkCount > 1 ? `${group.name} — Book ${i + 1}` : group.name,
+        icon: group.icon,
+        words: group.words.slice(i * BOOK_SIZE, (i + 1) * BOOK_SIZE),
       });
     }
   }
@@ -38,6 +34,5 @@ export function buildWordBooks(words: Word[], categories: Category[]): WordBook[
 }
 
 export function bookMasteryCount(book: WordBook, reviewStates: Record<string, ReviewState>) {
-  const known = book.words.filter((w) => isKnown(reviewStates[w.id])).length;
-  return { known, total: book.words.length };
+  return { known: knownCount(book.words, reviewStates), total: book.words.length };
 }

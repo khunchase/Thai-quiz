@@ -2,27 +2,36 @@ import { useState } from 'react';
 import type { Grade } from '../../types/quiz';
 import type { Word } from '../../types/word';
 import { gradeForMultipleChoice, type ScheduleOptions } from '../../lib/srs';
+import { usePracticeClock } from '../../lib/use-practice-clock';
 import { useDailyStore } from '../../stores/daily-store';
 import { useAllWords } from '../../stores/deck-store';
 import { displayedStreak, useProgressStore } from '../../stores/progress-store';
-import { AccentButton } from '../ui/Button';
+import { AccentButton, GhostButton } from '../ui/Button';
 import { ProgressBar } from '../ui/ProgressBar';
 import { QuestionRenderer } from './QuestionRenderer';
 import { ThaiWord } from './ThaiWord';
 import { WordPopup } from './WordBreakdown';
 
-/** Runs the Daily Quiz in the daily store: its questions, then the missed ones again, then the score. */
-export function DailyQuiz({ onExit }: { onExit: () => void }) {
+interface Props {
+  onExit: () => void;
+  /** Goes on to more practice from the score; left out when only looking back at it. */
+  onKeepGoing?: () => void;
+}
+
+/** Runs today's set from the daily store: its questions, then the missed ones again, then the score. */
+export function DailyQuiz({ onExit, onKeepGoing }: Props) {
   const session = useDailyStore((s) => s.session);
   const recordAnswer = useProgressStore((s) => s.recordAnswer);
+  const markAnswer = usePracticeClock(!!session?.queue.length);
   if (!session) return null;
 
   const question = session.queue[0];
-  if (!question) return <DailySummary onExit={onExit} />;
+  if (!question) return <DailySummary onExit={onExit} onKeepGoing={onKeepGoing} />;
 
   const retrying = session.answered >= session.total;
 
   function advance(correct: boolean, missedWordIds: string[]) {
+    markAnswer();
     useDailyStore.getState().answer(correct, missedWordIds);
     const after = useDailyStore.getState().session;
     if (after && !after.queue.length) {
@@ -51,7 +60,7 @@ export function DailyQuiz({ onExit }: { onExit: () => void }) {
       <QuestionRenderer
         key={question.id}
         question={question}
-        title="Daily Quiz"
+        title="Today's set"
         subtitle={retrying ? `Try again · ${session.queue.length} left` : `${session.answered + 1} of ${session.total}`}
         onExit={onExit}
         onAnswered={handleAnswered}
@@ -65,7 +74,7 @@ export function DailyQuiz({ onExit }: { onExit: () => void }) {
 }
 
 /** The day's score and the words that were missed. */
-function DailySummary({ onExit }: { onExit: () => void }) {
+function DailySummary({ onExit, onKeepGoing }: Props) {
   const session = useDailyStore((s) => s.session)!;
   const words = useAllWords();
   const streak = useProgressStore((s) => displayedStreak(s.currentStreak, s.lastActiveDate));
@@ -76,12 +85,11 @@ function DailySummary({ onExit }: { onExit: () => void }) {
     <div className="flex-1 min-h-0 flex flex-col p-4 gap-5 overflow-y-auto">
       <div className="text-center pt-8">
         <div className="text-5xl">🎉</div>
-        <div className="text-2xl font-bold mt-4">Daily Quiz done</div>
+        <div className="text-2xl font-bold mt-4">Today's set done</div>
         <div className="text-5xl font-bold text-accent mt-4">
           {session.correct}/{session.total}
         </div>
         <div className="text-txt-secondary text-sm mt-2">right on the first try · 🔥 {streak} day streak</div>
-        <div className="text-txt-tertiary text-xs mt-1">A new quiz is ready tomorrow.</div>
       </div>
 
       {missed.length > 0 && (
@@ -101,8 +109,17 @@ function DailySummary({ onExit }: { onExit: () => void }) {
         </div>
       )}
 
-      <div className="mt-auto">
-        <AccentButton onClick={onExit}>Done</AccentButton>
+      <div className="mt-auto flex flex-col gap-2">
+        {onKeepGoing ? (
+          <>
+            <AccentButton onClick={onKeepGoing}>Keep going</AccentButton>
+            <GhostButton onClick={onExit} className="h-11">
+              Done
+            </GhostButton>
+          </>
+        ) : (
+          <AccentButton onClick={onExit}>Done</AccentButton>
+        )}
       </div>
       {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
     </div>

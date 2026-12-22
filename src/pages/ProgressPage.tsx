@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid } from 'recharts';
-import { useAllWords, useAllCategories } from '../stores/deck-store';
+import { useAllWords } from '../stores/deck-store';
 import { useProgressStore, displayedStreak } from '../stores/progress-store';
-import { isKnown } from '../lib/srs';
+import { knownCount } from '../lib/learner-level';
+import { groupWords } from '../lib/word-groups';
 import { xpProgress } from '../lib/level';
 import { dateKey } from '../lib/date-utils';
 import { Card } from '../components/ui/Card';
@@ -10,7 +11,6 @@ import { ProgressBar } from '../components/ui/ProgressBar';
 
 export function ProgressPage() {
   const words = useAllWords();
-  const categories = useAllCategories();
   const reviewStates = useProgressStore((s) => s.reviewStates);
   const xp = useProgressStore((s) => s.xp);
   const currentStreak = useProgressStore((s) => displayedStreak(s.currentStreak, s.lastActiveDate));
@@ -19,16 +19,16 @@ export function ProgressPage() {
 
   const { level, into, span } = xpProgress(xp);
 
-  const masteryByCategory = useMemo(
+  const knownByLevel = useMemo(
     () =>
-      categories
-        .map((c) => {
-          const catWords = words.filter((w) => w.categoryId === c.id);
-          const mastered = catWords.filter((w) => isKnown(reviewStates[w.id])).length;
-          return { name: c.name, icon: c.icon, total: catWords.length, mastered };
-        })
-        .filter((c) => c.total > 0),
-    [words, categories, reviewStates]
+      groupWords(words).map((g) => ({
+        id: g.id,
+        name: g.name,
+        icon: g.icon,
+        total: g.words.length,
+        known: knownCount(g.words, reviewStates),
+      })),
+    [words, reviewStates]
   );
 
   const last7Days = useMemo(() => {
@@ -94,21 +94,19 @@ export function ProgressPage() {
       </Card>
 
       <Card>
-        <div className="text-txt-secondary text-xs font-semibold uppercase tracking-wide mb-3">
-          Mastery by category
-        </div>
+        <div className="text-txt-secondary text-xs font-semibold uppercase tracking-wide mb-3">Known by level</div>
         <div className="flex flex-col gap-3">
-          {masteryByCategory.map((c) => (
-            <div key={c.name}>
+          {knownByLevel.map((g) => (
+            <div key={g.id}>
               <div className="flex justify-between text-sm mb-1">
                 <span>
-                  {c.icon} {c.name}
+                  {g.icon} {g.name}
                 </span>
-                <span className="text-txt-tertiary">
-                  {c.mastered}/{c.total}
+                <span className="text-txt-secondary">
+                  {g.known}/{g.total}
                 </span>
               </div>
-              <ProgressBar value={(c.mastered / c.total) * 100} />
+              <ProgressBar value={(g.known / g.total) * 100} />
             </div>
           ))}
         </div>

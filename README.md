@@ -37,24 +37,26 @@ account or backend required.
   that class, and the classic memory sentence (ไก่จิกเด็กตายบนปากโอ่ง for mid,
   ผีฝากถุงข้าวสารให้ฉัน for high). Each of the 42 consonants is its own
   review item.
-- **Daily Quiz** — one 20-question set a day that mixes multiple choice, word
-  in context (fill the blank in an example sentence), typed answers, matching
-  pairs, connector sentences and word order; nothing that needs sound and no
-  tone-rule drills. Words come from your own progress: due for review, still
-  learning, and some new ones. Typed answers only ask words you've already met.
-  Missed questions come back at the end until you get them right, then it's done
-  until tomorrow. You can leave midway and pick it up again the same day on the
-  same device.
-- **Both directions** — Thai script → English and English → Thai, mixed or
-  fixed via Settings.
+- **Practice** — one Continue button that decides what to ask. The first
+  Continue of the day plays today's set: 20 questions mixing multiple choice,
+  word in context (fill the blank in an example sentence), typed answers,
+  matching pairs, connector sentences and word order. Words come from your own
+  progress: due for review, still learning, and some new ones. Missed questions
+  come back at the end until you get them right, and you can leave midway and
+  pick the set up again the same day on the same device. After that, Continue
+  plays rounds of 10 built from your latest answers. Any single quiz is one tap
+  away under "Practise one thing", and minutes practised count toward a daily
+  goal.
+- **Both directions** — Thai script → English and English → Thai. Multiple choice
+  and typed answers are mixed or fixed to one direction via Settings.
 - **Spaced repetition** — an SM-2 scheduler tracks per-word ease/interval so
   words you struggle with resurface sooner.
-- **1,600+ word starter deck**, levels 1–5 on every word except the connectors, across 29 categories (greetings, numbers, family,
+- **1,600+ word starter deck**, levels 1–5 on every word except the connectors, covering everyday topics (greetings, numbers, family,
   food, colors, time, verbs, places, animals, adjectives, pronouns, body
   parts, health, clothing, weather & nature, transportation, technology,
   shopping, work, school, emotions, household items, directions/question
-  words, conjunctions & connectors, and classifiers), plus a Words tab to add, edit, and delete your own words and
-  categories.
+  words, conjunctions & connectors, and classifiers). The Words tab lists them by level, searches all of them, and
+  lets you add, edit, and delete your own words.
 - **Textbook romanization** — pronunciations follow the Thai Language
   Station convention (khɔ̀ɔp khun, chɯ̂ɯ, rooŋ riian); typed answers also
   accept plain-keyboard spellings (khop khun, chue, rong rian).
@@ -64,14 +66,14 @@ account or backend required.
 - **Classifiers** — the back of a noun's flashcard (and its details sheet)
   shows the classifier used to count it, with an example: หมา → ตัว
   (หมา สอง ตัว, two dogs). About 370 nouns are mapped to 38 classifiers
-  (ตัว, คน, อัน, ใบ, ลูก, คัน, เล่ม, หลัง, เครื่อง, แห่ง, คู่…), and a
-  *Classifiers* category lets you study the classifiers themselves.
+  (ตัว, คน, อัน, ใบ, ลูก, คัน, เล่ม, หลัง, เครื่อง, แห่ง, คู่…), and the
+  classifiers themselves are in the word list too.
 - **Audio pronunciation** via the browser's built-in speech synthesis
   (`th-TH` voice when available).
 - **Thai script practice mode** — hides romanization hints so you read the
   Thai script directly.
 - **Progress dashboard** — level/XP bar, day streak, 7-day activity chart,
-  and mastery-by-category breakdown.
+  and words known by level.
 
 ## Stack
 
@@ -83,6 +85,7 @@ Vite + React 19 + TypeScript, Tailwind CSS v4, Zustand (persisted to
 ```bash
 npm install
 npm run dev      # start dev server
+npm test          # unit tests (Vitest)
 npm run lint      # oxlint
 npm run build     # typecheck + production build
 ```

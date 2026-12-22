@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Word, WordPart } from '../../types/word';
-import { useAllWords, useAllCategories } from '../../stores/deck-store';
+import { useAllWords } from '../../stores/deck-store';
 import { AudioButton } from './AudioButton';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { type SyllableTone } from '../../lib/tone';
@@ -170,7 +170,6 @@ interface PeekProps {
 
 /** A word's card on top of everything: the word, how to say it, what it means, and what it's made of. */
 function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
-  const category = useAllCategories().find((c) => c.id === word.categoryId);
   const parts = word.breakdown && word.breakdown.length >= 2 ? word.breakdown : null;
   const groups = useMemo(() => partSyllables(word), [word]);
 
@@ -219,11 +218,6 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
           <div className="text-txt-tertiary text-sm text-center">Not in your word list yet. Tap play to hear it.</div>
         )}
         <AudioButton text={word.thai} />
-        {category && (
-          <span className="mt-1 px-3 py-1 rounded-lg bg-accent/15 text-accent text-sm font-semibold">
-            {category.icon} {category.name}
-          </span>
-        )}
 
         {parts && (
           <div className="w-full flex flex-col gap-2 mt-4 pt-4 border-t border-border">

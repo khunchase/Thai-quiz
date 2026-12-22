@@ -8,13 +8,15 @@ import { withExampleSentence } from '../data/example-sentences';
 
 /** Built-in words, with breakdowns filled in for compounds whose entries lack one, and an example sentence for each. */
 const BUILTIN_WORDS = STARTER_WORDS.map((w) => withExampleSentence(withExtraBreakdown(w)));
-import { BUILTIN_CATEGORIES } from '../data/categories';
 import { generateId } from '../lib/id';
+
+/** Where words added without a category go. */
+export const MY_WORDS_CATEGORY: Category = { id: 'my-words', name: 'My words', icon: '⭐', custom: true };
 
 interface DeckStore {
   customWords: Word[];
   customCategories: Category[];
-  addWord: (input: { thai: string; romanization: string; english: string; categoryId: string; level?: WordLevel }) => Word;
+  addWord: (input: { thai: string; romanization: string; english: string; categoryId?: string; level?: WordLevel }) => Word;
   updateWord: (id: string, updates: Partial<Pick<Word, 'thai' | 'romanization' | 'english' | 'categoryId' | 'level'>>) => void;
   deleteWord: (id: string) => void;
   addCategory: (name: string, icon: string) => Category;
@@ -29,8 +31,14 @@ export const useDeckStore = create<DeckStore>()(
       customCategories: [],
 
       addWord: (input) => {
-        const word: Word = { id: generateId('word'), custom: true, ...input };
-        set((state) => ({ customWords: [...state.customWords, word] }));
+        const word: Word = { id: generateId('word'), custom: true, ...input, categoryId: input.categoryId ?? MY_WORDS_CATEGORY.id };
+        set((state) => ({
+          customWords: [...state.customWords, word],
+          customCategories:
+            word.categoryId === MY_WORDS_CATEGORY.id && !state.customCategories.some((c) => c.id === MY_WORDS_CATEGORY.id)
+              ? [...state.customCategories, MY_WORDS_CATEGORY]
+              : state.customCategories,
+        }));
         return word;
       },
 
@@ -66,9 +74,4 @@ export const useDeckStore = create<DeckStore>()(
 export function useAllWords(): Word[] {
   const customWords = useDeckStore((s) => s.customWords);
   return useMemo(() => [...BUILTIN_WORDS, ...customWords.map(withExtraBreakdown)], [customWords]);
-}
-
-export function useAllCategories(): Category[] {
-  const customCategories = useDeckStore((s) => s.customCategories);
-  return useMemo(() => [...BUILTIN_CATEGORIES, ...customCategories], [customCategories]);
 }

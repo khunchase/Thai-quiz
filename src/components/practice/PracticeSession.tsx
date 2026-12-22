@@ -1,0 +1,170 @@
+import { useEffect, useState } from 'react';
+import type { Grade, QuizQuestion } from '../../types/quiz';
+import type { ScheduleOptions } from '../../lib/srs';
+import { todayKey } from '../../lib/date-utils';
+import { practicePool } from '../../lib/learner-level';
+import { drillTitle, type DrillMode } from '../../lib/practice-modes';
+import { buildRound } from '../../lib/practice-round';
+import { LISTEN_ITEM_PREFIX, generateQuiz } from '../../lib/quiz-generator';
+import { hasThaiVoice } from '../../lib/speech';
+import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX } from '../../lib/tone';
+import { isSetFinished } from '../../lib/use-daily-set';
+import { roundOptions } from '../../lib/use-learner';
+import { usePracticeClock, usePracticeSeconds } from '../../lib/use-practice-clock';
+import { useDailyStore } from '../../stores/daily-store';
+import { useAllWords } from '../../stores/deck-store';
+import { useNavigationStore } from '../../stores/navigation-store';
+import { displayedStreak, useProgressStore } from '../../stores/progress-store';
+import { useSettingsStore } from '../../stores/settings-store';
+import { DailyQuiz } from '../quiz/DailyQuiz';
+import { QuestionRenderer } from '../quiz/QuestionRenderer';
+import { AccentButton } from '../ui/Button';
+import { RoundCard } from './RoundCard';
+
+type Stage = 'daily-set' | 'asking' | 'round-done' | 'caught-up';
+
+/** Drill questions picked at a time — small, so each batch reflects the latest answers. */
+const BATCH_SIZE = 5;
+/** Words a drill asked this recently sit out the next batch so nothing comes straight back. */
+const RECENT_GAP = 3;
+
+/** Drills that keep their progress apart from the word's own. */
+const ITEM_PREFIX: Partial<Record<DrillMode, string>> = {
+  listening: LISTEN_ITEM_PREFIX,
+  tone: TONE_ITEM_PREFIX,
+  speak: SPEAK_ITEM_PREFIX,
+};
+
+interface Props {
+  /** 'continue' plays today's set first (opened by `openDailySet`), then rounds of 10. */
+  mode: 'continue' | DrillMode;
+  onExit: () => void;
+}
+
+/** Runs questions until Back, Done, or nothing is left to ask. */
+export function PracticeSession({ mode, onExit }: Props) {
+  const words = useAllWords();
+  const recordAnswer = useProgressStore((s) => s.recordAnswer);
+  const streak = useProgressStore((s) => displayedStreak(s.currentStreak, s.lastActiveDate));
+  const minutesToday = Math.floor(usePracticeSeconds(todayKey()) / 60);
+  const setUnfinished = useDailyStore((s) => !!s.session?.queue.length);
+  const setQuizActive = useNavigationStore((s) => s.setQuizActive);
+
+  const [questions, setQuestions] = useState<QuizQuestion[]>(() =>
+    mode === 'continue' && !isSetFinished() ? [] : nextQuestions()
+  );
+  const [stage, setStage] = useState<Stage>(() => {
+    if (mode === 'continue' && !isSetFinished()) return 'daily-set';
+    return questions.length ? 'asking' : 'caught-up';
+  });
+  const [index, setIndex] = useState(0);
+  const [answered, setAnswered] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+
+  const asking = stage === 'asking';
+  const markAnswer = usePracticeClock(asking);
+  const questionShowing = asking || (stage === 'daily-set' && setUnfinished);
+  useEffect(() => {
+    setQuizActive(questionShowing);
+    return () => setQuizActive(false);
+  }, [questionShowing, setQuizActive]);
+
+  /** A round for Continue or a batch for a drill, picked from the latest answers. `lastIds`: the questions before it, if any. */
+  function nextQuestions(lastIds?: string[]): QuizQuestion[] {
+    const { settings } = useSettingsStore.getState();
+    const options = roundOptions(words, useProgressStore.getState().reviewStates, settings, hasThaiVoice());
+    if (mode === 'continue') return buildRound({ ...options, previousWordIds: lastIds ?? options.previousWordIds });
+
+    const { reviewStates, level, examUnlocked, direction } = options;
+    const anyLevel = mode === 'connector' || mode === 'order';
+    const pool = anyLevel ? words : practicePool(words, reviewStates, level, examUnlocked, ITEM_PREFIX[mode]);
+    const recent = (lastIds ?? []).slice(-RECENT_GAP);
+    // If too few words are left to keep the recent ones out, they're let back in rather than ending the quiz.
+    for (const excludeWordIds of [recent, recent.slice(-1), []]) {
+      const batch = generateQuiz({
+        words: pool,
+        distractorWords: words,
+        reviewStates,
+        sessionLength: BATCH_SIZE,
+        direction,
+        forceType: mode,
+        excludeWordIds,
+      });
+      if (batch.length) return batch;
+    }
+    return [];
+  }
+
+  function play(next: QuizQuestion[]) {
+    setQuestions(next);
+    setIndex(0);
+    setStage(next.length ? 'asking' : 'caught-up');
+  }
+
+  function playRound() {
+    setAnswered(0);
+    setCorrectCount(0);
+    // The set keeps its own questions, so the round after it starts like any first round.
+    play(nextQuestions(stage === 'daily-set' ? undefined : questions.map((q) => q.word.id)));
+  }
+
+  function handleAnswered(grade: Grade, correct: boolean, _userAnswer?: string, options?: ScheduleOptions) {
+    recordAnswer(questions[index].word.id, grade, correct, options);
+    markAnswer();
+    setAnswered((n) => n + 1);
+    if (correct) setCorrectCount((n) => n + 1);
+    if (index + 1 < questions.length) setIndex(index + 1);
+    else if (mode === 'continue') setStage('round-done');
+    else play(nextQuestions(questions.map((q) => q.word.id)));
+  }
+
+  if (stage === 'daily-set') return <DailyQuiz onExit={onExit} onKeepGoing={playRound} />;
+
+  if (stage === 'round-done') {
+    return (
+      <RoundCard
+        correct={correctCount}
+        total={answered}
+        minutesToday={minutesToday}
+        onContinue={playRound}
+        onDone={onExit}
+      />
+    );
+  }
+
+  if (stage === 'caught-up') {
+    return (
+      <div className="flex-1 min-h-0 flex flex-col items-center justify-center p-6 gap-6 text-center overflow-y-auto">
+        <div className="text-5xl">🎉</div>
+        <div>
+          <div className="text-2xl font-bold">All caught up</div>
+          {answered > 0 && (
+            <div className="text-txt-secondary text-sm mt-2">
+              {answered} answered · {correctCount} correct · 🔥 {streak} day streak
+            </div>
+          )}
+          <div className="text-txt-secondary text-sm mt-2">
+            Everything here is learned — come back when reviews are due.
+          </div>
+        </div>
+        <AccentButton onClick={onExit}>Done</AccentButton>
+      </div>
+    );
+  }
+
+  const question = questions[index];
+  return (
+    <QuestionRenderer
+      key={question.id}
+      question={question}
+      title={mode === 'continue' ? 'Practice' : drillTitle(mode)}
+      subtitle={mode === 'continue' ? `${index + 1} / ${questions.length}` : undefined}
+      onExit={onExit}
+      onAnswered={handleAnswered}
+      // Only swipes mark other words, so a correct one is a "known" swipe.
+      onMarkWord={(wordId, grade, correct) =>
+        recordAnswer(wordId, grade, correct, { countActivity: false, markedKnown: correct })
+      }
+    />
+  );
+}

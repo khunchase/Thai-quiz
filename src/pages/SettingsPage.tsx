@@ -1,11 +1,15 @@
 import { useState } from 'react';
+import type { WordLevel } from '../types/word';
+import { useLearner } from '../lib/use-learner';
 import { offerCalibrationAgain } from '../lib/speak-calibration';
-import { useSettingsStore, type ThaiFontStyle } from '../stores/settings-store';
+import { useSettingsStore, type QuizSettings, type ThaiFontStyle } from '../stores/settings-store';
 import { useProgressStore } from '../stores/progress-store';
 import { useDailyStore } from '../stores/daily-store';
+import { useNavigationStore } from '../stores/navigation-store';
 import { usePwaStore } from '../stores/pwa-store';
 import { Card } from '../components/ui/Card';
 import { GhostButton, SecondaryButton } from '../components/ui/Button';
+import { BackIcon } from '../components/ui/icons';
 import { AccountCard } from '../components/AccountCard';
 import { AppVersionCard } from '../components/AppVersionCard';
 import { ThaiWord } from '../components/quiz/ThaiWord';
@@ -17,10 +21,56 @@ const FONT_STYLES: { id: ThaiFontStyle; label: string }[] = [
   { id: 'loopless', label: 'Loopless' },
 ];
 
+const LEVELS: WordLevel[] = [1, 2, 3, 4, 5];
+const GOALS = [15, 30, 45, 60];
+const DIRECTIONS: { id: QuizSettings['quizDirection']; label: string }[] = [
+  { id: 'both', label: 'Both' },
+  { id: 'th-en', label: 'TH → EN' },
+  { id: 'en-th', label: 'EN → TH' },
+];
+
+/** A row of equal buttons in the style of the Thai font row. */
+function ChoiceRow<T extends string | number>({
+  label,
+  options,
+  value,
+  onChange,
+  caption,
+}: {
+  label: string;
+  options: { id: T; label: string }[];
+  value: T;
+  onChange: (id: T) => void;
+  caption?: string;
+}) {
+  return (
+    <div>
+      <div className="mb-2">{label}</div>
+      <div className="flex gap-2">
+        {options.map((o) => (
+          <button
+            key={String(o.id)}
+            onClick={() => onChange(o.id)}
+            aria-pressed={value === o.id}
+            className={`flex-1 h-11 rounded-lg text-sm font-semibold ${
+              value === o.id ? 'bg-accent text-app-bg' : 'bg-app-surface text-txt-secondary'
+            }`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      {caption && <div className="text-txt-secondary text-xs mt-2">{caption}</div>}
+    </div>
+  );
+}
+
 export function SettingsPage() {
   const settings = useSettingsStore((s) => s.settings);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
   const resetProgress = useProgressStore((s) => s.resetProgress);
+  const setTab = useNavigationStore((s) => s.setTab);
+  const { level, automaticLevel } = useLearner();
   const [confirmReset, setConfirmReset] = useState(false);
   const offlineReady = usePwaStore((s) => s.offlineReady);
   const needRefresh = usePwaStore((s) => s.needRefresh);
@@ -28,16 +78,55 @@ export function SettingsPage() {
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Settings</h1>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => setTab('practice')}
+          aria-label="Back"
+          className="w-11 h-11 shrink-0 rounded-full border border-border bg-app-card flex items-center justify-center active:scale-95 transition-transform"
+        >
+          <BackIcon className="w-5 h-5" />
+        </button>
+        <h1 className="text-2xl font-bold">Settings</h1>
+      </div>
 
       <AccountCard />
+
+      <Card>
+        <div className="text-txt-secondary text-xs font-semibold uppercase tracking-wide mb-3">Practice</div>
+        <div className="flex flex-col gap-5">
+          <ChoiceRow
+            label="Your level"
+            options={[{ id: 0, label: 'Auto' }, ...LEVELS.map((l) => ({ id: l as number, label: String(l) }))]}
+            value={settings.pinnedLevel ?? 0}
+            onChange={(id) => updateSettings({ pinnedLevel: id === 0 ? null : (id as WordLevel) })}
+            caption={
+              settings.pinnedLevel === null
+                ? `Lv ${automaticLevel} (automatic)`
+                : `Lv ${level} (pinned) · new words come from this level`
+            }
+          />
+          <ChoiceRow
+            label="Daily goal"
+            options={GOALS.map((g) => ({ id: g, label: `${g} min` }))}
+            value={settings.dailyGoalMinutes}
+            onChange={(g) => updateSettings({ dailyGoalMinutes: g })}
+          />
+          <ChoiceRow
+            label="Question direction"
+            options={DIRECTIONS}
+            value={settings.quizDirection}
+            onChange={(d) => updateSettings({ quizDirection: d })}
+          />
+        </div>
+      </Card>
 
       <Card>
         <div className="text-txt-secondary text-xs font-semibold uppercase tracking-wide mb-3">Offline mode</div>
         {offlineReady ? (
           <div className="flex items-center gap-2 text-success text-sm font-semibold">
             <span>✓</span>
-            <span>Ready — words, flashcards, and stories work without wifi</span>
+            <span>Ready — words, flashcards and quizzes work without wifi</span>
           </div>
         ) : (
           <div className="flex flex-col gap-2">

@@ -3,7 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import type { QuizQuestion } from '../types/quiz';
 import { retryQuestion } from '../lib/daily-quiz';
 
-/** One day's Daily Quiz, kept on this device so it can be left and picked up again. */
+/** One day's set ("Today's set"), kept on this device so it can be left and picked up again. */
 export interface DailySession {
   date: string;
   total: number;
