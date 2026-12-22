@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { offerCalibrationAgain } from '../lib/speak-calibration';
 import { useSettingsStore, type ThaiFontStyle } from '../stores/settings-store';
 import { useProgressStore } from '../stores/progress-store';
+import { useDailyStore } from '../stores/daily-store';
 import { usePwaStore } from '../stores/pwa-store';
 import { Card } from '../components/ui/Card';
 import { GhostButton, SecondaryButton } from '../components/ui/Button';
@@ -185,6 +186,7 @@ export function SettingsPage() {
                 className="text-danger bg-danger/15"
                 onClick={() => {
                   resetProgress();
+                  useDailyStore.getState().clear();
                   setConfirmReset(false);
                 }}
               >

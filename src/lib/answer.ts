@@ -7,6 +7,11 @@ export function normalizeAnswer(text: string): string {
     .trim();
 }
 
+/** Drops a leading "to", "a", "an" or "the", so "hire" matches "to hire". */
+function withoutLeadingArticle(normalized: string): string {
+  return normalized.replace(/^(?:to|an?|the) (?=\S)/, '');
+}
+
 /** Splits an answer like "watch / look" or "you (polite)" into acceptable alternatives. */
 export function answerAlternatives(correctAnswer: string): string[] {
   const withoutParens = correctAnswer.replace(/\([^)]*\)/g, '').trim();
@@ -18,9 +23,9 @@ export function answerAlternatives(correctAnswer: string): string[] {
 }
 
 export function isTypedAnswerCorrect(userInput: string, correctAnswer: string): boolean {
-  const normalizedInput = normalizeAnswer(userInput);
-  if (!normalizedInput) return false;
-  return answerAlternatives(correctAnswer).some((alt) => normalizeAnswer(alt) === normalizedInput);
+  const input = withoutLeadingArticle(normalizeAnswer(userInput));
+  if (!input) return false;
+  return answerAlternatives(correctAnswer).some((alt) => withoutLeadingArticle(normalizeAnswer(alt)) === input);
 }
 
 /**
