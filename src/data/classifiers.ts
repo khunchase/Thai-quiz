@@ -166,7 +166,8 @@ const WORD_CLASSIFIERS: Record<string, string> = Object.fromEntries([
 
 /** The classifier used to count this word, when it's a countable noun we know one for. */
 export function classifierFor(word: Word): Classifier | undefined {
-  const key = WORD_CLASSIFIERS[word.id];
+  // Quizzes that track their own progress prefix the word's id.
+  const key = WORD_CLASSIFIERS[word.id.replace(/^(tone|speak|listen):/, '')];
   return key ? CLASSIFIERS[key] : undefined;
 }
 

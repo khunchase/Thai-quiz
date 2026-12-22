@@ -12,6 +12,12 @@ function getThaiVoice(): SpeechSynthesisVoice | null {
   return cachedThaiVoice;
 }
 
+/** Whether the device can read Thai aloud; null while its voices aren't known (some browsers never list them). */
+export function hasThaiVoice(): boolean | null {
+  if (!isSpeechSupported() || window.speechSynthesis.getVoices().length === 0) return null;
+  return getThaiVoice() !== null;
+}
+
 /** `speed` scales the default rate, so 0.5 is half the normal reading speed. */
 export function speakThai(text: string, speed = 1): void {
   if (!isSpeechSupported()) return;
