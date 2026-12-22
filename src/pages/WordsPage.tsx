@@ -6,6 +6,7 @@ import { useProgressStore } from '../stores/progress-store';
 import { useSettingsStore, singleThaiFontClass } from '../stores/settings-store';
 import { useNavigationStore } from '../stores/navigation-store';
 import { buildWordBooks, bookMasteryCount, type WordBook } from '../lib/word-books';
+import { groupWords } from '../lib/word-groups';
 import { Card } from '../components/ui/Card';
 import { AccentButton, GhostButton, SecondaryButton } from '../components/ui/Button';
 import { AudioButton } from '../components/quiz/AudioButton';
@@ -110,7 +111,7 @@ export function WordsPage() {
       .map((m) => m.w);
   }, [words, filter, levelFilter, query]);
   const filterCategory = filter ? categories.find((c) => c.id === filter) : null;
-  const wordBooks = buildWordBooks(words, categories);
+  const wordBooks = buildWordBooks(groupWords(words));
 
   function resetForm() {
     setForm({ thai: '', romanization: '', english: '', categoryId: filter ?? categories[0]?.id ?? '' });
