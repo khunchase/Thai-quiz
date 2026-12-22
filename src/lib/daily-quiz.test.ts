@@ -5,6 +5,7 @@ import { CONNECTOR_INFO } from '../data/conjunctions';
 import { STARTER_WORDS } from '../data/starter-words';
 import { generateDailyQuiz, type DailyQuizOptions } from './daily-quiz';
 import { isExamWord } from './learner-level';
+import { createInitialReviewState } from './srs';
 
 const OPEN = STARTER_WORDS.filter((w) => !isExamWord(w));
 
@@ -19,6 +20,18 @@ const levelsOf = (list: QuizQuestion[]) =>
   new Set(list.flatMap((q) => q.pairs ?? [q.word]).filter((w) => !CONNECTOR_INFO[w.id]).map((w) => w.level));
 
 describe('generateDailyQuiz', () => {
+  it('asks typed answers in the set direction, or both ways without one', () => {
+    // Only words seen before are typed, so every word here is still being learned.
+    const states = Object.fromEntries(OPEN.map((w) => [w.id, { ...createInitialReviewState(w.id), intervalDays: 1 }]));
+    const typed = (direction?: DailyQuizOptions['direction']) => {
+      const sets = Array.from({ length: 8 }, () => generateDailyQuiz(OPEN, states, { direction })).flat();
+      return sets.filter((q) => q.type === 'typed').map((q) => q.direction);
+    };
+    expect(typed('th-en')).toEqual(Array(24).fill('th-en'));
+    expect(typed('en-th')).toEqual(Array(24).fill('en-th'));
+    expect(new Set(typed())).toEqual(new Set(['th-en', 'en-th']));
+  });
+
   it('asks multiple choice both ways unless a direction is set', () => {
     expect(directionsOf(questions())).toEqual(new Set(['th-en', 'en-th']));
     expect(directionsOf(questions({ direction: 'th-en' }))).toEqual(new Set(['th-en']));

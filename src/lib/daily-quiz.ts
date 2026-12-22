@@ -132,7 +132,7 @@ function questionId(word: Word): string {
 
 export interface DailyQuizOptions {
   now?: number;
-  /** Which way multiple choice asks. The other types keep their own direction. */
+  /** Which way multiple choice and typed answers ask. The other types only work one way. */
   direction?: Direction | 'both';
   /** New words come from this level first; null or left out, the easiest come first. */
   pinnedLevel?: WordLevel | null;
@@ -181,7 +181,7 @@ export function generateDailyQuiz(
 
   const typeable = typeableIds(words);
   const isConnector = (w: Word) => !!CONNECTOR_INFO[w.id];
-  const randomDirection = () => (Math.random() < 0.5 ? 'th-en' : 'en-th') as QuizQuestion['direction'];
+  const pickDirection = (): Direction => (direction !== 'both' ? direction : Math.random() < 0.5 ? 'th-en' : 'en-th');
 
   function build(type: QuestionType): QuizQuestion | null {
     switch (type) {
@@ -201,7 +201,7 @@ export function generateDailyQuiz(
       case 'typed': {
         // Nobody can type a word they've never seen.
         const word = draw((w) => typeable.has(w.id), false);
-        return word && { id: questionId(word), word, type, direction: randomDirection() };
+        return word && { id: questionId(word), word, type, direction: pickDirection() };
       }
       case 'context': {
         const word = draw((w) => !isConnector(w) && !!contextSentence(w));
@@ -222,7 +222,7 @@ export function generateDailyQuiz(
       default: {
         const word = draw((w) => !isConnector(w));
         if (!word) return null;
-        const asks = direction === 'both' ? randomDirection() : direction;
+        const asks = pickDirection();
         const others = words.filter((w) => w.id === word.id || !tooClose(w, word));
         const options = buildMultipleChoiceOptions(word, asks, others, reviewStates);
         return { id: questionId(word), word, type: 'multiple-choice', direction: asks, options };

@@ -47,8 +47,8 @@ account or backend required.
   plays rounds of 10 built from your latest answers. Any single quiz is one tap
   away under "Practise one thing", and minutes practised count toward a daily
   goal.
-- **Both directions** — Thai script → English and English → Thai. Multiple choice is
-  mixed or fixed to one direction via Settings; typed answers come both ways.
+- **Both directions** — Thai script → English and English → Thai. Multiple choice
+  and typed answers are mixed or fixed to one direction via Settings.
 - **Spaced repetition** — an SM-2 scheduler tracks per-word ease/interval so
   words you struggle with resurface sooner.
 - **1,600+ word starter deck**, levels 1–5 on every word except the connectors, covering everyday topics (greetings, numbers, family,
