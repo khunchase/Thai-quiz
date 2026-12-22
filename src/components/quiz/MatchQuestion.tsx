@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { QuizQuestion } from '../../types/quiz';
 import type { Word } from '../../types/word';
 import { shuffle } from '../../lib/quiz-generator';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { AccentButton, GhostButton } from '../ui/Button';
+import { CheckIcon, CloseIcon } from '../ui/icons';
+import { ANSWER_STYLE, type AnswerState } from './answer-style';
 import { ExerciseHeader, type ExerciseFrame } from './ExerciseLayout';
 import { ToneColoredThai } from './ThaiWord';
+import { fitThai } from './thai-size';
 import { WordPopup } from './WordBreakdown';
 
 interface Props extends ExerciseFrame {
@@ -26,7 +29,7 @@ export function MatchQuestion({ question, onPairsAnswered, ...frame }: Props) {
   const [thaiColumn] = useState(() => shuffle(pairs));
   const [englishColumn] = useState(() => shuffle(pairs));
   const [picked, setPicked] = useState<Tile | null>(null);
-  /** The two tiles of the last wrong try, red until the next tap. */
+  /** The two tiles of the last wrong try, marked until the next tap. */
   const [wrong, setWrong] = useState<Tile[]>([]);
   const [matched, setMatched] = useState<string[]>([]);
   const [missed, setMissed] = useState<string[]>([]);
@@ -63,13 +66,13 @@ export function MatchQuestion({ question, onPairsAnswered, ...frame }: Props) {
 
   function renderTile(word: Word, side: Side) {
     const is = (t: Tile | null) => t?.side === side && t.id === word.id;
-    let style = 'bg-app-card border-border text-txt-primary';
-    if (matched.includes(word.id)) {
-      if (!done) style = 'bg-app-card border-border opacity-30';
-      else if (missed.includes(word.id)) style = 'bg-danger/15 border-danger text-danger';
-      else style = 'bg-success/15 border-success text-success';
-    } else if (wrong.some(is)) style = 'bg-danger/15 border-danger text-danger';
-    else if (is(picked)) style = 'bg-accent/15 border-accent text-txt-primary';
+    const paired = matched.includes(word.id);
+    let state: AnswerState = 'open';
+    if (paired) state = done && missed.includes(word.id) ? 'wrong' : done ? 'right' : 'other';
+    else if (wrong.some(is)) state = 'wrong';
+    const Icon = state === 'wrong' ? CloseIcon : CheckIcon;
+    const marked = paired || state === 'wrong';
+    const markLabel = !paired ? 'Not a pair' : missed.includes(word.id) ? 'Missed' : 'Matched';
 
     return (
       <button
@@ -77,15 +80,29 @@ export function MatchQuestion({ question, onPairsAnswered, ...frame }: Props) {
         type="button"
         onClick={() => tap({ side, id: word.id })}
         aria-pressed={is(picked)}
-        disabled={matched.includes(word.id) && !done}
-        className={`w-full h-20 px-2 rounded-lg border-2 flex items-center justify-center text-center leading-snug transition-colors ${style}`}
+        disabled={paired && !done}
+        className={`relative w-full min-h-[clamp(72px,10.5dvh,96px)] px-2 py-1 rounded-lg border flex items-center justify-center text-center transition-colors ${state === 'wrong' && !paired ? 'line-through' : ''} ${
+          is(picked)
+            ? 'border-txt-primary outline-1 outline-txt-primary bg-app-surface'
+            : `${ANSWER_STYLE[state]} ${paired && !done ? 'opacity-50' : ''}`
+        }`}
       >
         {side === 'thai' ? (
-          <span className={`${singleThaiFontClass(fontStyle)} font-semibold ${word.thai.length > 9 ? 'text-xl' : 'text-3xl'}`}>
-            <ToneColoredThai text={word.thai} pronunciation={word.pronunciation} />
+          <span className="@container w-full">
+            <span
+              className={`${singleThaiFontClass(fontStyle)} block font-medium leading-normal`}
+              style={{ fontSize: fitThai(word.thai, '30px', 20) }}
+            >
+              <ToneColoredThai text={word.thai} pronunciation={word.pronunciation} />
+            </span>
           </span>
         ) : (
-          <span className="text-base font-medium">{word.english}</span>
+          <span className={`leading-snug font-medium ${word.english.length > 30 ? 'text-sm' : 'text-base'}`}>{word.english}</span>
+        )}
+        {marked && (
+          <span role="img" aria-label={markLabel} className="absolute top-1.5 right-1.5">
+            <Icon className="w-4 h-4 [stroke-width:2.8]" />
+          </span>
         )}
       </button>
     );
@@ -95,22 +112,30 @@ export function MatchQuestion({ question, onPairsAnswered, ...frame }: Props) {
   return (
     <div className="flex-1 min-h-0 flex flex-col">
       <ExerciseHeader {...frame} />
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-2 pb-4 flex flex-col gap-4 [&>*]:shrink-0">
-        <div className="text-txt-secondary font-semibold py-2">Match the pairs</div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-2">{thaiColumn.map((w) => renderTile(w, 'thai'))}</div>
-          <div className="flex flex-col gap-2">{(done ? thaiColumn : englishColumn).map((w) => renderTile(w, 'english'))}</div>
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-1 pb-4 flex flex-col gap-4 [&>*]:shrink-0">
+        <h2 className="text-base leading-5 font-medium text-txt-secondary text-center">Match the pairs</h2>
+        <div className="my-auto flex-1 max-h-[540px] grid grid-cols-2 auto-rows-fr gap-2">
+          {thaiColumn.map((w, i) => (
+            <Fragment key={w.id}>
+              {renderTile(w, 'thai')}
+              {renderTile(done ? w : englishColumn[i], 'english')}
+            </Fragment>
+          ))}
         </div>
+      </div>
+      <div className="shrink-0 px-5 pt-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex items-center gap-4 light:border-t light:border-border light:bg-app-card">
         {done ? (
-          <div className="text-txt-tertiary text-xs text-center">Tap a word to see details</div>
+          <div className="flex-1 text-txt-secondary text-sm">Tap a word to see details</div>
         ) : (
-          <GhostButton onClick={giveUp} className="self-center">
+          <GhostButton onClick={giveUp} className="flex-1 h-14 border border-edge">
             I don't know
           </GhostButton>
         )}
-      </div>
-      <div className="shrink-0 px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-        <AccentButton onClick={() => onPairsAnswered?.(missed)} disabled={!done}>
+        <AccentButton
+          onClick={() => onPairsAnswered?.(missed)}
+          disabled={!done}
+          className="w-[clamp(108px,30vw,132px)]! shrink-0 disabled:opacity-100! disabled:bg-app-surface disabled:border-transparent disabled:text-txt-secondary"
+        >
           Next
         </AccentButton>
       </div>

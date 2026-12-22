@@ -12,6 +12,7 @@ import { partsSpellWord, partSyllables } from '../../lib/word-parts';
 import { ToneSiblingsSection } from './ToneSiblings';
 import { PosTag } from './PosTag';
 import { SwipeToMark, SwipeHint } from './SwipeToMark';
+import { useHiddenToneClasses } from './tones-hidden';
 
 
 function useToneColors(): boolean {
@@ -175,7 +176,7 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4"
+      className={`fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 ${useHiddenToneClasses()}`}
       onClick={(e) => {
         e.stopPropagation();
         onClose();

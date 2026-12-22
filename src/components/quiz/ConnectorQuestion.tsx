@@ -5,10 +5,13 @@ import { gradeForMultipleChoice, GRADE_GIVE_UP, GRADE_KNOWN, type ScheduleOption
 import { CONNECTOR_GROUP_LABELS, CONNECTOR_INFO, fillBlank } from '../../data/conjunctions';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
-import { AudioButton } from './AudioButton';
-import { ExerciseLayout, type ExerciseFrame } from './ExerciseLayout';
+import { CheckIcon, CloseIcon } from '../ui/icons';
+import { AnswerRow } from './AnswerRow';
+import { answerState } from './answer-style';
+import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { WordDetailPopup, type ReviewStatus } from './MultipleChoiceQuestion';
 import { ToneColoredSentence } from './ThaiWord';
+import { fitThai } from './thai-size';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
@@ -34,7 +37,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
   const [pending, setPending] = useState<Pending | null>(null);
   const [reviewed, setReviewed] = useState<Record<string, ReviewStatus>>({});
   const [detailWord, setDetailWord] = useState<Word | null>(null);
-  const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
+  const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
   const { word, sentence, options = [] } = question;
   if (!sentence) return null;
 
@@ -74,9 +77,10 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
     setDetailWord(null);
   }
 
-  // The blank isn't filled in; it just turns green (right) or red (wrong).
-  let blankStyle = 'border-accent/70 text-accent';
-  if (answered) blankStyle = correct ? 'border-success bg-success/15 text-success' : 'border-danger bg-danger/15 text-danger';
+  // The blank isn't filled in; it just gets a ✓ or a ✕.
+  let blankStyle = 'border-dashed border-edge text-txt-secondary';
+  if (answered) blankStyle = correct ? 'border-right bg-right text-on-right' : 'border-edge text-txt-secondary';
+  const BlankIcon = correct ? CheckIcon : CloseIcon;
 
   return (
     <ExerciseLayout
@@ -86,86 +90,58 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
       pendingGrade={pending?.grade}
       pendingOptions={{ markedKnown: pending?.markedKnown }}
       onNext={next}
+      ownTools
       playText={fillBlank(sentence, word)}
       // Hearing the sentence would give the answer away.
       playDisabled={!answered}
     >
-      {/* No search icon beside the sentence, so it gets the full width. */}
-      <div className="flex flex-col gap-3 py-2">
-        <div className="text-txt-primary text-xl font-semibold">
-          <Highlighted text={sentence.english} />
-        </div>
-        <div className={`${singleThaiFontClass(fontStyle)} text-3xl font-semibold leading-normal`}>
+      <WordStage label="Which word fits?">
+        <div className={`${thaiFont} pt-1 text-[28px] font-medium leading-normal`}>
           <ToneColoredSentence text={before} />
-          <span className={`inline-block min-w-16 mx-1 px-2 rounded-md border-2 border-dashed text-center ${blankStyle}`}>
-            {answered ? (correct ? '✓' : '✗') : '?'}
+          <span
+            className={`inline-flex align-middle items-center justify-center w-14 h-9 mx-1 rounded-[10px] border-2 text-xl font-semibold ${blankStyle}`}
+          >
+            {answered ? <BlankIcon className="w-5 h-5 [stroke-width:2.6]" /> : '?'}
           </span>
           <ToneColoredSentence text={after ?? ''} />
         </div>
-      </div>
+        <div className="mt-1 text-[17px] leading-6 text-txt-secondary text-balance">
+          <Highlighted text={sentence.english} />
+        </div>
+      </WordStage>
 
-      <div className="grid grid-cols-1 gap-2">
-        {options.map((option) => {
-          const isAnswer = option.word.id === word.id;
-          const isPicked = option.word.id === selected;
-          const reviewStatus = reviewed[option.word.id];
-          let style = 'bg-app-card border-border text-txt-primary';
-          if (answered) {
-            if (isAnswer) style = 'bg-success/15 border-success text-success';
-            else if (isPicked) style = 'bg-danger/15 border-danger text-danger';
-            else style = 'bg-app-card border-border text-txt-tertiary';
-          }
-          return (
-            <div
+      <div className="flex flex-col">
+        <div className="flex flex-col gap-2">
+          {options.map((option) => (
+            <AnswerRow
               key={option.word.id}
-              className={`w-full rounded-lg border transition-colors overflow-hidden flex items-stretch ${style} ${
-                reviewStatus ? 'opacity-50' : ''
-              }`}
+              state={answerState(answered, option.word.id === word.id, option.word.id === selected)}
+              marked={reviewed[option.word.id]}
+              audio={option.text}
+              // Before answering a tap picks it; after, a tap opens its card.
+              onClick={() => (answered ? setDetailWord(option.word) : choose(option.word.id))}
             >
-              <button
-                type="button"
-                // Before answering a tap picks it; after, a tap opens its card.
-                onClick={() => (answered ? setDetailWord(option.word) : choose(option.word.id))}
-                className="flex-1 min-w-0 px-4 py-3 text-left flex items-center gap-3"
-              >
-                <div className={`flex-1 min-w-0 ${singleThaiFontClass(fontStyle)} text-3xl font-semibold`}>
-                  {option.text}
-                </div>
-                {reviewStatus === 'known' && (
-                  <span className="text-success text-lg shrink-0" aria-label="Marked as known">
-                    ✓
-                  </span>
-                )}
-                {reviewStatus === 'learn' && (
-                  <span className="text-warning text-lg shrink-0" aria-label="Marked to learn">
-                    📖
-                  </span>
-                )}
-              </button>
-              <AudioButton text={option.text} variant="zone" />
-            </div>
-          );
-        })}
-      </div>
-
-      {!answered && (
-        <GhostButton onClick={giveUp} className="self-center">
-          I don't know
-        </GhostButton>
-      )}
-      {answered && (
-        <>
-          {group && (
-            <div className="text-center text-sm">
-              <span className="text-txt-tertiary">Relationship: </span>
-              <span className="text-txt-primary font-semibold">{CONNECTOR_GROUP_LABELS[group]}</span>
-            </div>
+              <span className={`${thaiFont} block font-medium leading-normal`} style={{ fontSize: fitThai(option.text, '28px', 20) }}>
+                {option.text}
+              </span>
+            </AnswerRow>
+          ))}
+        </div>
+        <UnderAnswers>
+          {answered ? (
+            <>
+              {group && (
+                <span className="text-sm">
+                  Relationship: <span className="text-txt-primary font-semibold">{CONNECTOR_GROUP_LABELS[group]}</span>
+                </span>
+              )}
+              {group ? 'Tap a word to see details' : 'Tap a word to see details, then swipe to mark it known or to learn'}
+            </>
+          ) : (
+            <GhostButton onClick={giveUp}>I don't know</GhostButton>
           )}
-          <div className="text-txt-tertiary text-xs text-center">
-            Tap a word to see details, then swipe to mark it known or to learn
-          </div>
-        </>
-      )}
+        </UnderAnswers>
+      </div>
 
       {detailWord && (
         <WordDetailPopup
@@ -186,7 +162,7 @@ function Highlighted({ text }: { text: string }) {
     <>
       {parts.map((part, i) =>
         i % 2 === 1 ? (
-          <span key={i} className="text-accent font-bold underline decoration-2 underline-offset-4">
+          <span key={i} className="text-txt-primary font-semibold underline decoration-2 underline-offset-4">
             {part}
           </span>
         ) : (

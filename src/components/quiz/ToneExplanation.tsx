@@ -7,7 +7,7 @@ import { TONE_STYLE } from './tone-style';
 
 export function ToneChip({ tone }: { tone: Tone }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold ${TONE_STYLE[tone].chip}`}>
+    <span data-tone-mark className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold ${TONE_STYLE[tone].chip}`}>
       <ToneContour tone={tone} className="w-4 h-3" />
       {tone}
     </span>
