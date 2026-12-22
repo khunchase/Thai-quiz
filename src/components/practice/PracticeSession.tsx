@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Grade, QuizQuestion } from '../../types/quiz';
 import type { ScheduleOptions } from '../../lib/srs';
 import { todayKey } from '../../lib/date-utils';
-import { practicePool } from '../../lib/learner-level';
+import { isExamWord, practicePool } from '../../lib/learner-level';
 import { pauseListening } from '../../lib/listening-pause';
 import { drillTitle, type DrillMode } from '../../lib/practice-modes';
 import { baseId, buildRound } from '../../lib/practice-round';
@@ -86,7 +86,8 @@ export function PracticeSession({ mode, onExit }: Props) {
     for (const excludeWordIds of [recent, recent.slice(-1), []]) {
       const batch = generateQuiz({
         words: pool,
-        distractorWords: words,
+        // Locked exam words don't show up as wrong answers either.
+        distractorWords: examUnlocked ? words : words.filter((w) => !isExamWord(w)),
         reviewStates,
         sessionLength: BATCH_SIZE,
         direction,
@@ -154,15 +155,18 @@ export function PracticeSession({ mode, onExit }: Props) {
   }
 
   if (stage === 'caught-up') {
+    const nothingToType = mode === 'typed' && !words.some((w) => useProgressStore.getState().reviewStates[w.id]);
     return (
       <div className="flex-1 min-h-0 flex flex-col">
         <div className="flex-1 min-h-0 overflow-y-auto px-5 flex flex-col">
           <div className="my-auto py-6">
             <h1 className="text-[26px] leading-8 font-semibold tracking-[-0.02em]">
-              All caught up <span aria-hidden="true">🎉</span>
+              {nothingToType ? 'No words to type yet' : <>All caught up <span aria-hidden="true">🎉</span></>}
             </h1>
             <p className="mt-2 text-txt-secondary text-base">
-              Everything here is learned — come back when reviews are due.
+              {nothingToType
+                ? "Typing asks words you've already met. Play a round of Continue first."
+                : 'Everything here is learned — come back when reviews are due.'}
             </p>
             {answered > 0 && (
               <p className="mt-4 text-txt-secondary text-base">

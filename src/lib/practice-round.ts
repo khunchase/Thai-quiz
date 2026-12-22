@@ -4,14 +4,18 @@ import type { Direction, QuestionType, QuizQuestion } from '../types/quiz';
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { ORDER_SENTENCES } from '../data/word-order';
 import { isExamWord, levelOf, newWords, practicePool } from './learner-level';
-import { LISTEN_ITEM_PREFIX, buildQuestions, classifyWords, listeningQuizWords, shuffle } from './quiz-generator';
+import { LISTEN_ITEM_PREFIX, buildQuestions, classifyWords, listeningQuizWords } from './quiz-generator';
+import { shuffle } from './shuffle';
 import { isDue, isFullyLearned } from './srs';
+import { contextSentences } from './word-questions';
 
 export const ROUND_SIZE = 10;
 
 const SENTENCE_SLOTS = 2;
 /** One in five of the questions that aren't sentences. */
 const LISTENING_SLOTS = Math.round((ROUND_SIZE - SENTENCE_SLOTS) / 5);
+/** How many of the words picked to be asked on sight are asked in a sentence instead. */
+const FILL_IN_SLOTS = 2;
 const LEARNING_SLOTS = 4;
 const DUE_SLOTS = 3;
 const NEW_SLOTS = 3;
@@ -170,8 +174,11 @@ export function buildRound(options: RoundOptions): QuizQuestion[] {
   const build = (type: QuestionType, list: Word[]) => buildQuestions(type, list, ctx);
 
   const sentences = picks.sentences.flatMap(({ type, word }) => build(type, [word]));
+  // A new word is met on its own first, not in a sentence.
+  const fillIns = shuffle(picks.words.filter((w) => reviewStates[w.id] && contextSentences(w).length)).slice(0, FILL_IN_SLOTS);
   const round = shuffle([
-    ...build('multiple-choice', picks.words),
+    ...build('multiple-choice', picks.words.filter((w) => !fillIns.includes(w))),
+    ...build('context', fillIns),
     ...build('listening', picks.listening),
     ...sentences.slice(SENTENCE_SLOTS),
   ]);

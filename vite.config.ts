@@ -36,9 +36,14 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       output: {
-        // The words and sentences get a file of their own: in one file with the code they pass the 2 MB that the
+        // The words and their example sentences get files of their own: in one file with the code they pass the 2 MB that the
         // service worker will save for offline use.
-        codeSplitting: { groups: [{ name: 'words', test: /src[\\/]data[\\/]/ }] },
+        codeSplitting: {
+          groups: [
+            { name: 'examples', test: /src[\\/]data[\\/](example-sentences|second-examples|more-examples)/, priority: 2 },
+            { name: 'words', test: /src[\\/]data[\\/]/, priority: 1 },
+          ],
+        },
       },
     },
   },

@@ -7,6 +7,8 @@ import { ORDER_SENTENCES, isCorrectOrder, type OrderSentence } from '../data/wor
 import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX, toneQuizSyllables } from './tone';
 import { ruleQuizWords } from './tone-rules';
 import { classQuizWords } from './letter-classes';
+import { shuffle } from './shuffle';
+import { buildContextOptions, contextSentences, typeableIds } from './word-questions';
 
 /** Prefix for listening progress, so knowing a word by ear is scheduled apart from knowing it on sight. */
 export const LISTEN_ITEM_PREFIX = 'listen:';
@@ -22,15 +24,6 @@ export interface GenerateQuizOptions {
   forceType?: QuestionType;
   /** Where wrong answers come from, when that's more than the words being asked. */
   distractorWords?: Word[];
-}
-
-export function shuffle<T>(arr: T[]): T[] {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
 }
 
 /** Share of a session that learned words due for review may take, so reviews never crowd out new words. */
@@ -179,6 +172,19 @@ export function buildQuestions(type: QuestionType, sessionWords: Word[], ctx: Bu
         };
       });
 
+    case 'context':
+      return sessionWords.map((word, index) => ({
+        id: questionId(word, index),
+        word,
+        type,
+        direction: 'en-th',
+        sentence: shuffle(contextSentences(word))[0],
+        options: buildContextOptions(word, allWords),
+      }));
+
+    case 'typed':
+      return sessionWords.map((word, index) => ({ id: questionId(word, index), word, type, direction: 'en-th' }));
+
     case 'tone':
     case 'speak':
     case 'rule':
@@ -220,8 +226,16 @@ export function buildQuestions(type: QuestionType, sessionWords: Word[], ctx: Bu
 }
 
 /** The words a quiz of this type can ask. */
-function quizWords({ words, forceType }: GenerateQuizOptions): Word[] {
+function quizWords({ words, forceType, reviewStates, distractorWords = words }: GenerateQuizOptions): Word[] {
   switch (forceType) {
+    // Fill-in questions blank a word out of one of its example sentences.
+    case 'context':
+      return words.filter((w) => !CONNECTOR_INFO[w.id] && contextSentences(w).length > 0);
+    // Nobody can type a word they've never seen.
+    case 'typed': {
+      const typeable = typeableIds(distractorWords);
+      return words.filter((w) => reviewStates[w.id] && typeable.has(w.id));
+    }
     // Connector questions only ask words that have fill-in-the-blank sentences.
     case 'connector':
       return words.filter((w) => CONNECTOR_INFO[w.id]);
