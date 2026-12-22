@@ -20,6 +20,7 @@ import { DailyQuiz } from '../quiz/DailyQuiz';
 import { QuestionRenderer } from '../quiz/QuestionRenderer';
 import { AccentButton } from '../ui/Button';
 import { RoundCard } from './RoundCard';
+import { StreakNote } from './StreakNote';
 
 type Stage = 'daily-set' | 'asking' | 'round-done' | 'caught-up';
 
@@ -60,6 +61,7 @@ export function PracticeSession({ mode, onExit }: Props) {
   const [index, setIndex] = useState(0);
   const [answered, setAnswered] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
+  const [missedIds, setMissedIds] = useState<string[]>([]);
 
   const asking = stage === 'asking';
   const markAnswer = usePracticeClock(asking);
@@ -104,15 +106,18 @@ export function PracticeSession({ mode, onExit }: Props) {
   function playRound() {
     setAnswered(0);
     setCorrectCount(0);
+    setMissedIds([]);
     // The set keeps its own questions, so the round after it starts like any first round.
     play(nextQuestions(stage === 'daily-set' ? undefined : questions.map((q) => q.word.id)));
   }
 
   function handleAnswered(grade: Grade, correct: boolean, _userAnswer?: string, options?: ScheduleOptions) {
-    recordAnswer(questions[index].word.id, grade, correct, options);
+    const wordId = questions[index].word.id;
+    recordAnswer(wordId, grade, correct, options);
     markAnswer();
     setAnswered((n) => n + 1);
     if (correct) setCorrectCount((n) => n + 1);
+    else setMissedIds((ids) => [...ids, wordId]);
     if (index + 1 < questions.length) setIndex(index + 1);
     else if (mode === 'continue') setStage('round-done');
     else play(nextQuestions(questions.map((q) => q.word.id)));
@@ -125,6 +130,7 @@ export function PracticeSession({ mode, onExit }: Props) {
       <RoundCard
         correct={correctCount}
         total={answered}
+        missed={words.filter((w) => missedIds.includes(w.id))}
         minutesToday={minutesToday}
         onContinue={playRound}
         onDone={onExit}
@@ -134,20 +140,28 @@ export function PracticeSession({ mode, onExit }: Props) {
 
   if (stage === 'caught-up') {
     return (
-      <div className="flex-1 min-h-0 flex flex-col items-center justify-center p-6 gap-6 text-center overflow-y-auto">
-        <div className="text-5xl">🎉</div>
-        <div>
-          <div className="text-2xl font-bold">All caught up</div>
-          {answered > 0 && (
-            <div className="text-txt-secondary text-sm mt-2">
-              {answered} answered · {correctCount} correct · 🔥 {streak} day streak
-            </div>
-          )}
-          <div className="text-txt-secondary text-sm mt-2">
-            Everything here is learned — come back when reviews are due.
+      <div className="flex-1 min-h-0 flex flex-col">
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 flex flex-col">
+          <div className="my-auto py-6">
+            <h1 className="text-[26px] leading-8 font-semibold tracking-[-0.02em]">
+              All caught up <span aria-hidden="true">🎉</span>
+            </h1>
+            <p className="mt-2 text-txt-secondary text-base">
+              Everything here is learned — come back when reviews are due.
+            </p>
+            {answered > 0 && (
+              <p className="mt-4 text-txt-secondary text-base">
+                <span className="whitespace-nowrap">
+                  {answered} answered · {correctCount} correct ·
+                </span>{' '}
+                <StreakNote days={streak} />
+              </p>
+            )}
           </div>
         </div>
-        <AccentButton onClick={onExit}>Done</AccentButton>
+        <div className="shrink-0 px-5 py-3">
+          <AccentButton onClick={onExit}>Done</AccentButton>
+        </div>
       </div>
     );
   }
