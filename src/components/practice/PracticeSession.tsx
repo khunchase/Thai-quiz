@@ -4,7 +4,7 @@ import type { ScheduleOptions } from '../../lib/srs';
 import { todayKey } from '../../lib/date-utils';
 import { practicePool } from '../../lib/learner-level';
 import { drillTitle, type DrillMode } from '../../lib/practice-modes';
-import { buildRound, idsReviewedSince } from '../../lib/practice-round';
+import { buildRound } from '../../lib/practice-round';
 import { LISTEN_ITEM_PREFIX, generateQuiz } from '../../lib/quiz-generator';
 import { hasThaiVoice } from '../../lib/speech';
 import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX } from '../../lib/tone';
@@ -51,7 +51,7 @@ export function PracticeSession({ mode, onExit }: Props) {
   const setQuizActive = useNavigationStore((s) => s.setQuizActive);
 
   const [questions, setQuestions] = useState<QuizQuestion[]>(() =>
-    mode === 'continue' && !isSetFinished() ? [] : nextQuestions([])
+    mode === 'continue' && !isSetFinished() ? [] : nextQuestions()
   );
   const [stage, setStage] = useState<Stage>(() => {
     if (mode === 'continue' && !isSetFinished()) return 'daily-set';
@@ -69,16 +69,16 @@ export function PracticeSession({ mode, onExit }: Props) {
     return () => setQuizActive(false);
   }, [questionShowing, setQuizActive]);
 
-  /** A round for Continue or a batch for a drill, picked from the latest answers. */
-  function nextQuestions(previousWordIds: string[]): QuizQuestion[] {
+  /** A round for Continue or a batch for a drill, picked from the latest answers. `lastIds`: the questions before it, if any. */
+  function nextQuestions(lastIds?: string[]): QuizQuestion[] {
     const { settings } = useSettingsStore.getState();
     const options = roundOptions(words, useProgressStore.getState().reviewStates, settings, hasThaiVoice());
-    if (mode === 'continue') return buildRound({ ...options, previousWordIds });
+    if (mode === 'continue') return buildRound({ ...options, previousWordIds: lastIds ?? options.previousWordIds });
 
     const { reviewStates, level, examUnlocked, direction } = options;
     const anyLevel = mode === 'connector' || mode === 'order';
     const pool = anyLevel ? words : practicePool(words, reviewStates, level, examUnlocked, ITEM_PREFIX[mode]);
-    const recent = previousWordIds.slice(-RECENT_GAP);
+    const recent = (lastIds ?? []).slice(-RECENT_GAP);
     // If too few words are left to keep the recent ones out, they're let back in rather than ending the quiz.
     for (const excludeWordIds of [recent, recent.slice(-1), []]) {
       const batch = generateQuiz({
@@ -102,17 +102,10 @@ export function PracticeSession({ mode, onExit }: Props) {
   }
 
   function playRound() {
-    // Counted from the day the set began, which was yesterday if it ran past midnight.
-    const previousWordIds =
-      stage === 'daily-set'
-        ? idsReviewedSince(
-            useProgressStore.getState().reviewStates,
-            useDailyStore.getState().session?.date ?? todayKey()
-          )
-        : questions.map((q) => q.word.id);
     setAnswered(0);
     setCorrectCount(0);
-    play(nextQuestions(previousWordIds));
+    // The set keeps its own questions, so the round after it starts like any first round.
+    play(nextQuestions(stage === 'daily-set' ? undefined : questions.map((q) => q.word.id)));
   }
 
   function handleAnswered(grade: Grade, correct: boolean, _userAnswer?: string, options?: ScheduleOptions) {

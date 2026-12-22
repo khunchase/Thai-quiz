@@ -7,8 +7,7 @@ import { useSettingsStore, singleThaiFontClass } from '../stores/settings-store'
 import { useNavigationStore } from '../stores/navigation-store';
 import { buildWordBooks, bookMasteryCount, type WordBook } from '../lib/word-books';
 import { groupWords } from '../lib/word-groups';
-import { levelOf } from '../lib/learner-level';
-import { isKnown } from '../lib/srs';
+import { knownCount, levelOf, levelToSave } from '../lib/learner-level';
 import { useLearner } from '../lib/use-learner';
 import { Card } from '../components/ui/Card';
 import { AccentButton, GhostButton } from '../components/ui/Button';
@@ -82,7 +81,7 @@ const WordRows = memo(function WordRows({ words, onOpen, onEdit, onDelete }: Wor
       <Card
         key={word.id}
         onClick={() => onOpen(word.id)}
-        className="flex items-center gap-3 [content-visibility:auto] [contain-intrinsic-size:auto_6.5rem]"
+        className="flex items-center gap-3 [content-visibility:auto] [contain-intrinsic-size:auto_4.5rem]"
       >
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
@@ -159,15 +158,22 @@ export function WordsPage() {
     });
   }
 
+  /** Opens the group a saved word is in, so it doesn't seem to vanish into a closed one. */
+  function openGroupOf(word: Word) {
+    setOpenGroups((open) => new Set(open).add(groupWords([word])[0].id));
+  }
+
   function submitWord() {
     if (!form.thai.trim() || !form.romanization.trim() || !form.english.trim()) return;
     if (editingId) {
-      const { level: picked, ...text } = form;
       const word = words.find((w) => w.id === editingId);
-      // A word saved without a level stays that way unless the learner picks another one.
-      updateWord(editingId, word && levelOf(word) === picked ? text : form);
+      if (word) {
+        const saved = { ...form, level: levelToSave(word, form.level) };
+        updateWord(editingId, saved);
+        if (saved.level !== word.level) openGroupOf({ ...word, ...saved });
+      }
     } else {
-      addWord(form);
+      openGroupOf(addWord(form));
     }
     setEditingId(null);
     setShowAddWord(false);
@@ -291,7 +297,7 @@ export function WordsPage() {
                     >
                       <span className="flex-1 min-w-0 truncate font-semibold">{group.name}</span>
                       <span className="shrink-0 text-txt-secondary text-sm tabular-nums">
-                        {group.words.filter((w) => isKnown(reviewStates[w.id])).length}/{group.words.length}
+                        {knownCount(group.words, reviewStates)}/{group.words.length}
                       </span>
                       <ChevronDownIcon
                         className={`w-5 h-5 shrink-0 text-txt-secondary transition-transform ${open ? 'rotate-180' : ''}`}

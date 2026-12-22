@@ -16,6 +16,15 @@ export function levelOf(word: Word): WordLevel | undefined {
   return word.custom ? 1 : undefined;
 }
 
+/** The level to save for an edited word: one saved without a level stays that way unless the learner picks another. */
+export function levelToSave(word: Word, picked: WordLevel): WordLevel | undefined {
+  return levelOf(word) === picked ? word.level : picked;
+}
+
+export function knownCount(words: Word[], states: States): number {
+  return words.filter((w) => isKnown(states[w.id])).length;
+}
+
 export function isExamWord(word: Word): boolean {
   return LOCKED_CATEGORY_IDS.includes(word.categoryId);
 }
@@ -33,8 +42,7 @@ export function currentLevel(words: Word[], states: States): WordLevel {
 
   for (const list of byLevel) {
     if (list.length === 0) continue;
-    const knownCount = list.filter((w) => isKnown(states[w.id])).length;
-    if (knownCount / list.length < LEVEL_DONE_SHARE) return levelOf(list[0])!;
+    if (knownCount(list, states) / list.length < LEVEL_DONE_SHARE) return levelOf(list[0])!;
   }
   // Every level is done: stay on the lowest one that still has something unseen.
   for (const list of byLevel) {

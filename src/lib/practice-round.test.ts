@@ -6,9 +6,8 @@ import { CONNECTOR_INFO } from '../data/conjunctions';
 import { STARTER_WORDS } from '../data/starter-words';
 import { ORDER_SENTENCES } from '../data/word-order';
 import { isExamWord, levelOf } from './learner-level';
-import { dateKey } from './date-utils';
 import { generateDailyQuiz } from './daily-quiz';
-import { baseId, buildRound, idsReviewedSince, practiceCounts, type RoundOptions } from './practice-round';
+import { baseId, buildRound, practiceCounts, recentWordIds, type RoundOptions } from './practice-round';
 import { createInitialReviewState, scheduleNextReview } from './srs';
 
 type States = Record<string, ReviewState>;
@@ -262,6 +261,30 @@ describe('buildRound', () => {
     }
   });
 
+  it('when every word is a recent one, asks the ones answered longest ago', () => {
+    const ids = L1.slice(0, 20);
+    const words = STARTER_WORDS.filter((w) => ids.includes(w.id));
+    eachRound(options(statesOf(learning, ids), { words, previousWordIds: ids }), (round) => {
+      expect(new Set(round.map((q) => q.word.id))).toEqual(new Set(ids.slice(0, 10)));
+    });
+  });
+
+  it('fills the round with sentences, half of each type, once every level-1 word is learned', () => {
+    eachRound(options(statesOf(learned, L1)), (round) => {
+      expect(round).toHaveLength(10);
+      expect(ofType(round, 'connector')).toHaveLength(5);
+      expect(ofType(round, 'order')).toHaveLength(5);
+    });
+  });
+
+  it('asks two order questions once every connector is learned', () => {
+    eachRound(options(statesOf(learned, CONNECTORS)), (round) => {
+      expect(round).toHaveLength(10);
+      expect(ofType(round, 'connector')).toEqual([]);
+      expect(ofType(round, 'order')).toHaveLength(2);
+    });
+  });
+
   it('returns [] when every word and sentence is fully learned', () => {
     const states = statesOf(learned, STARTER_WORDS.map((w) => w.id));
     eachRound(options(states, { level: 5 }), (round) => expect(round).toEqual([]));
@@ -280,19 +303,30 @@ describe('practiceCounts', () => {
   });
 });
 
-describe('idsReviewedSince', () => {
-  const at = (wordId: string, lastReviewedAt: number | null) => ({ ...createInitialReviewState(wordId), lastReviewedAt });
-  const time = (day: number, hour: number) => new Date(2026, 11, day, hour).getTime();
+describe('recentWordIds', () => {
+  const minutesAgo = (n: number) => now - n * MINUTE;
+  const at = (id: string, lastReviewedAt: number | null) => ({ ...createInitialReviewState(id), lastReviewedAt });
+  const wordsOf = (ids: string[]) => STARTER_WORDS.filter((w) => ids.includes(w.id));
 
-  it('lists everything reviewed from the start of that day, oldest first', () => {
+  it('lists words by when they were last answered, on sight or by ear, oldest first', () => {
+    const [sight, ear, both, never, drilled] = L1;
     const states: States = {
-      late: at('late', time(23, 0)),
-      'listen:early': at('listen:early', time(22, 0)),
-      before: at('before', time(21, 23)),
-      never: at('never', null),
-      middle: at('middle', time(22, 23)),
+      [sight]: at(sight, minutesAgo(20)),
+      [`listen:${ear}`]: at(`listen:${ear}`, minutesAgo(30)),
+      [both]: at(both, minutesAgo(40)),
+      [`listen:${both}`]: at(`listen:${both}`, minutesAgo(10)),
+      [never]: at(never, null),
+      // Continue doesn't ask tones, so a tone drill doesn't make a word recent.
+      [`tone:${drilled}`]: at(`tone:${drilled}`, minutesAgo(1)),
+      deleted: at('deleted', minutesAgo(1)),
     };
-    expect(idsReviewedSince(states, '2026-12-22')).toEqual(['listen:early', 'middle', 'late']);
+    expect(recentWordIds(wordsOf([sight, ear, both, never, drilled]), states)).toEqual([ear, sight, both]);
+  });
+
+  it('stops at the 40 most recent, so a long day still puts only the latest words last', () => {
+    const ids = L1.slice(0, 60);
+    const states = Object.fromEntries(ids.map((id, i) => [id, at(id, minutesAgo(60 - i))]));
+    expect(recentWordIds(wordsOf(ids), states)).toEqual(ids.slice(20));
   });
 
   it("keeps the first round after today's set off the set's words, match pairs and sentences included", () => {
@@ -304,7 +338,6 @@ describe('idsReviewedSince', () => {
       ...statesOf(learning, CONNECTORS),
       ...statesOf(learning, Object.keys(ORDER_SENTENCES)),
     };
-    // None of it reviewed today, whatever time the test runs.
     const before: States = Object.fromEntries(
       Object.entries(states).map(([id, s]) => [id, { ...s, lastReviewedAt: now - 2 * DAY }])
     );
@@ -318,7 +351,7 @@ describe('idsReviewedSince', () => {
       asked.forEach(({ id }, n) => {
         after[id] = scheduleNextReview(after[id] ?? createInitialReviewState(id, now), n % 2 ? 1 : 4, now);
       });
-      const previousWordIds = idsReviewedSince(after, dateKey(new Date(now)));
+      const previousWordIds = recentWordIds(STARTER_WORDS, after);
       const setIds = asked.map((w) => w.id);
       expect(previousWordIds).toEqual(expect.arrayContaining(setIds));
       const round = buildRound(options(after, { level: 2, previousWordIds }));

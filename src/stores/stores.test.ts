@@ -69,4 +69,19 @@ describe('settings', () => {
   it('has the new setting defaults', () => {
     expect(settings()).toMatchObject({ quizDirection: 'both', dailyGoalMinutes: 30, pinnedLevel: null });
   });
+
+  it('keeps saved settings from before the new ones existed, and fills those in', async () => {
+    const saved = {
+      scriptPracticeMode: true,
+      audioEnabled: false,
+      thaiFontStyle: 'loopless',
+      toneColors: false,
+      voiceBaselineHz: 142,
+      speakWordCheck: false,
+      examWordsUnlocked: true,
+    };
+    localStorage.setItem('thai-quiz-settings', JSON.stringify({ state: { settings: saved }, version: 1 }));
+    await useSettingsStore.persist.rehydrate();
+    expect(settings()).toEqual({ ...saved, quizDirection: 'both', dailyGoalMinutes: 30, pinnedLevel: null });
+  });
 });

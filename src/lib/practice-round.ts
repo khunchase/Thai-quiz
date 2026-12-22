@@ -3,7 +3,6 @@ import type { ReviewState } from '../types/progress';
 import type { Direction, QuestionType, QuizQuestion } from '../types/quiz';
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { ORDER_SENTENCES } from '../data/word-order';
-import { dateKey } from './date-utils';
 import { isExamWord, levelOf, newWords, practicePool } from './learner-level';
 import { LISTEN_ITEM_PREFIX, buildQuestions, classifyWords, listeningQuizWords, shuffle } from './quiz-generator';
 import { isDue, isFullyLearned } from './srs';
@@ -20,6 +19,8 @@ const NEW_SLOTS = 3;
 const MAX_LEARNING = 15;
 /** ...or this many are due, so reviews don't pile up faster than they clear. */
 const MAX_DUE = 30;
+/** How many of the last words answered count as just asked: a whole daily set (up to 26) plus words swiped in passing. */
+const RECENT_WORDS = 40;
 
 export interface RoundOptions {
   words: Word[];
@@ -28,7 +29,7 @@ export interface RoundOptions {
   examUnlocked: boolean;
   direction: Direction | 'both';
   listening: boolean;
-  /** `question.word.id` of the last round, in the order asked. */
+  /** Words asked lately, oldest first: `question.word.id` of the last round, or `recentWordIds` when a session starts. */
   previousWordIds?: string[];
   now?: number;
 }
@@ -47,24 +48,29 @@ export function baseId(id: string): string {
 }
 
 /**
- * Every id reviewed on `day` or later, oldest first. The daily set drops its questions as they're answered,
- * so this is how the round after it knows what was just asked, even when the set was left and resumed.
+ * The words answered most recently, on sight or by ear, oldest first. The first round of a session has no round
+ * before it to go by, so this is how it knows what today's set, or a round that was left, has just asked.
  */
-export function idsReviewedSince(reviewStates: Record<string, ReviewState>, day: string): string[] {
-  return Object.values(reviewStates)
-    .filter((s) => s.lastReviewedAt !== null && dateKey(new Date(s.lastReviewedAt)) >= day)
-    .sort((a, b) => a.lastReviewedAt! - b.lastReviewedAt!)
-    .map((s) => s.wordId);
+export function recentWordIds(words: Word[], reviewStates: Record<string, ReviewState>): string[] {
+  const answeredAt = (id: string) => reviewStates[id]?.lastReviewedAt ?? 0;
+  return words
+    .map(({ id }) => ({ id, at: Math.max(answeredAt(id), answeredAt(LISTEN_ITEM_PREFIX + id)) }))
+    .filter((w) => w.at > 0)
+    .sort((a, b) => a.at - b.at)
+    .slice(-RECENT_WORDS)
+    .map((w) => w.id);
 }
 
 /** Decides what a round asks, before any question is built. */
 function pickRound(options: RoundOptions): RoundPicks {
   const { words, reviewStates, level, examUnlocked, listening, previousWordIds = [], now = Date.now() } = options;
 
-  const previous = new Set(previousWordIds.map(baseId));
+  const askedOrder = new Map(previousWordIds.map((id, i) => [baseId(id), i]));
+  const orderOf = (w: Word) => askedOrder.get(baseId(w.id));
+  /** Words just asked go last, the one asked longest ago first. */
   const previousLast = (list: Word[]) => [
-    ...list.filter((w) => !previous.has(baseId(w.id))),
-    ...list.filter((w) => previous.has(baseId(w.id))),
+    ...list.filter((w) => orderOf(w) === undefined),
+    ...list.filter((w) => orderOf(w) !== undefined).sort((a, b) => orderOf(a)! - orderOf(b)!),
   ];
   const mix = (list: Word[]) => previousLast(shuffle(list));
 
@@ -178,7 +184,10 @@ export function buildRound(options: RoundOptions): QuizQuestion[] {
   return round;
 }
 
-/** The numbers on the Continue card: words waiting for review, and new words the next round brings. */
+/**
+ * The numbers on the Continue card: words waiting for review, and new words the next round brings.
+ * `fresh` comes from a trial pick, and picks are partly random, so the round that follows can be one off it.
+ */
 export function practiceCounts(options: RoundOptions): { due: number; fresh: number } {
   const { words, reviewStates, level, examUnlocked, now = Date.now() } = options;
   const due = practicePool(words, reviewStates, level, examUnlocked).filter((w) => {

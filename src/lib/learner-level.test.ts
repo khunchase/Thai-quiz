@@ -4,7 +4,9 @@ import type { ReviewState } from '../types/progress';
 import {
   currentLevel,
   isExamUnlocked,
+  knownCount,
   levelOf,
+  levelToSave,
   newWords,
   practicePool,
 } from './learner-level';
@@ -43,6 +45,19 @@ describe('learner level', () => {
   it('gives an unrated custom word level 1 and a connector none', () => {
     expect(levelOf(word({ custom: true, level: undefined }))).toBe(1);
     expect(levelOf(word({ custom: undefined, level: undefined }))).toBeUndefined();
+  });
+
+  it('saves a level only when the learner picks another one', () => {
+    const unrated = word({ custom: true, level: undefined });
+    expect(levelToSave(unrated, 1)).toBeUndefined();
+    expect(levelToSave(unrated, 2)).toBe(2);
+    expect(levelToSave(word({ custom: true, level: 3 }), 3)).toBe(3);
+    expect(levelToSave(word({ custom: true, level: 3 }), 1)).toBe(1);
+  });
+
+  it('counts the known words in a list', () => {
+    expect(knownCount(tenL1, firstKnown(7))).toBe(7);
+    expect(knownCount(oneL2, firstKnown(7))).toBe(0);
   });
 
   it('moves up at exactly 80% known', () => {
@@ -91,6 +106,10 @@ describe('practice pool and new words', () => {
   it('pool: a seen connector joins, an unseen one does not', () => {
     expect(ids(practicePool(words, {}, 2, false))).not.toContain('conn');
     expect(ids(practicePool(words, { conn: known('conn') }, 2, false))).toContain('conn');
+  });
+
+  it('pool: an unrated custom word is there from level 1', () => {
+    expect(ids(practicePool([...words, mine], {}, 1, false))).toEqual(['l1', 'mine']);
   });
 
   it('new words: unseen at the current level, plus unlocked exam words', () => {

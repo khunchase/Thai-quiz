@@ -22,6 +22,14 @@ describe('groupWords', () => {
       ['level-1', 'level-2', 'level-3', 'level-4', 'level-5', 'connectors', 'cutep']);
   });
 
+  it('puts exactly the built-in words with no level under Connecting words', () => {
+    const custom: Word = { id: 'mine', thai: 'ก', romanization: 'k', english: 'x', categoryId: 'custom-cat', custom: true };
+    const connectors = groupWords([...STARTER_WORDS, custom]).find((g) => g.id === 'connectors')!;
+    const noLevel = STARTER_WORDS.filter((w) => w.level === undefined).map((w) => w.id);
+    expect(noLevel).toHaveLength(37);
+    expect(connectors.words.map((w) => w.id)).toEqual(noLevel);
+  });
+
   it('files an unrated custom word under level 1', () => {
     const custom: Word = { id: 'mine', thai: 'ก', romanization: 'k', english: 'x', categoryId: 'custom-cat', custom: true };
     const groups = groupWords([...STARTER_WORDS, custom]);

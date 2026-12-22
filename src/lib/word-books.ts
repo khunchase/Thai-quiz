@@ -1,6 +1,6 @@
 import type { Word } from '../types/word';
 import type { ReviewState } from '../types/progress';
-import { isKnown } from './srs';
+import { knownCount } from './learner-level';
 import type { WordGroup } from './word-groups';
 
 export const BOOK_SIZE = 50;
@@ -34,6 +34,5 @@ export function buildWordBooks(groups: WordGroup[]): WordBook[] {
 }
 
 export function bookMasteryCount(book: WordBook, reviewStates: Record<string, ReviewState>) {
-  const known = book.words.filter((w) => isKnown(reviewStates[w.id])).length;
-  return { known, total: book.words.length };
+  return { known: knownCount(book.words, reviewStates), total: book.words.length };
 }

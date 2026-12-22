@@ -5,10 +5,10 @@ import { useAllWords } from '../stores/deck-store';
 import { useProgressStore } from '../stores/progress-store';
 import { useSettingsStore, type QuizSettings } from '../stores/settings-store';
 import { currentLevel, isExamUnlocked } from './learner-level';
-import { practiceCounts, type RoundOptions } from './practice-round';
+import { practiceCounts, recentWordIds, type RoundOptions } from './practice-round';
 import { hasThaiVoice, isSpeechSupported } from './speech';
 
-/** What Continue builds its next round from. The Continue card counts with the same options. */
+/** What Continue builds the first round of a session from. The Continue card counts with the same options. */
 export function roundOptions(
   words: Word[],
   reviewStates: Record<string, ReviewState>,
@@ -24,6 +24,7 @@ export function roundOptions(
     examUnlocked: isExamUnlocked(words, reviewStates, settings.examWordsUnlocked),
     direction: settings.quizDirection,
     listening: settings.audioEnabled && isSpeechSupported() && thaiVoice === true,
+    previousWordIds: recentWordIds(words, reviewStates),
   };
 }
 

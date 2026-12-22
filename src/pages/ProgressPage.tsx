@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid } from 'recharts';
 import { useAllWords } from '../stores/deck-store';
 import { useProgressStore, displayedStreak } from '../stores/progress-store';
-import { isKnown } from '../lib/srs';
+import { knownCount } from '../lib/learner-level';
 import { groupWords } from '../lib/word-groups';
 import { xpProgress } from '../lib/level';
 import { dateKey } from '../lib/date-utils';
@@ -26,7 +26,7 @@ export function ProgressPage() {
         name: g.name,
         icon: g.icon,
         total: g.words.length,
-        known: g.words.filter((w) => isKnown(reviewStates[w.id])).length,
+        known: knownCount(g.words, reviewStates),
       })),
     [words, reviewStates]
   );
