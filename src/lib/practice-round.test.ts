@@ -6,7 +6,9 @@ import { CONNECTOR_INFO } from '../data/conjunctions';
 import { STARTER_WORDS } from '../data/starter-words';
 import { ORDER_SENTENCES } from '../data/word-order';
 import { isExamWord, levelOf } from './learner-level';
-import { baseId, buildRound, practiceCounts, type RoundOptions } from './practice-round';
+import { dateKey } from './date-utils';
+import { generateDailyQuiz } from './daily-quiz';
+import { baseId, buildRound, idsReviewedSince, practiceCounts, type RoundOptions } from './practice-round';
 import { createInitialReviewState, scheduleNextReview } from './srs';
 
 type States = Record<string, ReviewState>;
@@ -275,5 +277,53 @@ describe('practiceCounts', () => {
     const mixed = { ...statesOf(learning, L1.slice(0, 6)), ...statesOf(due, L1.slice(6, 12)) };
     expect(practiceCounts(options(mixed))).toEqual({ due: 6, fresh: 1 });
     expect(practiceCounts(options({}))).toEqual({ due: 0, fresh: 8 });
+  });
+});
+
+describe('idsReviewedSince', () => {
+  const at = (wordId: string, lastReviewedAt: number | null) => ({ ...createInitialReviewState(wordId), lastReviewedAt });
+  const time = (day: number, hour: number) => new Date(2026, 11, day, hour).getTime();
+
+  it('lists everything reviewed from the start of that day, oldest first', () => {
+    const states: States = {
+      late: at('late', time(23, 0)),
+      'listen:early': at('listen:early', time(22, 0)),
+      before: at('before', time(21, 23)),
+      never: at('never', null),
+      middle: at('middle', time(22, 23)),
+    };
+    expect(idsReviewedSince(states, '2026-12-22')).toEqual(['listen:early', 'middle', 'late']);
+  });
+
+  it("keeps the first round after today's set off the set's words, match pairs and sentences included", () => {
+    const level2 = idsAt(2);
+    const states = {
+      ...statesOf(resting, L1),
+      ...statesOf(due, level2.slice(0, 25)),
+      ...statesOf(learning, level2.slice(25, 50)),
+      ...statesOf(learning, CONNECTORS),
+      ...statesOf(learning, Object.keys(ORDER_SENTENCES)),
+    };
+    // None of it reviewed today, whatever time the test runs.
+    const before: States = Object.fromEntries(
+      Object.entries(states).map(([id, s]) => [id, { ...s, lastReviewedAt: now - 2 * DAY }])
+    );
+    const open = STARTER_WORDS.filter((w) => !isExamWord(w));
+    for (let i = 0; i < 10; i++) {
+      const set = generateDailyQuiz(open, before, now);
+      expect(set.some((q) => q.pairs)).toBe(true);
+      const asked = set.flatMap((q) => q.pairs ?? [q.word]);
+      const after = { ...before };
+      // Every other answer is wrong, so the set leaves words that are still being learned.
+      asked.forEach(({ id }, n) => {
+        after[id] = scheduleNextReview(after[id] ?? createInitialReviewState(id, now), n % 2 ? 1 : 4, now);
+      });
+      const previousWordIds = idsReviewedSince(after, dateKey(new Date(now)));
+      const setIds = asked.map((w) => w.id);
+      expect(previousWordIds).toEqual(expect.arrayContaining(setIds));
+      const round = buildRound(options(after, { level: 2, previousWordIds }));
+      expect(round).toHaveLength(10);
+      expect(round.filter((q) => setIds.includes(baseId(q.word.id)))).toEqual([]);
+    }
   });
 });

@@ -4,7 +4,7 @@ import type { ScheduleOptions } from '../../lib/srs';
 import { todayKey } from '../../lib/date-utils';
 import { practicePool } from '../../lib/learner-level';
 import { drillTitle, type DrillMode } from '../../lib/practice-modes';
-import { buildRound } from '../../lib/practice-round';
+import { buildRound, idsReviewedSince } from '../../lib/practice-round';
 import { LISTEN_ITEM_PREFIX, generateQuiz } from '../../lib/quiz-generator';
 import { hasThaiVoice } from '../../lib/speech';
 import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX } from '../../lib/tone';
@@ -102,9 +102,17 @@ export function PracticeSession({ mode, onExit }: Props) {
   }
 
   function playRound() {
+    // Counted from the day the set began, which was yesterday if it ran past midnight.
+    const previousWordIds =
+      stage === 'daily-set'
+        ? idsReviewedSince(
+            useProgressStore.getState().reviewStates,
+            useDailyStore.getState().session?.date ?? todayKey()
+          )
+        : questions.map((q) => q.word.id);
     setAnswered(0);
     setCorrectCount(0);
-    play(nextQuestions(questions.map((q) => q.word.id)));
+    play(nextQuestions(previousWordIds));
   }
 
   function handleAnswered(grade: Grade, correct: boolean, _userAnswer?: string, options?: ScheduleOptions) {

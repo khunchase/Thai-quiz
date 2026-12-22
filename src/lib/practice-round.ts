@@ -3,6 +3,7 @@ import type { ReviewState } from '../types/progress';
 import type { Direction, QuestionType, QuizQuestion } from '../types/quiz';
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { ORDER_SENTENCES } from '../data/word-order';
+import { dateKey } from './date-utils';
 import { isExamWord, levelOf, newWords, practicePool } from './learner-level';
 import { LISTEN_ITEM_PREFIX, buildQuestions, classifyWords, listeningQuizWords, shuffle } from './quiz-generator';
 import { isDue, isFullyLearned } from './srs';
@@ -43,6 +44,17 @@ interface RoundPicks {
 /** The word's own id, whether it was asked by ear or on sight. */
 export function baseId(id: string): string {
   return id.startsWith(LISTEN_ITEM_PREFIX) ? id.slice(LISTEN_ITEM_PREFIX.length) : id;
+}
+
+/**
+ * Every id reviewed on `day` or later, oldest first. The daily set drops its questions as they're answered,
+ * so this is how the round after it knows what was just asked, even when the set was left and resumed.
+ */
+export function idsReviewedSince(reviewStates: Record<string, ReviewState>, day: string): string[] {
+  return Object.values(reviewStates)
+    .filter((s) => s.lastReviewedAt !== null && dateKey(new Date(s.lastReviewedAt)) >= day)
+    .sort((a, b) => a.lastReviewedAt! - b.lastReviewedAt!)
+    .map((s) => s.wordId);
 }
 
 /** Decides what a round asks, before any question is built. */
