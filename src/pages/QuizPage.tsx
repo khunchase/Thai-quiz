@@ -18,7 +18,6 @@ import { CONNECTOR_INFO } from '../data/conjunctions';
 import { ORDER_SENTENCES } from '../data/word-order';
 import { LOCKED_CATEGORY_IDS } from '../data/categories';
 import { foundationProgress } from '../lib/unlocks';
-import { useSettingsStore } from '../stores/settings-store';
 import { ruleQuizWords } from '../lib/tone-rules';
 import { classQuizWords } from '../lib/letter-classes';
 
@@ -110,7 +109,6 @@ export function QuizPage() {
   const isListeningMode = quizMode === 'listening';
   const usesCategories = quizMode === 'multiple-choice' || isListeningMode || isToneMode || isSpeakMode;
   const audioEnabled = useSettingsStore((s) => s.settings.audioEnabled);
-  const updateSettings = useSettingsStore((s) => s.updateSettings);
   // Listening is all sound, so it can't start without it.
   const missingAudio = isListeningMode && (!audioEnabled || !isSpeechSupported());
   const available = useMemo(
