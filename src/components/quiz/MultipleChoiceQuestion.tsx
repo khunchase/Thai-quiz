@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 import type { QuizQuestion, Grade, MultipleChoiceOption, Direction } from '../../types/quiz';
 import type { Word } from '../../types/word';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, GRADE_KNOWN, type ScheduleOptions } from '../../lib/srs';
+import { speakThai } from '../../lib/speech';
 import { AudioButton } from './AudioButton';
 import { ThaiWord } from './ThaiWord';
 import { GhostButton } from '../ui/Button';
@@ -30,6 +31,10 @@ interface Pending {
 
 export type ReviewStatus = 'known' | 'learn';
 
+/**
+ * Pick a word's match from four choices. In a 'listening' question the word
+ * is only heard: it plays by itself, and its spelling shows after answering.
+ */
 export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, ...frame }: Props) {
   const [selected, setSelected] = useState<string | typeof GAVE_UP | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -40,8 +45,13 @@ export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, ...fr
 
   const promptText = direction === 'th-en' ? word.thai : word.english;
   const correctText = direction === 'th-en' ? word.english : word.thai;
-  const showRomanization = direction === 'th-en' && !scriptPractice;
+  const listening = question.type === 'listening';
   const answered = !!selected;
+  const showRomanization = direction === 'th-en' && (listening || !scriptPractice);
+
+  useEffect(() => {
+    if (listening) speakThai(word.thai);
+  }, [listening, word.thai]);
 
   function choose(option: string) {
     if (selected) return;
@@ -85,17 +95,25 @@ export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, ...fr
       onNext={next}
     >
       <ExercisePrompt
-        label={direction === 'th-en' ? 'What does this mean?' : 'Find the word'}
+        label={listening ? 'What did you hear?' : direction === 'th-en' ? 'What does this mean?' : 'Find the word'}
         playText={word.thai}
         // Hearing the Thai would give away an English → Thai question.
         playDisabled={direction === 'en-th' && !answered}
       >
-        {direction === 'th-en' ? (
+        {listening && !answered ? (
+          <button
+            type="button"
+            onClick={() => speakThai(word.thai, 0.5)}
+            className="h-14 px-5 rounded-xl border border-border bg-app-card text-txt-secondary font-semibold active:scale-95 transition-transform"
+          >
+            🐢 Slower
+          </button>
+        ) : direction === 'th-en' ? (
           <ThaiWord text={promptText} pronunciation={word.pronunciation} size="lg" align="left" />
         ) : (
           <div className="text-3xl font-bold">{promptText}</div>
         )}
-        {showRomanization && (
+        {showRomanization && (!listening || answered) && (
           <div className="text-txt-secondary text-lg mt-1">{word.pronunciation ?? word.romanization}</div>
         )}
       </ExercisePrompt>

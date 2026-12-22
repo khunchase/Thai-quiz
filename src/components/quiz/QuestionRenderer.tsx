@@ -20,6 +20,7 @@ interface Props extends ExerciseFrame {
 export function QuestionRenderer({ question, onMarkWord, ...props }: Props) {
   switch (question.type) {
     case 'multiple-choice':
+    case 'listening':
       return <MultipleChoiceQuestion question={question} onMarkWord={onMarkWord} {...props} />;
     case 'typed':
       return <TypedAnswerQuestion question={question} {...props} />;

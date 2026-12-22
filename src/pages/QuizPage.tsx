@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAllWords, useAllCategories } from '../stores/deck-store';
 import { useProgressStore, displayedStreak } from '../stores/progress-store';
 import { useNavigationStore } from '../stores/navigation-store';
-import { classifyWords, filterWords, generateQuiz, speakQuizWords, toneQuizWords } from '../lib/quiz-generator';
+import { classifyWords, filterWords, generateQuiz, listeningQuizWords, speakQuizWords, toneQuizWords } from '../lib/quiz-generator';
+import { hasThaiVoice, isSpeechSupported } from '../lib/speech';
+import { useSettingsStore } from '../stores/settings-store';
 import { ALL_LEVELS, WORD_LEVELS } from '../lib/levels';
 import type { ScheduleOptions } from '../lib/srs';
 import type { QuizQuestion, Grade, Direction } from '../types/quiz';
@@ -14,6 +16,8 @@ import { FilterButton } from '../components/FilterButton';
 import { MultiPickerSheet } from '../components/PickerSheet';
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { ORDER_SENTENCES } from '../data/word-order';
+import { LOCKED_CATEGORY_IDS } from '../data/categories';
+import { foundationProgress } from '../lib/unlocks';
 import { ruleQuizWords } from '../lib/tone-rules';
 import { classQuizWords } from '../lib/letter-classes';
 
@@ -24,10 +28,11 @@ interface Answer {
 
 type Phase = 'start' | 'active' | 'caught-up';
 
-type QuizMode = 'multiple-choice' | 'connector' | 'order' | 'tone' | 'speak' | 'rule' | 'letter-class';
+type QuizMode = 'multiple-choice' | 'listening' | 'connector' | 'order' | 'tone' | 'speak' | 'rule' | 'letter-class';
 
 const QUIZ_MODES: { id: QuizMode; label: string }[] = [
   { id: 'multiple-choice', label: '🃏 Words' },
+  { id: 'listening', label: '👂 Listening' },
   { id: 'connector', label: '🔗 Sentences' },
   { id: 'order', label: '🧩 Order' },
   { id: 'tone', label: '🎵 Tones' },
@@ -59,8 +64,28 @@ export function QuizPage() {
   const recordAnswer = useProgressStore((s) => s.recordAnswer);
   const currentStreak = useProgressStore((s) => displayedStreak(s.currentStreak, s.lastActiveDate));
 
+  const examWordsUnlocked = useSettingsStore((s) => s.settings.examWordsUnlocked);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
+  const foundation = useMemo(() => foundationProgress(words, reviewStates), [words, reviewStates]);
+  const unlocked = examWordsUnlocked || foundation.known === foundation.total;
+  const isLocked = (categoryId: string) => !unlocked && LOCKED_CATEGORY_IDS.includes(categoryId);
+
   const [phase, setPhase] = useState<Phase>('start');
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(() => categories.map((c) => c.id));
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(() =>
+    categories.filter((c) => !isLocked(c.id)).map((c) => c.id)
+  );
+
+  // The moment every level 1–4 word is known, exam words unlock for good…
+  useEffect(() => {
+    if (!examWordsUnlocked && foundation.total > 0 && foundation.known === foundation.total)
+      updateSettings({ examWordsUnlocked: true });
+  }, [examWordsUnlocked, foundation, updateSettings]);
+  // …and join the selection.
+  const [wasUnlocked, setWasUnlocked] = useState(unlocked);
+  if (unlocked !== wasUnlocked) {
+    setWasUnlocked(unlocked);
+    if (unlocked) setSelectedCategories((prev) => [...new Set([...prev, ...LOCKED_CATEGORY_IDS])]);
+  }
   const [selectedLevels, setSelectedLevels] = useState<WordLevel[]>(ALL_LEVELS);
   const [quizMode, setQuizMode] = useState<QuizMode>('multiple-choice');
   const [picking, setPicking] = useState<'levels' | 'categories' | null>(null);
@@ -82,7 +107,11 @@ export function QuizPage() {
   const isToneMode = quizMode === 'tone';
   // The Tones quiz asks the same words as the Words quiz, so it keeps the category and level picks.
   const isSpeakMode = quizMode === 'speak';
-  const usesCategories = quizMode === 'multiple-choice' || isToneMode || isSpeakMode;
+  const isListeningMode = quizMode === 'listening';
+  const usesCategories = quizMode === 'multiple-choice' || isListeningMode || isToneMode || isSpeakMode;
+  const audioEnabled = useSettingsStore((s) => s.settings.audioEnabled);
+  // Listening is all sound, so it can't start without it.
+  const missingAudio = isListeningMode && (!audioEnabled || !isSpeechSupported());
   const available = useMemo(
     () =>
       classifyWords(
@@ -96,6 +125,8 @@ export function QuizPage() {
               ? classQuizWords()
               : quizMode === 'tone'
               ? toneQuizWords(filterWords(words, selectedCategories, selectedLevels))
+              : quizMode === 'listening'
+              ? listeningQuizWords(filterWords(words, selectedCategories, selectedLevels))
               : quizMode === 'speak'
               ? speakQuizWords(filterWords(words, selectedCategories, selectedLevels))
               : filterWords(words, selectedCategories, selectedLevels),
@@ -105,10 +136,12 @@ export function QuizPage() {
   );
   const nothingToQuiz = available.unseen.length + available.learning.length + available.reviews.length === 0;
 
-  const allCategoriesSelected = selectedCategories.length === categories.length;
+  const pickableCategories = categories.filter((c) => !isLocked(c.id));
+  const allCategoriesSelected = pickableCategories.every((c) => selectedCategories.includes(c.id));
   const allLevelsSelected = selectedLevels.length === ALL_LEVELS.length;
 
-  const canStart = !usesCategories || (selectedCategories.length > 0 && selectedLevels.length > 0);
+  const canStart =
+    !missingAudio && (!usesCategories || (selectedCategories.length > 0 && selectedLevels.length > 0));
 
   // Picks the next few questions from the latest review states. If too few words are left to keep the
   // recent ones out, they're let back in rather than ending the quiz.
@@ -118,7 +151,8 @@ export function QuizPage() {
       reviewStates: useProgressStore.getState().reviewStates,
       sessionLength: BATCH_SIZE,
       direction,
-      categoryFilter: allCategoriesSelected ? undefined : selectedCategories,
+      // While some categories are locked, "all" still has to name the open ones.
+      categoryFilter: allCategoriesSelected && unlocked ? undefined : selectedCategories,
       levelFilter: allLevelsSelected ? undefined : selectedLevels,
       forceType: quizMode === 'multiple-choice' ? undefined : quizMode,
     };
@@ -220,6 +254,29 @@ export function QuizPage() {
             See a word and pick its meaning from four choices.
           </div>
         )}
+        {isListeningMode && (
+          <div className="text-txt-tertiary text-[11px] mt-2">
+            Hear a word and pick its meaning from four choices. The spelling stays hidden until you answer. Listening
+            progress is kept apart from word progress.
+          </div>
+        )}
+        {isListeningMode && !isSpeechSupported() && (
+          <div className="text-danger text-[11px] mt-2">This browser can't read Thai aloud.</div>
+        )}
+        {isListeningMode && isSpeechSupported() && !audioEnabled && (
+          <div className="text-danger text-[11px] mt-2">
+            Audio pronunciation is off.{' '}
+            <button className="underline font-semibold" onClick={() => updateSettings({ audioEnabled: true })}>
+              Turn it on
+            </button>
+          </div>
+        )}
+        {isListeningMode && !missingAudio && hasThaiVoice() === false && (
+          <div className="text-warning text-[11px] mt-2">
+            No Thai voice found on this device, so words may be silent or sound wrong. You can usually add one in the
+            device's text-to-speech settings.
+          </div>
+        )}
         {isConnectorMode && (
           <div className="text-txt-tertiary text-[11px] mt-2">
             Fill the blank in a Thai sentence with the right connector (when, before, as long as…) for the
@@ -275,7 +332,9 @@ export function QuizPage() {
               label="Categories"
               value={
                 allCategoriesSelected
-                  ? 'All'
+                  ? unlocked
+                    ? 'All'
+                    : 'All · 🔒 CU-TEP'
                   : selectedCategories.length === 0
                     ? 'None'
                     : selectedCategories.length === 1
@@ -283,7 +342,7 @@ export function QuizPage() {
                           const c = categories.find((x) => x.id === selectedCategories[0]);
                           return c ? `${c.icon} ${c.name}` : '1 selected';
                         })()
-                      : `${selectedCategories.length} of ${categories.length}`
+                      : `${selectedCategories.length} of ${pickableCategories.length}`
               }
               active={!allCategoriesSelected}
               error={selectedCategories.length === 0}
@@ -298,7 +357,7 @@ export function QuizPage() {
         </div>
       )}
 
-      {usesCategories && (
+      {usesCategories && !isListeningMode && (
         <Card>
           <div className="text-txt-secondary text-xs font-semibold uppercase tracking-wide mb-3">Direction</div>
           <div className="flex gap-2">
@@ -355,11 +414,16 @@ export function QuizPage() {
           selected={selectedCategories}
           onChange={setSelectedCategories}
           onClose={closePicker}
-          options={categories.map((c) => ({
-            value: c.id,
-            label: `${c.icon} ${c.name}`,
-            detail: words.filter((w) => w.categoryId === c.id).length,
-          }))}
+          options={categories.map((c) =>
+            isLocked(c.id)
+              ? {
+                  value: c.id,
+                  label: `🔒 ${c.icon} ${c.name}`,
+                  detail: `Lv 1–4: ${foundation.known}/${foundation.total}`,
+                  disabled: true,
+                }
+              : { value: c.id, label: `${c.icon} ${c.name}`, detail: words.filter((w) => w.categoryId === c.id).length }
+          )}
         />
       )}
     </div>

@@ -16,6 +16,11 @@ account or backend required.
   เท่าที่, แม้ว่า, ก็เลย…). The English translation highlights the
   relationship ("[When] I was young…") and you pick the Thai word that fits;
   wrong options always express a different relationship.
+- **Listening quiz** — hear a word with nothing written and pick its meaning
+  from four choices; replay it at normal or half speed. The spelling shows
+  after you answer. Words that sound the same are never offered together, and
+  listening progress is tracked apart from the Words quiz. Needs a Thai
+  text-to-speech voice on the device.
 - **Order quiz** — rebuild a Thai sentence from its shuffled word blocks to
   match the English ("What do you like to eat?" → คุณ ชอบ กิน อะไร). Tap a
   block to add it, or drag it to exactly where it goes (and back out); used
