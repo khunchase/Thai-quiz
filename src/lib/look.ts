@@ -25,10 +25,15 @@ function onPhoneChange(changed: () => void) {
   return () => query.removeEventListener('change', changed);
 }
 
-/** Keeps the page in the look chosen in Settings, and follows the phone when that's 'auto'. */
+/** Keeps the page in the look chosen in Settings, following the phone when that's 'auto', and tone colors on or off. */
 export function useApplyLook(): void {
   const look = useSettingsStore((s) => s.settings.look);
   const phoneIsLight = useSyncExternalStore(onPhoneChange, () => matchMedia(PHONE_IS_LIGHT).matches);
   const shown = resolveLook(look, phoneIsLight);
   useEffect(() => applyLook(shown), [shown]);
+
+  const toneColors = useSettingsStore((s) => s.settings.toneColors);
+  useEffect(() => {
+    document.documentElement.dataset.tones = toneColors ? 'on' : 'off';
+  }, [toneColors]);
 }

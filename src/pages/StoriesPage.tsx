@@ -34,13 +34,13 @@ export function StoriesPage() {
                 <div className={`${singleThaiFontClass(fontStyle)} text-txt-secondary text-sm truncate`}>
                   {story.title.thai}
                 </div>
-                <div className="text-txt-tertiary text-xs mt-0.5">{story.sentences.length} sentences</div>
+                <div className="text-txt-secondary text-xs mt-0.5">{story.sentences.length} sentences</div>
               </div>
-              <div className="text-txt-tertiary text-lg shrink-0">›</div>
+              <div className="text-txt-secondary text-lg shrink-0">›</div>
             </Card>
           ))}
           {STORIES.length === 0 && (
-            <div className="text-center text-txt-tertiary text-sm py-8">No stories yet.</div>
+            <div className="text-center text-txt-secondary text-sm py-8">No stories yet.</div>
           )}
         </div>
       </div>

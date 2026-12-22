@@ -44,6 +44,10 @@
   --color-track: #4b4235;
   --color-bar: #d3c6ae;
 
+  /* The picked one of a few choices, clearly apart from the panel it sits on. */
+  --color-picked: #6b5f4b;
+  --color-on-picked: #f6f0e4;
+
   /* A right answer's filled row. */
   --color-right: #f6f0e4;
   --color-on-right: #1f1a13;
@@ -55,23 +59,6 @@
   --color-tone-high: #55d98a;
   --color-tone-rising: #c998ff;
 
-  /* Names from the old look, until every screen has the new one. */
-  --color-app-card-light: var(--color-app-card);
-  --color-accent-light: var(--color-accent);
-  --color-accent-dark: var(--color-accent);
-  --color-txt-tertiary: var(--color-txt-secondary);
-  --color-border-accent: var(--color-edge);
-  --color-divider: var(--color-border);
-  --color-success: #4ade80;
-  --color-warning: #ffb300;
-  --color-danger: #ff7a6b;
-  --color-connector: #7cc4fa;
-  /* Old screens write app-bg on gold, and gold on white. */
-  --text-color-app-bg: var(--color-on-accent);
-  --text-color-accent: var(--color-accent);
-  --border-color-accent: var(--color-accent);
-
-  --radius-sharp: 4px;
   --radius-med: 10px;
   --radius-lg: 16px;
 
@@ -105,27 +92,42 @@
   --color-track: #ffffff;
   --color-bar: #10242e;
 
+  --color-picked: #10242e;
+  --color-on-picked: #ffffff;
+
   --color-right: #10242e;
   --color-on-right: #ffffff;
 
   --color-tone-mid: #46515a;
   --color-tone-low: #0a5fc8;
-  --color-tone-falling: #c8261b;
+  --color-tone-falling: #c0241a;
   --color-tone-high: #08753a;
   --color-tone-rising: #7a32c6;
+}
 
-  --color-success: #08753a;
-  --color-warning: #7a5a00;
-  --color-danger: #b8231a;
-  --color-connector: #0a5fc8;
-  --text-color-accent: var(--color-txt-primary);
-  --border-color-accent: var(--color-txt-primary);
+/* Tone colors turned off in Settings: what still shows a tone, like a tone question's answer, does it in plain ink. */
+:root[data-tones='off'] {
+  --color-tone-mid: var(--color-txt-primary);
+  --color-tone-low: var(--color-txt-primary);
+  --color-tone-falling: var(--color-txt-primary);
+  --color-tone-high: var(--color-txt-primary);
+  --color-tone-rising: var(--color-txt-primary);
 }
 
 html,
 body,
 #root {
   height: 100%;
+}
+
+/*
+ * Quick taps never zoom the page; pinching still does. On everything, because a scrolling box doesn't take it from the
+ * page. What can be dragged sets its own inline.
+ */
+@layer base {
+  * {
+    touch-action: manipulation;
+  }
 }
 
 * {

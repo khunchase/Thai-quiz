@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 import type { QuizQuestion, Grade } from '../../types/quiz';
 import type { Word } from '../../types/word';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, GRADE_KNOWN, type ScheduleOptions } from '../../lib/srs';
+import { useCardFocus } from '../../lib/use-card-focus';
 import { speakThai } from '../../lib/speech';
 import { AudioButton } from './AudioButton';
 import { GhostButton } from '../ui/Button';
@@ -18,7 +19,7 @@ import { Romanization } from './Romanization';
 import { ToneColoredThai } from './ThaiWord';
 import { fitThai } from './thai-size';
 import { PosTag } from './PosTag';
-import { useEscape } from './use-escape';
+import { SwipeBadges } from './SwipeToMark';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
@@ -100,7 +101,6 @@ export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, ...fr
       pendingGrade={pending?.grade}
       pendingOptions={{ markedKnown: pending?.markedKnown }}
       onNext={next}
-      ownTools
       playText={word.thai}
       // Hearing the Thai would give away an English → Thai question.
       playDisabled={direction === 'en-th' && !answered}
@@ -180,24 +180,18 @@ interface WordDetailPopupProps {
 const SWIPE_THRESHOLD = 100;
 
 export function WordDetailPopup({ word, reviewStatus, onClose, onReview }: WordDetailPopupProps) {
-  const cardRef = useRef<HTMLDivElement>(null);
-  useEscape(cardRef, true, onClose);
+  const cardRef = useCardFocus(word.id, onClose);
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-220, 220], [-12, 12]);
-  const learnTint = useTransform(x, [-160, 0], [0.3, 0]);
-  const knownTint = useTransform(x, [0, 160], [0, 0.3]);
-  const learnOpacity = useTransform(x, [-120, -20], [1, 0]);
-  const knownOpacity = useTransform(x, [20, 120], [0, 1]);
 
   const draggable = !reviewStatus;
-  const badge =
-    'absolute z-20 top-4 left-1/2 -translate-x-1/2 h-9 px-4 rounded-full bg-right text-on-right text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap pointer-events-none';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <motion.div
         ref={cardRef}
         role="dialog"
+        aria-modal="true"
         tabIndex={-1}
         aria-label={word.english}
         drag={draggable ? 'x' : false}
@@ -209,33 +203,22 @@ export function WordDetailPopup({ word, reviewStatus, onClose, onReview }: WordD
           else if (info.offset.x < -SWIPE_THRESHOLD) onReview('learn');
         }}
         onClick={(e) => e.stopPropagation()}
-        className={`outline-none relative w-full max-w-sm max-h-[85%] flex flex-col rounded-lg border border-border bg-app-card overflow-hidden ${
+        className={`outline-none! relative w-full max-w-sm max-h-[85%] flex flex-col rounded-lg border border-border bg-app-card overflow-hidden ${
           draggable ? 'cursor-grab active:cursor-grabbing' : ''
         }`}
       >
-        {draggable && (
-          <>
-            <motion.div className="absolute inset-0 z-10 pointer-events-none bg-edge" style={{ opacity: learnTint }} />
-            <motion.div className="absolute inset-0 z-10 pointer-events-none bg-right" style={{ opacity: knownTint }} />
-            <motion.div style={{ opacity: learnOpacity }} className={badge}>
-              <BookmarkIcon className="w-4 h-4" />
-              Learn it
-            </motion.div>
-            <motion.div style={{ opacity: knownOpacity }} className={badge}>
-              <CheckIcon className="w-4 h-4" />
-              Know it
-            </motion.div>
-          </>
-        )}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute z-10 top-1.5 right-1.5 w-11 h-11 flex items-center justify-center rounded-full text-txt-secondary"
-        >
-          <CloseIcon className="w-[22px] h-[22px]" />
-        </button>
-        <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto px-5 pt-12 pb-5 flex flex-col items-center gap-3 [&>*]:shrink-0">
+        {draggable && <SwipeBadges x={x} />}
+        <div className="shrink-0 h-12 px-1.5 flex items-center justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="w-11 h-11 flex items-center justify-center rounded-full text-txt-secondary active:scale-90 transition-transform"
+          >
+            <CloseIcon />
+          </button>
+        </div>
+        <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto px-5 pt-2 pb-5 flex flex-col items-center gap-3 [&>*]:shrink-0">
           <BreakdownHeadword word={word} className="text-5xl font-medium! leading-snug!" />
           <Romanization word={word} />
           <div className="text-xl leading-snug font-semibold text-center text-balance">

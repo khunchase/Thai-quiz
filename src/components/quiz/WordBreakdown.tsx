@@ -139,8 +139,6 @@ function PartList({ parts, groups, onOpen }: PartListProps) {
             onClick={(e) => {
               // Keep the tap from also flipping or closing whatever card this list sits in.
               e.stopPropagation();
-              // Safari doesn't focus a tapped button, and closing the card gives the focus back to it.
-              e.currentTarget.focus();
               onOpen(part, i);
             }}
             className="w-full min-h-16 flex items-center gap-4 px-4 py-2 text-left -outline-offset-2! active:opacity-60 transition-opacity"

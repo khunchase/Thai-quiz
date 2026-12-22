@@ -62,7 +62,6 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
       pendingGrade={grade}
       onNext={next}
       hideTones={!done}
-      ownTools
       playText={word.thai}
       // Hearing it would give the tones away.
       playDisabled={!done}

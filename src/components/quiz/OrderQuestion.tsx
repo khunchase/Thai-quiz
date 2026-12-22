@@ -225,7 +225,6 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
           />
         ),
       }}
-      ownTools
       playText={fullThai}
       // Hearing the sentence would give the order away.
       playDisabled={!answered}
@@ -236,54 +235,56 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
       </div>
       <ExerciseTools />
 
-      {/* Answer row */}
-      <div
-        ref={answerRef}
-        className={`min-h-[74px] rounded-lg border p-2 flex flex-wrap content-start gap-2 transition-colors ${
-          answered
-            ? 'border-transparent bg-app-card light:border-border'
-            : drag && drag.dropAt !== null
-              ? 'border-dashed border-txt-primary bg-app-card'
-              : 'border-dashed border-edge'
-        }`}
-      >
-        {rowItems.length === 0 && (
-          <div className="self-center w-full text-center text-txt-secondary text-base">Tap or drag the words here</div>
-        )}
-        {rowItems.map((item, pos) => {
-          if (item === 'gap') {
+      {/* Answer row; giving up with nothing placed leaves none to show. */}
+      {!(answered && placed.length === 0) && (
+        <div
+          ref={answerRef}
+          className={`min-h-[74px] rounded-lg border p-2 flex flex-wrap content-start gap-2 transition-colors ${
+            answered
+              ? 'border-transparent bg-app-card light:border-border'
+              : drag && drag.dropAt !== null
+                ? 'border-dashed border-txt-primary bg-app-card'
+                : 'border-dashed border-edge'
+          }`}
+        >
+          {rowItems.length === 0 && (
+            <div className="self-center w-full text-center text-txt-secondary text-base">Tap or drag the words here</div>
+          )}
+          {rowItems.map((item, pos) => {
+            if (item === 'gap') {
+              return (
+                <div key="gap" className={`${blockBase} border-dashed border-txt-primary text-transparent`}>
+                  {heldText}
+                </div>
+              );
+            }
+            const placedPos = placed.indexOf(item);
+            const inPlace = built[placedPos] === target[placedPos];
+            const style = answered ? ANSWER_STYLE[inPlace ? 'right' : 'wrong'] : 'bg-app-card border-edge text-txt-primary';
+            const MarkIcon = inPlace ? CheckIcon : CloseIcon;
             return (
-              <div key="gap" className={`${blockBase} border-dashed border-txt-primary text-transparent`}>
-                {heldText}
-              </div>
+              <button
+                key={item}
+                ref={(el) => {
+                  if (el) answerBlockRefs.current.set(item, el);
+                  else answerBlockRefs.current.delete(item);
+                }}
+                type="button"
+                aria-label={
+                  answered
+                    ? `${sentence.chunks[item]}, ${inPlace ? 'right place' : 'wrong place'}: show meaning`
+                    : `${sentence.chunks[item]}, position ${pos + 1}`
+                }
+                className={`${blockBase} ${style} ${answered ? 'active:scale-95' : 'cursor-grab active:scale-95'}`}
+                {...(answered ? { onClick: () => tap(item) } : handlers(item, 'answer'))}
+              >
+                <span className={answered && !inPlace ? 'line-through' : ''}>{colored(sentence.chunks[item])}</span>
+                {answered && <MarkIcon className="inline-block ml-1.5 w-4 h-4 align-middle [stroke-width:2.8]" />}
+              </button>
             );
-          }
-          const placedPos = placed.indexOf(item);
-          const inPlace = built[placedPos] === target[placedPos];
-          const style = answered ? ANSWER_STYLE[inPlace ? 'right' : 'wrong'] : 'bg-app-card border-edge text-txt-primary';
-          const MarkIcon = inPlace ? CheckIcon : CloseIcon;
-          return (
-            <button
-              key={item}
-              ref={(el) => {
-                if (el) answerBlockRefs.current.set(item, el);
-                else answerBlockRefs.current.delete(item);
-              }}
-              type="button"
-              aria-label={
-                answered
-                  ? `${sentence.chunks[item]}, ${inPlace ? 'right place' : 'wrong place'}: show meaning`
-                  : `${sentence.chunks[item]}, position ${pos + 1}`
-              }
-              className={`${blockBase} ${style} ${answered ? 'active:scale-95' : 'cursor-grab active:scale-95'}`}
-              {...(answered ? { onClick: () => tap(item) } : handlers(item, 'answer'))}
-            >
-              <span className={answered && !inPlace ? 'line-through' : ''}>{colored(sentence.chunks[item])}</span>
-              {answered && <MarkIcon className="inline-block ml-1.5 w-4 h-4 align-middle [stroke-width:2.8]" />}
-            </button>
-          );
-        })}
-      </div>
+          })}
+        </div>
+      )}
 
       {/* Word bank: blocks keep their spot; a used one leaves a dotted gap. */}
       {!answered && (

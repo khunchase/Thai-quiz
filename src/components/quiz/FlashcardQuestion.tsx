@@ -43,7 +43,6 @@ export function FlashcardQuestion({ question, onAnswered, ...frame }: Props) {
       answered={grade !== null}
       pendingGrade={grade}
       onNext={next}
-      ownTools
       playText={word.thai}
       playDisabled={direction === 'en-th' && !flipped}
     >

@@ -3,7 +3,7 @@ import type { QuizQuestion } from '../../types/quiz';
 import type { Word } from '../../types/word';
 import { shuffle } from '../../lib/quiz-generator';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
-import { AccentButton, GhostButton } from '../ui/Button';
+import { GhostButton, NextButton } from '../ui/Button';
 import { CheckIcon, CloseIcon } from '../ui/icons';
 import { ANSWER_STYLE, type AnswerState } from './answer-style';
 import { ExerciseHeader, type ExerciseFrame } from './ExerciseLayout';
@@ -127,17 +127,13 @@ export function MatchQuestion({ question, onPairsAnswered, ...frame }: Props) {
         {done ? (
           <div className="flex-1 text-txt-secondary text-sm">Tap a word to see details</div>
         ) : (
-          <GhostButton onClick={giveUp} className="flex-1 h-14 border border-edge">
+          <GhostButton onClick={giveUp} outline className="flex-1 h-14">
             I don't know
           </GhostButton>
         )}
-        <AccentButton
-          onClick={() => onPairsAnswered?.(missed)}
-          disabled={!done}
-          className="w-[clamp(108px,30vw,132px)]! shrink-0 disabled:opacity-100! disabled:bg-app-surface disabled:border-transparent disabled:text-txt-secondary"
-        >
+        <NextButton onClick={() => onPairsAnswered?.(missed)} disabled={!done}>
           Next
-        </AccentButton>
+        </NextButton>
       </div>
       {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
     </div>

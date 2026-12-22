@@ -30,10 +30,3 @@ export interface QuizQuestion {
 
 /** SM-2 style recall grade: 0-2 fail/hard, 3-5 pass, higher is better recall. */
 export type Grade = 0 | 1 | 2 | 3 | 4 | 5;
-
-export interface QuizAnswer {
-  question: QuizQuestion;
-  grade: Grade;
-  correct: boolean;
-  userAnswer?: string;
-}

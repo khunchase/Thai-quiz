@@ -109,7 +109,8 @@ function OwnWordActions({ onEdit, onDelete }: OwnWordActionsProps) {
               focusBeside(e.currentTarget.closest('li'));
               onDelete();
             }}
-            className="flex-1 border border-edge text-txt-primary!"
+            outline
+            className="flex-1"
           >
             Delete
           </GhostButton>
@@ -122,14 +123,15 @@ function OwnWordActions({ onEdit, onDelete }: OwnWordActionsProps) {
   }
   return (
     <div className="px-1 pb-1 flex">
-      <GhostButton onClick={onEdit} className="flex items-center gap-2 text-[15px]!">
+      <GhostButton size="small" onClick={onEdit} className="flex items-center gap-2">
         <PencilIcon className="w-[18px] h-[18px]" />
         Edit
       </GhostButton>
       <GhostButton
+        size="small"
         autoFocus={asking === false}
         onClick={() => setAsking(true)}
-        className="flex items-center gap-2 text-[15px]!"
+        className="flex items-center gap-2"
       >
         <TrashIcon className="w-[18px] h-[18px]" />
         Delete
@@ -162,11 +164,7 @@ const WordRows = memo(function WordRows({ words, showLevel = false, onOpen, onEd
             <div className="flex items-center">
               <button
                 type="button"
-                onClick={(e) => {
-                  // Safari doesn't focus a tapped button, and closing the card gives the focus back to it.
-                  e.currentTarget.focus();
-                  onOpen(word.id);
-                }}
+                onClick={() => onOpen(word.id)}
                 className="flex-1 min-w-0 pl-4 pr-3 pt-[7px] pb-2.5 rounded-lg text-left -outline-offset-2! active:opacity-60 transition-opacity"
               >
                 <span className={`block ${singleThaiFontClass(fontStyle)} text-[27px] leading-10 font-medium`}>

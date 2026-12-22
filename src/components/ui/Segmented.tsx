@@ -17,7 +17,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
           onClick={() => onChange(o.id)}
           aria-pressed={value === o.id}
           className={`flex-1 px-3 rounded-xl text-[15px] whitespace-nowrap transition-colors ${
-            value === o.id ? 'bg-app-surface text-txt-primary font-semibold' : 'text-txt-secondary font-medium'
+            value === o.id ? 'bg-picked text-on-picked font-semibold' : 'text-txt-secondary font-medium'
           }`}
         >
           {o.label}

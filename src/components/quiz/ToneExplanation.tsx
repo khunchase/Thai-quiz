@@ -6,10 +6,11 @@ import { ChevronDownIcon } from '../ui/icons';
 import { ToneContour } from './ToneContour';
 import { TONE_STYLE } from './tone-style';
 
-export function ToneChip({ tone }: { tone: Tone }) {
+/** A tone's name with its pitch line, which can be left out. */
+export function ToneChip({ tone, line = true }: { tone: Tone; line?: boolean }) {
   return (
     <span data-tone-mark className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-sm font-medium ${TONE_STYLE[tone].chip}`}>
-      <ToneContour tone={tone} className="w-7 h-3" />
+      {line && <ToneContour tone={tone} className="w-7 h-3" />}
       {tone}
     </span>
   );

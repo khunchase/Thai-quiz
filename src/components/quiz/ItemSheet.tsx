@@ -4,8 +4,9 @@ import type { Word } from '../../types/word';
 import type { Grade } from '../../types/quiz';
 import { useProgressStore } from '../../stores/progress-store';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
+import { useCardFocus } from '../../lib/use-card-focus';
 import { createInitialReviewState, learnedPercent, scheduleNextReview, type ScheduleOptions } from '../../lib/srs';
-import { AccentButton, GhostButton } from '../ui/Button';
+import { GhostButton, NextButton } from '../ui/Button';
 import { ProgressBar } from '../ui/ProgressBar';
 import { AudioButton } from './AudioButton';
 import { BreakdownHeadword, WordBreakdown } from './WordBreakdown';
@@ -14,7 +15,6 @@ import { classifierFor } from '../../data/classifiers';
 import { ToneSiblingsSection } from './ToneSiblings';
 import { PosTag } from './PosTag';
 import { Romanization } from './Romanization';
-import { useEscape } from './use-escape';
 import { TonesHidden, useHiddenToneClasses } from './tones-hidden';
 
 interface Props {
@@ -47,10 +47,9 @@ const SPRING = { type: 'spring', stiffness: 420, damping: 42 } as const;
 /** Bottom sheet: "progress on this item" while collapsed, the word's details when opened with Hint. Not draggable. */
 export function ItemSheet({ word, open, onOpenChange, answered, hideTones = false, pendingGrade, pendingOptions, onNext, hideProgress, details, action, secondaryAction }: Props) {
   const reviewState = useProgressStore((s) => s.reviewStates[word.id]);
-  const sheetRef = useRef<HTMLDivElement>(null);
   const peekRef = useRef<HTMLDivElement>(null);
   const safeAreaRef = useRef<HTMLDivElement>(null);
-  const detailsRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useCardFocus(word.id, () => onOpenChange(false), open);
   /** When Check was last pressed. */
   const checkedAt = useRef(-Infinity);
   const [travel, setTravel] = useState(0);
@@ -88,14 +87,12 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
     const observer = new ResizeObserver(measure);
     observer.observe(sheet);
     return () => observer.disconnect();
-  }, [y]);
+  }, [y, sheetRef]);
 
   useEffect(() => {
     const controls = animate(y, open ? 0 : travel, reducedMotion ? { duration: 0 } : SPRING);
     return () => controls.stop();
   }, [open, travel, y, reducedMotion]);
-
-  useEscape(detailsRef, open, () => onOpenChange(false));
 
   return (
     <>
@@ -106,9 +103,13 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
       />
       <motion.div
         ref={sheetRef}
+        tabIndex={-1}
+        role={open ? 'dialog' : undefined}
+        aria-modal={open || undefined}
+        aria-label={open ? (details ? 'Hints' : 'Word info') : undefined}
         style={{ y }}
         // Closed, it's just the bottom of the screen; open, a sheet over it.
-        className={`absolute inset-x-0 bottom-0 z-30 h-[85%] flex flex-col border-t transition-colors ${
+        className={`outline-none! absolute inset-x-0 bottom-0 z-30 h-[85%] flex flex-col border-t transition-colors ${
           open
             ? 'rounded-t-3xl border-border bg-app-card'
             : 'border-transparent bg-app-bg light:border-border light:bg-app-card'
@@ -141,14 +142,14 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
                 e.stopPropagation();
                 secondaryAction.onClick();
               }}
-              className="flex-1 h-14 border border-edge"
+              outline
+              className="flex-1 h-14"
             >
               {secondaryAction.label}
             </GhostButton>
           )}
           {main && (
-            <AccentButton
-              type="button"
+            <NextButton
               onClick={(e) => {
                 e.stopPropagation();
                 // Check turns into Next under the finger, so a double tap on it would skip the result.
@@ -157,24 +158,17 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
                 main.onClick();
               }}
               disabled={main.disabled}
-              // Gold only once there's something to press.
-              className={`disabled:opacity-100! disabled:bg-app-surface disabled:border-transparent disabled:text-txt-secondary ${
-                hideProgress ? 'flex-1' : 'w-[clamp(108px,30vw,132px)]! shrink-0'
-              }`}
+              wide={hideProgress}
             >
               {main.label}
-            </AccentButton>
+            </NextButton>
           )}
         </div>
         <motion.div
-          ref={detailsRef}
-          tabIndex={-1}
-          role="region"
-          aria-label={details ? 'Hints' : 'Word info'}
           style={{ opacity: detailsOpacity }}
           // Closed, it's out of sight, so keep it out of reach of the keyboard and screen readers too.
           inert={!open}
-          className="outline-none flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+          className="flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
         >
           <TonesHidden value={hideTones}>{details ?? <WordDetails word={word} />}</TonesHidden>
         </motion.div>

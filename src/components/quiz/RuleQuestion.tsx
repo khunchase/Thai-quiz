@@ -60,7 +60,6 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
       pendingGrade={grade}
       onNext={next}
       hideTones={!done}
-      ownTools
       playText={done ? rule.example.thai : undefined}
     >
       <WordStage label="Which tone does this rule give?">

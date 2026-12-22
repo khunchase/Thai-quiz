@@ -73,10 +73,10 @@ export function AppVersionCard() {
         )}
         {state.kind !== 'available' && state.kind !== 'updating' && (
           <div className="mt-4 flex items-center justify-between gap-1">
-            <SecondaryButton onClick={check} className="px-3! whitespace-nowrap" disabled={state.kind === 'checking'}>
+            <SecondaryButton onClick={check} size="small" className="whitespace-nowrap" disabled={state.kind === 'checking'}>
               {state.kind === 'checking' ? 'Checking…' : 'Check for updates'}
             </SecondaryButton>
-            <GhostButton onClick={update} className="-mr-3 whitespace-nowrap">
+            <GhostButton size="small" onClick={update} className="-mr-3 whitespace-nowrap">
               Force reload
             </GhostButton>
           </div>

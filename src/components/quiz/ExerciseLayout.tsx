@@ -155,8 +155,6 @@ interface LayoutProps extends ExerciseFrame {
   playText?: string;
   /** Greyed out while hearing it would give the answer away. */
   playDisabled?: boolean;
-  /** The children hold Play and Hint, in a WordStage or an ExerciseTools. Otherwise they go under the children. */
-  ownTools?: boolean;
   /** The question has been answered, so Next is live. Only matters with `onNext`. */
   answered?: boolean;
   /** The tones are the question and it isn't answered yet: the hint sheet leaves out their colors and pitch lines. */
@@ -177,12 +175,14 @@ interface LayoutProps extends ExerciseFrame {
   children: ReactNode;
 }
 
-/** A full exercise screen: header, the question, and the progress sheet along the bottom; Hint pulls the sheet up. */
+/**
+ * A full exercise screen: header, the question, and the progress sheet along the bottom; Hint pulls the sheet up.
+ * The children place Play and Hint themselves, in a WordStage or an ExerciseTools.
+ */
 export function ExerciseLayout({
   word,
   playText,
   playDisabled,
-  ownTools,
   answered = false,
   hideTones,
   spoken = '',
@@ -219,7 +219,6 @@ export function ExerciseLayout({
             screen it scrolls, instead of squashing a box (like the Order answer row) so its blocks spill out. */}
         <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(5rem+env(safe-area-inset-bottom))] flex flex-col gap-3 [&>*]:shrink-0">
           {children}
-          {!ownTools && <ExerciseTools className="mb-3" />}
         </div>
         <ItemSheet
           key={word.id}

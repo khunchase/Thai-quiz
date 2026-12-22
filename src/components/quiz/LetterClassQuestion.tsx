@@ -52,7 +52,6 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
       onNext={next}
       // Every high-class name is said with a rising tone, so its color, like its sound, would give the class away.
       hideTones={!done}
-      ownTools
       playText={`${consonant.letter} ${consonant.nameWord}`}
       playDisabled={!done}
     >

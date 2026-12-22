@@ -223,7 +223,6 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
       spoken={spoken}
       pendingGrade={grade}
       onNext={next}
-      ownTools
       playText={word.thai}
     >
       <WordStage label="Say it with the right tone">
@@ -357,7 +356,7 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
 
       {baselineHz !== null && (
         <div className="flex justify-center">
-          <GhostButton onClick={resetPitch} className="text-sm!">
+          <GhostButton size="small" onClick={resetPitch}>
             Reset my normal pitch ({baselineHz} Hz)
           </GhostButton>
         </div>

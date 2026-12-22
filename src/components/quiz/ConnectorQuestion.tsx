@@ -91,7 +91,6 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
       pendingGrade={pending?.grade}
       pendingOptions={{ markedKnown: pending?.markedKnown }}
       onNext={next}
-      ownTools
       playText={fillBlank(sentence, word)}
       // Hearing the sentence would give the answer away.
       playDisabled={!answered}

@@ -30,10 +30,33 @@ export function AccentButton({
   );
 }
 
-export function SecondaryButton({ children, className = '', ...props }: ButtonProps) {
+/** The main button at the bottom of a question. Gold only once there's something to press. */
+export function NextButton({ wide = false, className = '', ...props }: ButtonProps & { wide?: boolean }) {
+  return (
+    <AccentButton
+      type="button"
+      className={`disabled:opacity-100! disabled:bg-app-surface disabled:border-transparent disabled:text-txt-secondary ${
+        wide ? 'flex-1' : 'w-[clamp(108px,30vw,132px)]! shrink-0'
+      } ${className}`}
+      {...props}
+    />
+  );
+}
+
+/*
+ * The quieter buttons. `className` is for layout only: a color or text size there loses to the ones here, so those are
+ * props.
+ */
+interface QuietButtonProps extends ButtonProps {
+  size?: 'medium' | 'small';
+}
+
+export function SecondaryButton({ children, size = 'medium', className = '', ...props }: QuietButtonProps) {
   return (
     <button
-      className={`min-h-11 px-4 rounded-lg bg-app-surface text-txt-primary text-base font-semibold ${PRESS} ${className}`}
+      className={`min-h-11 rounded-lg bg-app-surface text-txt-primary font-semibold ${
+        size === 'small' ? 'px-3 text-[15px]' : 'px-4 text-base'
+      } ${PRESS} ${className}`}
       {...props}
     >
       {children}
@@ -41,10 +64,18 @@ export function SecondaryButton({ children, className = '', ...props }: ButtonPr
   );
 }
 
-export function GhostButton({ children, className = '', ...props }: ButtonProps) {
+export function GhostButton({
+  children,
+  size = 'medium',
+  outline = false,
+  className = '',
+  ...props
+}: QuietButtonProps & { outline?: boolean }) {
   return (
     <button
-      className={`min-h-11 min-w-11 px-3 rounded-lg text-txt-secondary text-base font-medium ${PRESS} ${className}`}
+      className={`min-h-11 min-w-11 px-3 rounded-lg font-medium ${size === 'small' ? 'text-[15px]' : 'text-base'} ${
+        outline ? 'border border-edge text-txt-primary' : 'text-txt-secondary'
+      } ${PRESS} ${className}`}
       {...props}
     >
       {children}

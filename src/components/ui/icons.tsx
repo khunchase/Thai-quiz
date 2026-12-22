@@ -42,16 +42,6 @@ export function LetterIcon({ className = 'w-6 h-6' }: IconProps) {
   );
 }
 
-export function HelpIcon(props: IconProps) {
-  return (
-    <LineIcon {...props}>
-      <circle cx="12" cy="12" r="10" />
-      <path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" />
-      <path d="M12 17h.01" />
-    </LineIcon>
-  );
-}
-
 export function BackIcon(props: IconProps) {
   return (
     <LineIcon {...props}>
@@ -91,14 +81,6 @@ export function ChevronDownIcon(props: IconProps) {
   return (
     <LineIcon {...props}>
       <path d="m6 9 6 6 6-6" />
-    </LineIcon>
-  );
-}
-
-export function ChevronUpIcon(props: IconProps) {
-  return (
-    <LineIcon {...props}>
-      <path d="m18 15-6-6-6 6" />
     </LineIcon>
   );
 }
@@ -266,19 +248,6 @@ export function TurtleIcon(props: IconProps) {
       <path d="M4.82 7.9 8 10" />
       <path d="M15.18 7.9 12 10" />
       <path d="M16.93 10H20a2 2 0 0 1 0 4H2" />
-    </LineIcon>
-  );
-}
-
-export function ListIcon(props: IconProps) {
-  return (
-    <LineIcon {...props}>
-      <path d="M3 5h.01" />
-      <path d="M3 12h.01" />
-      <path d="M3 19h.01" />
-      <path d="M8 5h13" />
-      <path d="M8 12h13" />
-      <path d="M8 19h13" />
     </LineIcon>
   );
 }

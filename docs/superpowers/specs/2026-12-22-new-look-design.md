@@ -43,7 +43,7 @@ Mockups: `evening` and `daylight`, four screens each.
 | Main action | `#ECB842` | `#FFD60A` |
 | Tone mid | `#DBE1EA` | `#46515A` |
 | Tone low | `#68B0FF` | `#0A5FC8` |
-| Tone falling | `#FF7A6B` | `#C8261B` |
+| Tone falling | `#FF7A6B` | `#C0241A` |
 | Tone high | `#55D98A` | `#08753A` |
 | Tone rising | `#C998FF` | `#7A32C6` |
 

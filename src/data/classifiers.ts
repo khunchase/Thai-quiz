@@ -171,9 +171,6 @@ export function classifierFor(word: Word): Classifier | undefined {
   return key ? CLASSIFIERS[key] : undefined;
 }
 
-/** Ids of every word mapped to a classifier (for checks). */
-export const CLASSIFIED_WORD_IDS = Object.keys(WORD_CLASSIFIERS);
-
 const LEVEL_1 = new Set(['ตัว', 'คน', 'อัน']);
 const LEVEL_3 = new Set(['ขบวน', 'ดวง', 'ข้าง', 'สาย', 'ผืน', 'วง', 'บาน', 'ก้อน', 'เม็ด', 'ฟอง', 'ซี่', 'ข้อ', 'ฉบับ', 'รูป', 'ด้าม', 'ลำ']);
 /** Already in the deck (shopping words ชิ้น and อัน, moved to this category with their ids kept). */

@@ -12,7 +12,7 @@ import { ToneExplanation } from '../quiz/ToneExplanation';
 import { ClassifierNote } from '../quiz/ClassifierNote';
 import { AccentButton } from '../ui/Button';
 import { BookmarkIcon, CheckIcon } from '../ui/icons';
-import { ExerciseLayout } from '../quiz/ExerciseLayout';
+import { ExerciseLayout, ExerciseTools } from '../quiz/ExerciseLayout';
 import { ToneColoredThai } from '../quiz/ThaiWord';
 import { PosTag } from '../quiz/PosTag';
 import { SwipeBadges, SwipeHint } from '../quiz/SwipeToMark';
@@ -85,7 +85,7 @@ export function FlashcardDeck({ words, bookName, onExit }: Props) {
       word={word}
       playText={word.thai}
     >
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col pb-3">
         <FlashcardFace
           key={word.id}
           word={word}
@@ -132,7 +132,7 @@ function FrontWord({ word }: { word: Word }) {
   }, [word.thai, fontStyle]);
 
   return (
-    <div ref={ref} className={`my-auto ${singleThaiFontClass(fontStyle)} font-medium text-center leading-[1.4]`}>
+    <div ref={ref} className={`${singleThaiFontClass(fontStyle)} font-medium text-center leading-[1.4]`}>
       <ToneColoredThai text={word.thai} pronunciation={word.pronunciation} />
     </div>
   );
@@ -189,17 +189,21 @@ function FlashcardFace({ word, flipped, onFlip, onSwipe }: FaceProps) {
       >
         {!flipped ? (
           <>
-            <FrontWord word={word} />
+            <div className="my-auto">
+              <FrontWord word={word} />
+              <ExerciseTools className="mt-6" />
+            </div>
             <div className="text-txt-secondary text-[15px] text-center">Tap to reveal</div>
           </>
         ) : (
           <div className="my-auto flex flex-col items-center">
             <BreakdownHeadword word={word} className={word.thai.length > 12 ? 'text-4xl' : 'text-5xl'} />
             <Romanization word={word} />
-            <div className="mt-4 mb-6 text-2xl font-semibold text-center">
+            <div className="mt-4 text-2xl font-semibold text-center">
               <PosTag thai={word.thai} english={word.english} />
               {word.english}
             </div>
+            <ExerciseTools className="mt-4 mb-6" />
 
             <div className="w-full flex flex-col gap-6">
               <WordBreakdown word={word} />

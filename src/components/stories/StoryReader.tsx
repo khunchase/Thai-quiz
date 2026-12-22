@@ -47,7 +47,7 @@ function TappableSentence({ words, split, selected, onSelect }: SentenceProps) {
   return (
     <>
       {words.map((word, i) => {
-        const color = isConnector(word) ? 'text-connector' : '';
+        const color = isConnector(word) ? 'text-txt-secondary' : '';
         if (isPunctuation(word)) {
           return (
             <span key={i} className={split ? 'whitespace-nowrap' : ''}>
@@ -92,11 +92,11 @@ function WordSheet({ word, onClose }: { word: StoryWord; onClose: () => void }) 
       exit={{ y: -12, opacity: 0 }}
       transition={{ type: 'spring', stiffness: 420, damping: 38 }}
       onClick={(e) => e.stopPropagation()}
-      className="rounded-2xl border border-border-accent bg-app-card-light p-4"
+      className="rounded-2xl border border-edge bg-app-card p-4"
     >
       <div className="flex items-start gap-4">
         <div className="flex-1 min-w-0">
-          <div className={`font-thai-looped font-semibold text-3xl leading-tight ${isConnector(word) ? 'text-connector' : ''}`}>
+          <div className={`font-thai-looped font-semibold text-3xl leading-tight ${isConnector(word) ? 'text-txt-secondary' : ''}`}>
             <ToneColoredThai text={word.thai} pronunciation={word.pronunciation} />
           </div>
           <div className="text-txt-secondary text-lg mt-1">{word.pronunciation || word.romanization}</div>
@@ -111,7 +111,7 @@ function WordSheet({ word, onClose }: { word: StoryWord; onClose: () => void }) 
         </button>
       </div>
       <div className="text-txt-primary text-lg font-semibold mt-3">{word.english}</div>
-      <div className="text-txt-tertiary text-sm mt-0.5">{word.grammarNote}</div>
+      <div className="text-txt-secondary text-sm mt-0.5">{word.grammarNote}</div>
     </motion.div>
   );
 }
@@ -129,7 +129,7 @@ function SpeedPicker({ speed, onChange }: { speed: number; onChange: (speed: num
             onChange(s);
           }}
           aria-pressed={speed === s}
-          className={`px-2.5 py-1 rounded-md ${speed === s ? 'bg-accent text-app-bg' : 'text-txt-secondary'}`}
+          className={`px-2.5 py-1 rounded-md ${speed === s ? 'bg-accent text-on-accent' : 'text-txt-secondary'}`}
         >
           {s}x
         </button>
@@ -182,12 +182,12 @@ export function StoryReader({ story, onExit }: Props) {
         <div className="flex flex-col gap-4 pb-2">
           {sentence.newParagraph && index > 0 && <div className="h-2" />}
 
-          <div className="relative bg-app-card-light border border-border-accent rounded-2xl p-5 pt-10 flex flex-col items-center gap-2 text-center">
+          <div className="relative bg-app-card border border-edge rounded-2xl p-5 pt-10 flex flex-col items-center gap-2 text-center">
             <button
               onClick={() => setSplit((s) => !s)}
               aria-pressed={split}
               className={`absolute top-2 right-2 px-3 py-1 rounded-lg text-xs font-semibold ${
-                split ? 'bg-accent text-app-bg' : 'bg-app-surface text-txt-secondary'
+                split ? 'bg-accent text-on-accent' : 'bg-app-surface text-txt-secondary'
               }`}
             >
               {split ? 'Joined' : 'Split words'}
@@ -202,12 +202,12 @@ export function StoryReader({ story, onExit }: Props) {
             </div>
             <SpeedPicker speed={speed} onChange={setSpeed} />
             <div className="text-txt-primary text-base mt-1">{sentence.english}</div>
-            <div className="text-txt-tertiary text-xs mt-1">Tap a word for its meaning</div>
+            <div className="text-txt-secondary text-xs mt-1">Tap a word for its meaning</div>
           </div>
 
           {/* Directly under the sentence, with the word card below, so the buttons don't move when a word opens. */}
           <div className="flex gap-2">
-            <GhostButton onClick={prev} className="flex-1 bg-app-surface justify-center" disabled={index === 0}>
+            <GhostButton onClick={prev} className="flex-1 bg-app-surface" disabled={index === 0}>
               ← Previous
             </GhostButton>
             {index + 1 < story.sentences.length ? (

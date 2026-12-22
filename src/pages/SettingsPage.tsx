@@ -184,14 +184,16 @@ export function SettingsPage() {
                 checked={settings.toneColors}
                 onChange={(toneColors) => updateSettings({ toneColors })}
               />
-              <div className="pb-4 grid grid-cols-5 gap-1.5">
-                {TONE_ORDER.map(({ tone, label }) => (
-                  <div key={tone} className={`flex flex-col items-center gap-2 rounded-med pt-3 pb-2 ${TONE_STYLE[tone].chip}`}>
-                    <ToneContour tone={tone} className="w-10 h-6" staff />
-                    <span className="text-[13px] leading-4 font-medium">{label}</span>
-                  </div>
-                ))}
-              </div>
+              {settings.toneColors && (
+                <div className="pb-4 grid grid-cols-5 gap-1.5">
+                  {TONE_ORDER.map(({ tone, label }) => (
+                    <div key={tone} className={`flex flex-col items-center gap-2 rounded-med pt-3 pb-2 ${TONE_STYLE[tone].chip}`}>
+                      <ToneContour tone={tone} className="w-10 h-6" staff />
+                      <span className="text-[13px] leading-4 font-medium">{label}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
             <Toggle
               label="Thai script practice"

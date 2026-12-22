@@ -59,7 +59,6 @@ export function TypedAnswerQuestion({ question, onAnswered, ...frame }: Props) {
       pendingGrade={pending?.grade}
       onNext={next}
       action={result ? undefined : { label: 'Check', onClick: submit, disabled: !value.trim() }}
-      ownTools
       playText={word.thai}
       // Hearing the Thai would give away the spelling.
       playDisabled={!result}
