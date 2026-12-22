@@ -1,0 +1,61 @@
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import type { QuizQuestion } from '../types/quiz';
+import { retryQuestion } from '../lib/daily-quiz';
+
+/** One day's Daily Quiz, kept on this device so it can be left and picked up again. */
+export interface DailySession {
+  date: string;
+  total: number;
+  /** Questions still to answer: first tries, then the retries queued behind them. */
+  queue: QuizQuestion[];
+  /** First tries answered so far; past `total`, everything in the queue is a retry. */
+  answered: number;
+  /** First tries that were right: the day's score. */
+  correct: number;
+  /** Words missed at least once, for the summary. */
+  missedWordIds: string[];
+}
+
+interface DailyStore {
+  session: DailySession | null;
+  start: (date: string, questions: QuizQuestion[]) => void;
+  /** Moves past the question at the front of the queue; a miss goes to the back to be asked again. */
+  answer: (correct: boolean, missedWordIds: string[]) => void;
+  clear: () => void;
+}
+
+export const useDailyStore = create<DailyStore>()(
+  persist(
+    (set) => ({
+      session: null,
+
+      start: (date, questions) =>
+        set({
+          session: { date, total: questions.length, queue: questions, answered: 0, correct: 0, missedWordIds: [] },
+        }),
+
+      answer: (correct, missedWordIds) =>
+        set(({ session }) => {
+          if (!session || !session.queue.length) return {};
+          const [current, ...rest] = session.queue;
+          const firstTry = session.answered < session.total;
+          return {
+            session: {
+              ...session,
+              queue: correct ? rest : [...rest, retryQuestion(current)],
+              answered: session.answered + (firstTry ? 1 : 0),
+              correct: session.correct + (firstTry && correct ? 1 : 0),
+              missedWordIds: [...new Set([...session.missedWordIds, ...missedWordIds])],
+            },
+          };
+        }),
+
+      clear: () => set({ session: null }),
+    }),
+    {
+      name: 'thai-quiz-daily',
+      storage: createJSONStorage(() => localStorage),
+    }
+  )
+);

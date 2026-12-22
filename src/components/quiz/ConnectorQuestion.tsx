@@ -25,7 +25,10 @@ interface Pending {
   markedKnown?: boolean;
 }
 
-/** Clause ___ clause: pick the connector that gives the sentence its meaning. */
+/**
+ * Clause ___ clause: pick the connector that gives the sentence its meaning.
+ * A 'context' question is the same, with any word blanked out of its example sentence.
+ */
 export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }: Props) {
   const [selected, setSelected] = useState<string | typeof GAVE_UP | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -38,7 +41,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
   const answered = selected !== null;
   const correct = selected === word.id;
   const [before, after] = sentence.thai.split('___');
-  const group = CONNECTOR_INFO[word.id]?.group;
+  const group = question.type === 'connector' ? CONNECTOR_INFO[word.id]?.group : undefined;
 
   function choose(wordId: string) {
     if (answered) return;
@@ -89,7 +92,9 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
     >
       {/* No search icon beside the sentence, so it gets the full width. */}
       <div className="flex flex-col gap-3 py-2">
-        <div className="text-txt-secondary font-semibold">Fill in the connector</div>
+        <div className="text-txt-secondary font-semibold">
+          {question.type === 'context' ? 'Fill in the missing word' : 'Fill in the connector'}
+        </div>
         <div className={`${singleThaiFontClass(fontStyle)} text-5xl font-semibold leading-snug`}>
           <ToneColoredSentence text={before} />
           <span className={`inline-block min-w-16 mx-1 px-2 rounded-md border-2 border-dashed text-center ${blankStyle}`}>

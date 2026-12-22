@@ -12,4 +12,6 @@ export interface DailyLogEntry {
   date: string;
   reviewed: number;
   correct: number;
+  /** Set once that day's Daily Quiz is finished: its first-try score. */
+  dailyQuiz?: { correct: number; total: number };
 }

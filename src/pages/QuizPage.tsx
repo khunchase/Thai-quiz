@@ -13,6 +13,8 @@ import { QuestionRenderer } from '../components/quiz/QuestionRenderer';
 import { AccentButton } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { FilterButton } from '../components/FilterButton';
+import { DailyQuiz } from '../components/quiz/DailyQuiz';
+import { DailyQuizCard } from '../components/quiz/DailyQuizCard';
 import { MultiPickerSheet } from '../components/PickerSheet';
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { ORDER_SENTENCES } from '../data/word-order';
@@ -26,7 +28,7 @@ interface Answer {
   correct: boolean;
 }
 
-type Phase = 'start' | 'active' | 'caught-up';
+type Phase = 'start' | 'daily' | 'active' | 'caught-up';
 
 type QuizMode = 'multiple-choice' | 'listening' | 'connector' | 'order' | 'tone' | 'speak' | 'rule' | 'letter-class';
 
@@ -96,7 +98,7 @@ export function QuizPage() {
   const setQuizActive = useNavigationStore((s) => s.setQuizActive);
 
   useEffect(() => {
-    setQuizActive(phase === 'active');
+    setQuizActive(phase === 'active' || phase === 'daily');
     return () => setQuizActive(false);
   }, [phase, setQuizActive]);
 
@@ -189,6 +191,8 @@ export function QuizPage() {
     setIndex(0);
   }
 
+  if (phase === 'daily') return <DailyQuiz onExit={() => setPhase('start')} />;
+
   if (phase === 'active' && questions[index]) {
     return (
       <QuestionRenderer
@@ -232,6 +236,8 @@ export function QuizPage() {
           {available.unseen.length} new · {available.learning.length} learning · {available.reviews.length} due for review
         </p>
       </div>
+
+      <DailyQuizCard examWordsUnlocked={unlocked} onOpen={() => setPhase('daily')} />
 
       <Card>
         <div className="text-txt-secondary text-xs font-semibold uppercase tracking-wide mb-3">Quiz Mode</div>
