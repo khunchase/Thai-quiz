@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAllWords, useAllCategories } from '../stores/deck-store';
 import { useProgressStore, displayedStreak } from '../stores/progress-store';
 import { useNavigationStore } from '../stores/navigation-store';
-import { classifyWords, filterWords, generateQuiz, speakQuizWords, toneQuizWords } from '../lib/quiz-generator';
+import { classifyWords, filterWords, generateQuiz, listeningQuizWords, speakQuizWords, toneQuizWords } from '../lib/quiz-generator';
+import { hasThaiVoice, isSpeechSupported } from '../lib/speech';
+import { useSettingsStore } from '../stores/settings-store';
 import { ALL_LEVELS, WORD_LEVELS } from '../lib/levels';
 import type { ScheduleOptions } from '../lib/srs';
 import type { QuizQuestion, Grade, Direction } from '../types/quiz';
@@ -24,10 +26,11 @@ interface Answer {
 
 type Phase = 'start' | 'active' | 'caught-up';
 
-type QuizMode = 'multiple-choice' | 'connector' | 'order' | 'tone' | 'speak' | 'rule' | 'letter-class';
+type QuizMode = 'multiple-choice' | 'listening' | 'connector' | 'order' | 'tone' | 'speak' | 'rule' | 'letter-class';
 
 const QUIZ_MODES: { id: QuizMode; label: string }[] = [
   { id: 'multiple-choice', label: '🃏 Words' },
+  { id: 'listening', label: '👂 Listening' },
   { id: 'connector', label: '🔗 Sentences' },
   { id: 'order', label: '🧩 Order' },
   { id: 'tone', label: '🎵 Tones' },
@@ -81,7 +84,12 @@ export function QuizPage() {
   const isToneMode = quizMode === 'tone';
   // The Tones quiz asks the same words as the Words quiz, so it keeps the category and level picks.
   const isSpeakMode = quizMode === 'speak';
-  const usesCategories = quizMode === 'multiple-choice' || isToneMode || isSpeakMode;
+  const isListeningMode = quizMode === 'listening';
+  const usesCategories = quizMode === 'multiple-choice' || isListeningMode || isToneMode || isSpeakMode;
+  const audioEnabled = useSettingsStore((s) => s.settings.audioEnabled);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
+  // Listening is all sound, so it can't start without it.
+  const missingAudio = isListeningMode && (!audioEnabled || !isSpeechSupported());
   const available = useMemo(
     () =>
       classifyWords(
@@ -95,6 +103,8 @@ export function QuizPage() {
               ? classQuizWords()
               : quizMode === 'tone'
               ? toneQuizWords(filterWords(words, selectedCategories, selectedLevels))
+              : quizMode === 'listening'
+              ? listeningQuizWords(filterWords(words, selectedCategories, selectedLevels))
               : quizMode === 'speak'
               ? speakQuizWords(filterWords(words, selectedCategories, selectedLevels))
               : filterWords(words, selectedCategories, selectedLevels),
@@ -107,7 +117,8 @@ export function QuizPage() {
   const allCategoriesSelected = selectedCategories.length === categories.length;
   const allLevelsSelected = selectedLevels.length === ALL_LEVELS.length;
 
-  const canStart = !usesCategories || (selectedCategories.length > 0 && selectedLevels.length > 0);
+  const canStart =
+    !missingAudio && (!usesCategories || (selectedCategories.length > 0 && selectedLevels.length > 0));
 
   // Picks the next few questions from the latest review states. If too few words are left to keep the
   // recent ones out, they're let back in rather than ending the quiz.
@@ -219,6 +230,29 @@ export function QuizPage() {
             See a word and pick its meaning from four choices.
           </div>
         )}
+        {isListeningMode && (
+          <div className="text-txt-tertiary text-[11px] mt-2">
+            Hear a word and pick its meaning from four choices. The spelling stays hidden until you answer. Listening
+            progress is kept apart from word progress.
+          </div>
+        )}
+        {isListeningMode && !isSpeechSupported() && (
+          <div className="text-danger text-[11px] mt-2">This browser can't read Thai aloud.</div>
+        )}
+        {isListeningMode && isSpeechSupported() && !audioEnabled && (
+          <div className="text-danger text-[11px] mt-2">
+            Audio pronunciation is off.{' '}
+            <button className="underline font-semibold" onClick={() => updateSettings({ audioEnabled: true })}>
+              Turn it on
+            </button>
+          </div>
+        )}
+        {isListeningMode && !missingAudio && hasThaiVoice() === false && (
+          <div className="text-warning text-[11px] mt-2">
+            No Thai voice found on this device, so words may be silent or sound wrong. You can usually add one in the
+            device's text-to-speech settings.
+          </div>
+        )}
         {isConnectorMode && (
           <div className="text-txt-tertiary text-[11px] mt-2">
             Fill the blank in a Thai sentence with the right connector (when, before, as long as…) for the
@@ -297,7 +331,7 @@ export function QuizPage() {
         </div>
       )}
 
-      {usesCategories && (
+      {usesCategories && !isListeningMode && (
         <Card>
           <div className="text-txt-secondary text-xs font-semibold uppercase tracking-wide mb-3">Direction</div>
           <div className="flex gap-2">

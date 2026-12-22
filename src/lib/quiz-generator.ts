@@ -8,6 +8,9 @@ import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX, toneQuizSyllables } from './tone';
 import { ruleQuizWords } from './tone-rules';
 import { classQuizWords } from './letter-classes';
 
+/** Prefix for listening progress, so knowing a word by ear is scheduled apart from knowing it on sight. */
+const LISTEN_ITEM_PREFIX = 'listen:';
+
 export interface GenerateQuizOptions {
   words: Word[];
   reviewStates: Record<string, ReviewState>;
@@ -213,6 +216,23 @@ export function generateQuiz(options: GenerateQuizOptions): QuizQuestion[] {
     }));
   }
 
+  // Listening questions: hear a word, pick its meaning. Words that sound the same are never offered together.
+  if (forceType === 'listening') {
+    const listeningWords = listeningQuizWords(allWords);
+    return selectSessionWords({ ...options, words: listeningWords }).map((word, index) => ({
+      id: `${word.id}-${index}-${Date.now()}`,
+      word,
+      type: 'listening',
+      direction: 'th-en',
+      options: buildMultipleChoiceOptions(
+        word,
+        'th-en',
+        listeningWords.filter((w) => w.id === word.id || !soundsSame(w, word)),
+        options.reviewStates
+      ),
+    }));
+  }
+
   // Rule and letter-class questions drill the tone rules themselves (one item per rule or per consonant);
   // categories and levels don't apply.
   if (forceType === 'rule' || forceType === 'letter-class') {
@@ -262,6 +282,16 @@ export function speakQuizWords(words: Word[]): Word[] {
   return words
     .filter((w) => toneQuizSyllables(w.thai, w.pronunciation)?.length === 1)
     .map((w) => ({ ...w, id: `${SPEAK_ITEM_PREFIX}${w.id}` }));
+}
+
+function soundsSame(a: Word, b: Word): boolean {
+  const sound = (w: Word) => w.pronunciation?.normalize('NFC').toLowerCase().replace(/[\s-]/g, '');
+  return a.thai === b.thai || (!!a.pronunciation && sound(a) === sound(b));
+}
+
+/** Every word, re-keyed so listening progress is separate from the word quiz. */
+export function listeningQuizWords(words: Word[]): Word[] {
+  return words.map((w) => ({ ...w, id: `${LISTEN_ITEM_PREFIX}${w.id}` }));
 }
 
 /** Words the tone quiz can ask, re-keyed so their progress is separate from the word quiz. */
