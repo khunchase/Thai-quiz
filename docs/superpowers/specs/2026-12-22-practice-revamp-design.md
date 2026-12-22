@@ -1,6 +1,6 @@
 # Practice revamp, part 1: one Continue button, fewer menus
 
-Status: draft for review · 2026-12-22
+Status: approved 2026-12-22, then amended while planning (see Amendments at the end)
 
 ## Intent and why
 
@@ -199,3 +199,46 @@ The owner picked A.
 - Component and file structure.
 - Exactly how the per-round mix is assembled from `generateQuiz` and
   `classifyWords`, as long as it meets the rules above.
+
+## Amendments made while planning
+
+Checking the design against the code turned up these conflicts. Where an
+amendment disagrees with the text above, the amendment wins.
+
+1. **Connecting words get their own group.** The 37 built-in connectors have no
+   level, so grouping by level alone would drop them. They appear as "Connecting
+   words" in the Words list, flashcards and Progress. In Continue, new ones are
+   introduced only by the sentence questions, and they don't count toward the
+   limit of 15 words being learned.
+2. **Sentence practice rotates.** "Only sentences whose word has been seen" would
+   repeat the first connector forever. The order is now: due or still being
+   learned, then not seen yet, then known, longest-unpractised first. Words from the previous round go last.
+   Fully learned (100%) sentence words sit out, like everywhere else in the app.
+3. **The level never drops when exam words unlock.** CU-TEP words are spread over
+   levels 2–5, so counting them would push the learner back to an earlier level
+   at the moment of unlocking. They're left out of the level calculation and
+   join the new-word pool once unlocked.
+4. **CU-TEP flashcards stay open.** They aren't locked today, and the design
+   promises that nothing reachable now gets locked. The lock covers Continue and
+   the single quizzes, as today.
+5. **Flashcard decks keep the 50-card split** ("Level 2 — Book 3"). One deck for
+   level 2 would be 500 cards.
+6. **Level headings in the Words list open and close**, and only the current
+   level starts open. Otherwise reaching level 5 means scrolling past about
+   1,400 words.
+7. **New words also pause while 30 or more words are due.** In a 60-day
+   simulation of the approved mix, reviews piled up faster than they cleared:
+   about 200 were waiting by day 60. With this pause the pile levels off at about
+   20–30, and new words average about 6 a day instead of 7.5 at six rounds a day.
+8. **The learner's own words come up at any level.** A word they add defaults to
+   level 1, so "new words come only from the current level" would mean Continue
+   never teaches it to someone at level 2 or above. Own words at or below the
+   current level now come first among new words.
+9. **The numbers on the Continue card.** "Due" includes words that have faded
+   below 50%. "New" is how many the next round will bring, not every unseen word
+   at the level.
+
+Known limit, left for the word-list design (#4): only 43 words have sentence
+questions. In the simulation most reach 100% in week three and sit out, so for
+about a week the sentence questions come from as few as 2–6 words a day. More
+sentences fix this, not a different mix.
