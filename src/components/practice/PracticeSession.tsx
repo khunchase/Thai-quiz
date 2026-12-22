@@ -4,7 +4,7 @@ import type { ScheduleOptions } from '../../lib/srs';
 import { todayKey } from '../../lib/date-utils';
 import { practicePool } from '../../lib/learner-level';
 import { drillTitle, type DrillMode } from '../../lib/practice-modes';
-import { buildRound } from '../../lib/practice-round';
+import { baseId, buildRound } from '../../lib/practice-round';
 import { LISTEN_ITEM_PREFIX, generateQuiz } from '../../lib/quiz-generator';
 import { hasThaiVoice } from '../../lib/speech';
 import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX } from '../../lib/tone';
@@ -117,7 +117,7 @@ export function PracticeSession({ mode, onExit }: Props) {
     markAnswer();
     setAnswered((n) => n + 1);
     if (correct) setCorrectCount((n) => n + 1);
-    else setMissedIds((ids) => [...ids, wordId]);
+    else setMissedIds((ids) => [...ids, baseId(wordId)]);
     if (index + 1 < questions.length) setIndex(index + 1);
     else if (mode === 'continue') setStage('round-done');
     else play(nextQuestions(questions.map((q) => q.word.id)));

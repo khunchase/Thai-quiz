@@ -102,7 +102,7 @@ export function ProgressPage() {
         </div>
 
         <div className="mt-7 pt-5 border-t border-border flex flex-col gap-4">
-          <LabelledBar label={`Level ${level}`} value={into} outOf={span} unit="XP" />
+          <LabelledBar label={`XP level ${level}`} value={into} outOf={span} unit="XP" />
           <div className="flex justify-between items-baseline text-[15px] leading-5">
             <span>Longest streak</span>
             <span className="text-txt-secondary text-sm">{longestStreak} days</span>

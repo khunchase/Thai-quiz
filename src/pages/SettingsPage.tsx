@@ -106,7 +106,7 @@ export function SettingsPage() {
   const resetProgress = useProgressStore((s) => s.resetProgress);
   const setTab = useNavigationStore((s) => s.setTab);
   const { level, automaticLevel } = useLearner();
-  const [confirmReset, setConfirmReset] = useState(false);
+  const [reset, setReset] = useState<'untouched' | 'asking' | 'closed'>('untouched');
   const offlineReady = usePwaStore((s) => s.offlineReady);
   const needRefresh = usePwaStore((s) => s.needRefresh);
   const updateServiceWorker = usePwaStore((s) => s.updateServiceWorker);
@@ -267,24 +267,33 @@ export function SettingsPage() {
 
         <AppVersionCard />
 
-        {confirmReset ? (
-          <Card>
-            <p>This clears all quiz progress, streaks, and XP. This can't be undone.</p>
-            <div className="mt-4 flex gap-2">
-              <SecondaryButton
-                onClick={() => {
-                  resetProgress();
-                  useDailyStore.getState().clear();
-                  setConfirmReset(false);
-                }}
-              >
-                Confirm reset
-              </SecondaryButton>
-              <GhostButton onClick={() => setConfirmReset(false)}>Cancel</GhostButton>
-            </div>
-          </Card>
+        {/* Each button replaces the one just tapped, so it takes the focus over. */}
+        {reset === 'asking' ? (
+          <div role="alertdialog" aria-label="Reset progress" aria-describedby="reset-warning">
+            <Card>
+              <p id="reset-warning">This clears all quiz progress, streaks, and XP. This can't be undone.</p>
+              <div className="mt-4 flex gap-2">
+                <SecondaryButton
+                  onClick={() => {
+                    resetProgress();
+                    useDailyStore.getState().clear();
+                    setReset('closed');
+                  }}
+                >
+                  Confirm reset
+                </SecondaryButton>
+                <GhostButton autoFocus onClick={() => setReset('closed')}>
+                  Cancel
+                </GhostButton>
+              </div>
+            </Card>
+          </div>
         ) : (
-          <GhostButton onClick={() => setConfirmReset(true)} className="self-start -ml-3 flex items-center gap-2">
+          <GhostButton
+            autoFocus={reset === 'closed'}
+            onClick={() => setReset('asking')}
+            className="self-start -ml-3 flex items-center gap-2"
+          >
             <TrashIcon className="w-5 h-5" />
             Reset progress
           </GhostButton>
