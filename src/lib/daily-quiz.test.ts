@@ -3,6 +3,7 @@ import type { Word } from '../types/word';
 import type { QuizQuestion } from '../types/quiz';
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { STARTER_WORDS } from '../data/starter-words';
+import { isThaiAnswerCorrect } from './answer';
 import { generateDailyQuiz, type DailyQuizOptions } from './daily-quiz';
 import { isExamWord } from './learner-level';
 import { createInitialReviewState } from './srs';
@@ -20,16 +21,20 @@ const levelsOf = (list: QuizQuestion[]) =>
   new Set(list.flatMap((q) => q.pairs ?? [q.word]).filter((w) => !CONNECTOR_INFO[w.id]).map((w) => w.level));
 
 describe('generateDailyQuiz', () => {
-  it('asks typed answers in the set direction, or both ways without one', () => {
+  it('asks for typed answers in Thai, and leaves them out when questions go Thai to English', () => {
     // Only words seen before are typed, so every word here is still being learned.
     const states = Object.fromEntries(OPEN.map((w) => [w.id, { ...createInitialReviewState(w.id), intervalDays: 1 }]));
     const typed = (direction?: DailyQuizOptions['direction']) => {
-      const sets = Array.from({ length: 8 }, () => generateDailyQuiz(OPEN, states, { direction })).flat();
-      return sets.filter((q) => q.type === 'typed').map((q) => q.direction);
+      const sets = Array.from({ length: 8 }, () => generateDailyQuiz(OPEN, states, { direction }));
+      expect(sets.map((s) => s.length)).toEqual(Array(8).fill(20));
+      return sets.flat().filter((q) => q.type === 'typed');
     };
-    expect(typed('th-en')).toEqual(Array(24).fill('th-en'));
-    expect(typed('en-th')).toEqual(Array(24).fill('en-th'));
-    expect(new Set(typed())).toEqual(new Set(['th-en', 'en-th']));
+    for (const direction of [undefined, 'en-th'] as const) {
+      const questions = typed(direction);
+      expect(questions.map((q) => q.direction)).toEqual(Array(24).fill('en-th'));
+      for (const q of questions) expect(isThaiAnswerCorrect(q.word.thai, q.word.thai)).toBe(true);
+    }
+    expect(typed('th-en')).toEqual([]);
   });
 
   it('asks multiple choice both ways unless a direction is set', () => {

@@ -89,7 +89,7 @@ function buildContextOptions(word: Word, words: Word[]): MultipleChoiceOption[] 
   return shuffle(picked.map((w) => ({ text: w.thai, word: w })));
 }
 
-/** Ids of words that can be typed fairly: a short meaning that no other word in the deck shares. */
+/** Ids of words that can be typed in Thai fairly: one Thai word, with a short meaning no other word in the deck shares. */
 function typeableIds(words: Word[]): Set<string> {
   const meanings = (w: Word) => [...new Set(answerAlternatives(w.english).map((a) => normalizeAnswer(a).replace(/^to /, '')))];
   const meaningCount = new Map<string, number>();
@@ -103,7 +103,7 @@ function typeableIds(words: Word[]): Set<string> {
       .filter(
         (w) =>
           !CONNECTOR_INFO[w.id] &&
-          !!normalizeAnswer(w.romanization) &&
+          /^[\u0E01-\u0E4E]+$/.test(w.thai) &&
           thaiCount.get(w.thai) === 1 &&
           meanings(w).every((m) => meaningCount.get(m) === 1) &&
           answerAlternatives(w.english).some((a) => normalizeAnswer(a).split(' ').length <= 2)
@@ -132,7 +132,7 @@ function questionId(word: Word): string {
 
 export interface DailyQuizOptions {
   now?: number;
-  /** Which way multiple choice and typed answers ask. The other types only work one way. */
+  /** Which way multiple choice asks. The other types only work one way; Thai to English leaves out typing, which is in Thai. */
   direction?: Direction | 'both';
   /** New words come from this level first; null or left out, the easiest come first. */
   pinnedLevel?: WordLevel | null;
@@ -181,7 +181,6 @@ export function generateDailyQuiz(
 
   const typeable = typeableIds(words);
   const isConnector = (w: Word) => !!CONNECTOR_INFO[w.id];
-  const pickDirection = (): Direction => (direction !== 'both' ? direction : Math.random() < 0.5 ? 'th-en' : 'en-th');
 
   function build(type: QuestionType): QuizQuestion | null {
     switch (type) {
@@ -199,9 +198,10 @@ export function generateDailyQuiz(
         return { id: questionId(word), word, type, direction: 'en-th', orderSentence, blockOrder: shuffleBlocks(orderSentence) };
       }
       case 'typed': {
+        if (direction === 'th-en') return null;
         // Nobody can type a word they've never seen.
         const word = draw((w) => typeable.has(w.id), false);
-        return word && { id: questionId(word), word, type, direction: pickDirection() };
+        return word && { id: questionId(word), word, type, direction: 'en-th' };
       }
       case 'context': {
         const word = draw((w) => !isConnector(w) && !!contextSentence(w));
@@ -222,7 +222,7 @@ export function generateDailyQuiz(
       default: {
         const word = draw((w) => !isConnector(w));
         if (!word) return null;
-        const asks = pickDirection();
+        const asks = direction !== 'both' ? direction : Math.random() < 0.5 ? 'th-en' : 'en-th';
         const others = words.filter((w) => w.id === word.id || !tooClose(w, word));
         const options = buildMultipleChoiceOptions(word, asks, others, reviewStates);
         return { id: questionId(word), word, type: 'multiple-choice', direction: asks, options };

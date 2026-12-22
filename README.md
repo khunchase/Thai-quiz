@@ -48,7 +48,8 @@ account or backend required.
   away under "Practise one thing", and minutes practised count toward a daily
   goal.
 - **Both directions** — Thai script → English and English → Thai. Multiple choice
-  and typed answers are mixed or fixed to one direction via Settings.
+  is mixed or fixed to one direction via Settings; typed answers are always typed
+  in Thai.
 - **Spaced repetition** — an SM-2 scheduler tracks per-word ease/interval so
   words you struggle with resurface sooner.
 - **1,600+ word starter deck**, levels 1–5 on every word except the connectors, covering everyday topics (greetings, numbers, family,
