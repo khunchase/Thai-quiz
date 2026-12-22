@@ -30,8 +30,8 @@ const statesOf = (make: (id: string) => ReviewState, ids: string[]): States =>
   Object.fromEntries(ids.map((id) => [id, make(id)]));
 
 const idsAt = (level: number) => STARTER_WORDS.filter((w) => w.level === level && !isExamWord(w)).map((w) => w.id);
-/** Level-1 words; none of them has a sentence question, so the counts below are exact. */
-const L1 = idsAt(1);
+/** Level-1 words without a sentence question, so the counts below are exact. */
+const L1 = idsAt(1).filter((id) => !CONNECTOR_INFO[id] && !ORDER_SENTENCES[id]);
 const CONNECTORS = Object.keys(CONNECTOR_INFO);
 /** All a level-1 round can ask: the same picks as the full deck, but faster over many rounds. */
 const ASKABLE = STARTER_WORDS.filter((w) => L1.includes(w.id) || CONNECTOR_INFO[w.id] || ORDER_SENTENCES[w.id]);
@@ -280,7 +280,7 @@ describe('buildRound', () => {
   });
 
   it('fills the round with sentences, half of each type, once every level-1 word is learned', () => {
-    eachRound(options(statesOf(learned, L1)), (round) => {
+    eachRound(options(statesOf(learned, idsAt(1))), (round) => {
       expect(round).toHaveLength(10);
       expect(ofType(round, 'connector')).toHaveLength(5);
       expect(ofType(round, 'order')).toHaveLength(5);
@@ -306,7 +306,7 @@ describe('buildRound', () => {
 
 describe('practiceCounts', () => {
   it("counts faded words as due on the card, and only the next round's new words", () => {
-    expect(practiceCounts(options(statesOf(faded, L1.slice(0, 200))))).toEqual({ due: 200, fresh: 0 });
+    expect(practiceCounts(options(statesOf(faded, L1.slice(0, 190))))).toEqual({ due: 190, fresh: 0 });
     const mixed = { ...statesOf(learning, L1.slice(0, 6)), ...statesOf(due, L1.slice(6, 12)) };
     expect(practiceCounts(options(mixed))).toEqual({ due: 6, fresh: 1 });
     expect(practiceCounts(options({}))).toEqual({ due: 0, fresh: 8 });

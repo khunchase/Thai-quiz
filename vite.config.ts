@@ -33,6 +33,15 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(BUILD_INFO.version),
     __APP_BUILT_AT__: JSON.stringify(BUILD_INFO.builtAt),
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        // The words and sentences get a file of their own: in one file with the code they pass the 2 MB that the
+        // service worker will save for offline use.
+        codeSplitting: { groups: [{ name: 'words', test: /src[\\/]data[\\/]/ }] },
+      },
+    },
+  },
   plugins: [
     versionJson(),
     react(),

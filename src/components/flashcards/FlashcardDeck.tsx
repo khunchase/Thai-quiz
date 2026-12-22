@@ -13,7 +13,7 @@ import { ClassifierNote } from '../quiz/ClassifierNote';
 import { AccentButton } from '../ui/Button';
 import { BookmarkIcon, CheckIcon } from '../ui/icons';
 import { ExerciseLayout, ExerciseTools } from '../quiz/ExerciseLayout';
-import { ExampleLine } from '../quiz/ItemSheet';
+import { ExampleLines } from '../quiz/ItemSheet';
 import { ToneColoredThai } from '../quiz/ThaiWord';
 import { PosTag } from '../quiz/PosTag';
 import { SwipeBadges, SwipeHint } from '../quiz/SwipeToMark';
@@ -216,7 +216,7 @@ function FlashcardFace({ word, flipped, onFlip, onSwipe }: FaceProps) {
               {word.exampleSentence && (
                 <div className="border-t border-border pt-5">
                   <div className="text-lg font-semibold mb-3">Examples</div>
-                  <ExampleLine word={word} />
+                  <ExampleLines word={word} />
                 </div>
               )}
             </div>

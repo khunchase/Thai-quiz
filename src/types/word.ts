@@ -40,6 +40,8 @@ export interface Word {
   breakdown?: WordPart[];
   /** Shown on the back of the flashcard when available. */
   exampleSentence?: ExampleSentence;
+  /** Further examples, shown after the first. */
+  moreExamples?: ExampleSentence[];
 }
 
 /**

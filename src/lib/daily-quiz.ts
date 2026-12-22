@@ -1,7 +1,8 @@
-import type { Word, WordLevel } from '../types/word';
+import type { ClozeSentence, Word, WordLevel } from '../types/word';
 import type { ReviewState } from '../types/progress';
 import type { Direction, MultipleChoiceOption, QuestionType, QuizQuestion } from '../types/quiz';
 import { CONNECTOR_INFO } from '../data/conjunctions';
+import { examplesOf } from '../data/example-sentences';
 import { ORDER_SENTENCES } from '../data/word-order';
 import { answerAlternatives, normalizeAnswer } from './answer';
 import { partOfSpeech } from './part-of-speech';
@@ -34,7 +35,7 @@ const BUCKET_PATTERN: Bucket[] = ['due', 'learning', 'due', 'new', 'learning'];
 /** Where to look when the wanted bucket is empty; "ahead" is known words not due yet. */
 const BUCKET_FALLBACK: Bucket[] = ['due', 'learning', 'new', 'ahead'];
 
-/** Example sentences where the word is only part of a longer one (ใจ in ใจดี), so blanking it makes no sense. */
+/** Words whose first example has the word only as part of a longer one (ใจ in ใจดี), where blanking it makes no sense. */
 const NO_CONTEXT_IDS = new Set([
   'body-chest',
   'fam-kid',
@@ -64,12 +65,13 @@ function tooClose(a: Word, b: Word): boolean {
   return meaningTokens(b.english).some((t) => tokens.has(t));
 }
 
-/** The word's example sentence with the word blanked out, or null when it can't be cleanly cut. */
-function contextSentence(word: Word): string | null {
-  const sentence = word.exampleSentence?.thai;
-  if (!sentence || NO_CONTEXT_IDS.has(word.id) || sentence === word.thai) return null;
-  const pieces = sentence.split(word.thai);
-  return pieces.length === 2 ? pieces.join('___') : null;
+/** The word's example sentences with the word blanked out, leaving out any it can't be cleanly cut from. */
+function contextSentences(word: Word): ClozeSentence[] {
+  return examplesOf(word).flatMap(({ thai, english }, i) => {
+    if (thai === word.thai || (i === 0 && NO_CONTEXT_IDS.has(word.id))) return [];
+    const pieces = thai.split(word.thai);
+    return pieces.length === 2 ? [{ thai: pieces.join('___'), english }] : [];
+  });
 }
 
 /** Four Thai choices for a context blank, the same part of speech as the answer where possible. */
@@ -204,9 +206,9 @@ export function generateDailyQuiz(
         return word && { id: questionId(word), word, type, direction: 'en-th' };
       }
       case 'context': {
-        const word = draw((w) => !isConnector(w) && !!contextSentence(w));
+        const word = draw((w) => !isConnector(w) && contextSentences(w).length > 0);
         if (!word) return null;
-        const sentence = { thai: contextSentence(word)!, english: word.exampleSentence!.english };
+        const sentence = shuffle(contextSentences(word))[0];
         return { id: questionId(word), word, type, direction: 'en-th', sentence, options: buildContextOptions(word, words) };
       }
       case 'match': {
