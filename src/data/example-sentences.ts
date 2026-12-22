@@ -429,7 +429,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'animals-mouse': ['มีหนูอยู่ในครัว', 'mii nuu yuu nai khruua', 'There\'s a mouse in the kitchen.'],
   'animals-frog': ['กบร้องตอนฝนตก', 'kop rɔɔŋ tɔɔn fon tok', 'Frogs croak when it rains.'],
   'animals-turtle': ['เต่าเดินช้ามาก', 'tau dəən chaa maak', 'Turtles walk very slowly.'],
-  'animals-bee': ['ผึ้งต่อยแขนผม', 'phɯŋ tɔɔ khɛɛn phom', 'A bee stung my arm.'],
+  'animals-bee': ['ผึ้งต่อยแขนผม', 'phɯŋ tɔɔy khɛɛn phom', 'A bee stung my arm.'],
 
   // places
   'places-bank': ['พรุ่งนี้ฉันต้องไปธนาคาร', 'phruŋ nii chan tɔŋ pai tha naa khaan', 'I have to go to the bank tomorrow.'],
@@ -446,8 +446,8 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   // pronouns
   'pronouns-it': ['มันนอนอยู่ใต้โต๊ะ', 'man nɔɔn yuu tai to', 'It\'s sleeping under the table.'],
   'pronouns-formal-you': ['ท่านจะรับอะไรดีครับ', 'thaan ca rap a rai dii khrap', 'What would you like, sir?'],
-  'pronouns-older-sibling': ['พี่ไปไหนมา', 'phii pai nai maa', 'Where have you been?'],
-  'pronouns-younger-sibling': ['น้องอยากกินอะไร', 'nɔɔŋ yaak kin a rai', 'What would you like to eat?'],
+  'pronouns-older-sibling': ['พี่สูงกว่าผม แต่ผมวิ่งเร็วกว่า', 'phii suuŋ kwaa phom tɛɛ phom wiŋ rew kwaa', 'My older brother is taller than me, but I run faster.'],
+  'pronouns-younger-sibling': ['น้องเพิ่งเกิดเมื่อวาน ตัวเล็กมาก', 'nɔɔŋ phəŋ kəət mɯɯa waan tuua lek maak', "My baby brother was born just yesterday. He's tiny."],
 
   // colors
   'colors-gray': ['เขาซื้อรถสีเทา', 'khau sɯɯ rot sii thau', 'He bought a gray car.'],
@@ -540,7 +540,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
 
   // household
   'household-table': ['หนังสืออยู่บนโต๊ะ', 'naŋ sɯɯ yuu bon to', 'The book is on the table.'],
-  'household-chair': ['เชิญนั่งเก้าอี้', 'chəən naŋ kau ii', 'Please have a seat.'],
+  'household-chair': ['ช่วยวางเก้าอี้ไว้ข้างโต๊ะหน่อยครับ', 'chuay waaŋ kau ii wai khaaŋ to nɔɔy khrap', 'Could you put the chair next to the table, please?'],
   'household-bed': ['แมวนอนบนเตียง', 'mɛɛw nɔɔn bon tiiaŋ', 'The cat is sleeping on the bed.'],
   'household-cabinet': ['เก็บจานไว้ในตู้', 'kep caan wai nai tuu', 'Keep the plates in the cabinet.'],
   'household-wardrobe': ['ตู้เสื้อผ้าของฉันเต็มแล้ว', 'tuu sɯɯa phaa khɔɔŋ chan tem lɛɛw', 'My wardrobe is full.'],
@@ -877,7 +877,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'transport-delayed': ['เที่ยวบินล่าช้าสองชั่วโมง', 'thiiau bin laa chaa sɔɔŋ chuua mooŋ', 'The flight was delayed two hours.'],
 
   // weather
-  'weather-rain': ['ฉันไม่ชอบฝน', 'chan mai chɔɔp fon', 'I don\'t like rain.'],
+  'weather-rain': ['เดือนนี้ไม่มีฝนเลย ต้องรดน้ำต้นไม้ทุกวัน', 'dɯɯan nii mai mii fon ləəi tɔɔŋ rot naam ton mai thuk wan', "There's been no rain at all this month. I have to water the plants every day."],
   'weather-sunshine': ['วันนี้แดดร้อนมาก', 'wan nii dɛɛt rɔɔn maak', 'The sun is really hot today.'],
   'weather-wind': ['ลมเย็นสบาย', 'lom yen sa baai', 'The breeze is cool and pleasant.'],
   'weather-cloud': ['ท้องฟ้ามีเมฆเยอะ', 'thɔɔŋ faa mii meek yə', 'There are lots of clouds in the sky.'],
@@ -902,10 +902,10 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'weather-rock': ['ระวังหินลื่น', 'ra waŋ hin lɯɯn', 'Watch out, the rocks are slippery.'],
   'weather-sand': ['รองเท้ามีทรายเต็มเลย', 'rɔɔŋ thaau mii saai tem ləəy', 'My shoes are full of sand.'],
   'weather-soil': ['ดินตรงนี้ดีสำหรับปลูกผัก', 'din troŋ nii dii sam rap pluuk phak', 'The soil here is good for growing vegetables.'],
-  'weather-sun': ['ดวงอาทิตย์ร้อนมาก', 'duuaŋ aa thit rɔɔn maak', 'The sun is very hot.'],
+  'weather-sun': ['ดวงอาทิตย์ขึ้นทางทิศตะวันออก และตกทางทิศตะวันตก', 'duuaŋ aa thit khɯn thaaŋ thit ta wan ɔɔk lɛ tok thaaŋ thit ta wan tok', 'The sun rises in the east and sets in the west.'],
   'weather-moon': ['คืนนี้ดวงจันทร์สวยมาก', 'khɯɯn nii duuaŋ can suuay maak', 'The moon is beautiful tonight.'],
   'weather-star': ['บนท้องฟ้ามีดวงดาวเต็มไปหมด', 'bon thɔɔŋ faa mii duuaŋ daau tem pai mot', 'The sky is full of stars.'],
-  'weather-summer': ['ฤดูร้อนที่ไทยร้อนมาก', 'rɯ duu rɔɔn thii thai rɔɔn maak', 'Summer in Thailand is very hot.'],
+  'weather-summer': ['นักเรียนไทยปิดเทอมใหญ่ในฤดูร้อน', 'nak riian thai pit thəəm yai nai rɯ duu rɔɔn', 'Thai students have their long school break in summer.'],
   'weather-rainy-season': ['ฤดูฝนเริ่มเดือนพฤษภาคม', 'rɯ duu fon rəəm dɯɯan phrɯt sa phaa khom', 'The rainy season starts in May.'],
   'weather-winter': ['ฉันชอบฤดูหนาวที่สุด', 'chan chɔɔp rɯ duu naau thii sut', 'I like winter the most.'],
   'weather-spring': ['ญี่ปุ่นสวยมากในฤดูใบไม้ผลิ', 'yii pun suuay maak nai rɯ duu bai maai phli', 'Japan is very beautiful in spring.'],
@@ -1542,7 +1542,7 @@ const EXAMPLES: Record<string, [string, string, string]> = {
   'dir-not-yet': ['ฉันยังไม่กินข้าวเลย', 'chan yaŋ mai kin khaau ləəy', 'I haven\'t eaten yet.'],
   'dir-corner': ['ร้านกาแฟอยู่ตรงมุมถนน', 'raan kaa fɛɛ yuu troŋ mum tha non', 'The café is on the street corner.'],
   'dir-middle': ['วางโต๊ะไว้ตรงกลางห้อง', 'waaŋ to wai troŋ klaaŋ hɔɔŋ', 'Put the table in the middle of the room.'],
-  'dir-however': ['อย่างไรก็ตามเราต้องลองดูก่อน', 'yaaŋ rai kɔɔ taam rau tɔŋ lɔɔŋ duu kɔɔn', 'However, we have to try it first.'],
+  'dir-however': ['โรงแรมอยู่ไกลจากทะเล อย่างไรก็ตามมีรถไปส่งฟรีทุกชั่วโมง', 'rooŋ rɛɛm yuu klai caak tha lee yaaŋ rai kɔɔ taam mii rot pai soŋ frii thuk chuua mooŋ', 'The hotel is far from the sea. However, there is a free shuttle there every hour.'],
   'dir-almost': ['ฉันเกือบตกรถไฟ', 'chan kɯɯap tok rot fai', 'I almost missed the train.'],
   'dir-just': ['เขาเพิ่งกลับมาจากญี่ปุ่น', 'khau phəŋ klap maa caak yii pun', 'He just got back from Japan.'],
   'dir-each': ['แต่ละคนได้ขนมสองชิ้น', 'tɛɛ la khon daai kha nom sɔɔŋ chin', 'Each person gets two pieces of cake.'],
