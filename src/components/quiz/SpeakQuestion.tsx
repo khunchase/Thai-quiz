@@ -14,7 +14,7 @@ import { ExerciseLayout, StageWord, WordStage, type ExerciseFrame } from './Exer
 import { Romanization } from './Romanization';
 import { ToneChip } from './ToneExplanation';
 import { ToneContour } from './ToneContour';
-import { WordDetails } from './ItemSheet';
+import { WordDetailsRow } from './ItemSheet';
 import { PITCH_LEVELS, TONE_LABEL, TONE_STYLE } from './tone-style';
 
 interface Props extends ExerciseFrame {
@@ -251,12 +251,11 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
       )}
 
       {needsCalibration ? (
-        <div className="rounded-lg border border-edge px-4 py-4 flex flex-col items-center gap-3 text-center">
+        <div className="rounded-lg border border-edge px-4 pt-4 pb-1 flex flex-col items-center gap-2 text-center">
           <div className="text-lg font-semibold">Find your normal pitch</div>
           <div className="text-txt-secondary text-base leading-snug">
             Tap the mic and say <span className={`${thaiFont} text-txt-primary text-xl font-medium`}>{CALIBRATION.thai}</span> (
-            {CALIBRATION.pronunciation}, a mid tone) once, in your relaxed everyday voice. It takes about 5 seconds and
-            is saved for next time.
+            {CALIBRATION.pronunciation}) once, in your relaxed everyday voice.
           </div>
           <MicButton recording={busy} main={!done} live={recorder.live} onClick={() => void calibrate()} />
           {recorder.state === 'recording' && <LevelMeter live={recorder.live} />}
@@ -363,8 +362,8 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
       )}
 
       {done && (
-        <div className="rounded-lg border border-transparent light:border-border bg-app-card px-4 mb-3">
-          <WordDetails word={word} />
+        <div className="pb-3">
+          <WordDetailsRow word={word} />
         </div>
       )}
     </ExerciseLayout>

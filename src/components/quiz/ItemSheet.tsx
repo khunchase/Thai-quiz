@@ -8,6 +8,7 @@ import { useCardFocus } from '../../lib/use-card-focus';
 import { createInitialReviewState, learnedPercent, scheduleNextReview, type ScheduleOptions } from '../../lib/srs';
 import { GhostButton, NextButton } from '../ui/Button';
 import { ProgressBar } from '../ui/ProgressBar';
+import { ChevronDownIcon, CloseIcon } from '../ui/icons';
 import { AudioButton } from './AudioButton';
 import { BreakdownHeadword, WordBreakdown } from './WordBreakdown';
 import { ClassifierNote } from './ClassifierNote';
@@ -50,7 +51,7 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
   const peekRef = useRef<HTMLDivElement>(null);
   const safeAreaRef = useRef<HTMLDivElement>(null);
   const sheetRef = useCardFocus(word.id, () => onOpenChange(false), open);
-  /** When Check was last pressed. */
+  /** When Check or "I don't know" was last pressed. */
   const checkedAt = useRef(-Infinity);
   const [travel, setTravel] = useState(0);
   // animate() below is told by hand: only motion components follow MotionConfig.
@@ -68,6 +69,8 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
         );
 
   const main = action ?? (onNext && { label: 'Next', onClick: onNext, disabled: !answered });
+
+  const peeking = open && !answered;
 
   // Collapsed, only the peek row (plus the home-indicator inset) stays on screen.
   useLayoutEffect(() => {
@@ -135,11 +138,23 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
               <ProgressBar value={percent} className="mt-2" />
             </div>
           )}
-          {secondaryAction && (
+          {/* Peeking before answering, there's nothing to go on to, so the way out is here instead. */}
+          {peeking && (
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              aria-label="Close"
+              className="w-11 h-11 -mr-2 ml-auto shrink-0 rounded-full flex items-center justify-center text-txt-secondary active:scale-90 transition-transform"
+            >
+              <CloseIcon />
+            </button>
+          )}
+          {secondaryAction && !peeking && (
             <GhostButton
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
+                checkedAt.current = e.timeStamp;
                 secondaryAction.onClick();
               }}
               outline
@@ -148,11 +163,11 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
               {secondaryAction.label}
             </GhostButton>
           )}
-          {main && (
+          {main && !peeking && (
             <NextButton
               onClick={(e) => {
                 e.stopPropagation();
-                // Check turns into Next under the finger, so a double tap on it would skip the result.
+                // Check and "I don't know" turn into Next under the finger, so a double tap on them would skip the result.
                 if (!answered) checkedAt.current = e.timeStamp;
                 else if (e.timeStamp - checkedAt.current < 400) return;
                 main.onClick();
@@ -215,6 +230,29 @@ export function WordDetails({ word }: { word: Word }) {
   );
 }
 
+/** The word's details behind one row, under a result that already shows the word itself. */
+export function WordDetailsRow({ word }: { word: Word }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="rounded-lg border border-transparent light:border-border bg-app-card">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="w-full min-h-14 px-4 rounded-[inherit] flex items-center justify-between text-left font-semibold"
+      >
+        Word details
+        <ChevronDownIcon className={`w-5 h-5 text-txt-secondary transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="px-4 border-t border-border">
+          <WordDetails word={word} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function DetailSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="border-t border-border py-5 first:border-t-0">
@@ -225,7 +263,7 @@ function DetailSection({ title, children }: { title: string; children: ReactNode
 }
 
 /** The example sentence, with the word itself standing out from the rest. */
-function ExampleLine({ word }: { word: Word }) {
+export function ExampleLine({ word }: { word: Word }) {
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
   const example = word.exampleSentence!;
   const pieces = example.thai.split(word.thai);

@@ -13,6 +13,7 @@ import { ClassifierNote } from '../quiz/ClassifierNote';
 import { AccentButton } from '../ui/Button';
 import { BookmarkIcon, CheckIcon } from '../ui/icons';
 import { ExerciseLayout, ExerciseTools } from '../quiz/ExerciseLayout';
+import { ExampleLine } from '../quiz/ItemSheet';
 import { ToneColoredThai } from '../quiz/ThaiWord';
 import { PosTag } from '../quiz/PosTag';
 import { SwipeBadges, SwipeHint } from '../quiz/SwipeToMark';
@@ -93,7 +94,7 @@ export function FlashcardDeck({ words, bookName, onExit }: Props) {
           onFlip={() => setFlipped((f) => !f)}
           onSwipe={mark}
         />
-        <SwipeHint word={word} />
+        <SwipeHint word={word} className="mt-4" />
       </div>
     </ExerciseLayout>
   );
@@ -116,10 +117,13 @@ function FrontWord({ word }: { word: Word }) {
     const fit = () => {
       let size = frontSize(word.thai);
       el.style.fontSize = `${size}px`;
+      el.style.overflowWrap = '';
       while (size > 24 && el.scrollWidth > el.clientWidth) {
         size -= 2;
         el.style.fontSize = `${size}px`;
       }
+      // Only now, or it would break inside a word instead of shrinking.
+      el.style.overflowWrap = 'anywhere';
     };
     fit();
     // The width changes when the phone turns, and when the Thai font arrives after the first draw.
@@ -146,7 +150,6 @@ interface FaceProps {
 }
 
 function FlashcardFace({ word, flipped, onFlip, onSwipe }: FaceProps) {
-  const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
   const wasDragging = useRef(false);
   const pressedButton = useRef(false);
   const x = useMotionValue(0);
@@ -185,7 +188,7 @@ function FlashcardFace({ word, flipped, onFlip, onSwipe }: FaceProps) {
           if (pressedButton.current) return;
           onFlip();
         }}
-        className="relative flex-1 min-h-80 rounded-lg border border-transparent light:border-edge bg-app-card p-5 flex flex-col cursor-grab active:cursor-grabbing -outline-offset-2!"
+        className="relative flex-1 min-h-80 rounded-lg border border-transparent light:border-border bg-app-card p-5 flex flex-col cursor-grab active:cursor-grabbing -outline-offset-2!"
       >
         {!flipped ? (
           <>
@@ -193,7 +196,7 @@ function FlashcardFace({ word, flipped, onFlip, onSwipe }: FaceProps) {
               <FrontWord word={word} />
               <ExerciseTools className="mt-6" />
             </div>
-            <div className="text-txt-secondary text-[15px] text-center">Tap to reveal</div>
+            <div className="text-txt-secondary text-[15px] text-center">Tap to flip</div>
           </>
         ) : (
           <div className="my-auto flex flex-col items-center">
@@ -211,11 +214,9 @@ function FlashcardFace({ word, flipped, onFlip, onSwipe }: FaceProps) {
               <ToneSiblingsSection word={word} />
               <ClassifierNote word={word} className="border-t border-border pt-5" />
               {word.exampleSentence && (
-                <div className="border-t border-border pt-5 text-center">
-                  <div className="text-txt-secondary text-sm mb-1">Example</div>
-                  <div className={`${singleThaiFontClass(fontStyle)} text-xl leading-8`}>{word.exampleSentence.thai}</div>
-                  <div className="text-txt-secondary text-[15px] mt-1">{word.exampleSentence.romanization}</div>
-                  <div className="text-[15px] mt-1">{word.exampleSentence.english}</div>
+                <div className="border-t border-border pt-5">
+                  <div className="text-lg font-semibold mb-3">Examples</div>
+                  <ExampleLine word={word} />
                 </div>
               )}
             </div>

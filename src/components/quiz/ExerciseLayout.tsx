@@ -92,10 +92,10 @@ interface StageProps {
 export function WordStage({ label, beforePlay, children }: StageProps) {
   return (
     <section className="flex-[1_0_auto] flex flex-col items-center rounded-lg border border-transparent light:border-border bg-app-card px-4 py-3 text-center">
-      <h2 className="mb-[clamp(0px,calc(8dvh_-_58px),12px)] text-base leading-5 font-medium text-txt-secondary">{label}</h2>
+      <h2 className="mb-[clamp(8px,calc(8dvh_-_58px),12px)] text-base leading-5 font-medium text-txt-secondary">{label}</h2>
       <div className="my-auto w-full flex flex-col items-center">
         {children}
-        <ExerciseTools before={beforePlay} className="mt-[clamp(4px,calc(10dvh_-_70px),24px)]" />
+        <ExerciseTools before={beforePlay} className="mt-[clamp(8px,calc(10dvh_-_70px),24px)]" />
       </div>
     </section>
   );
@@ -108,7 +108,7 @@ export function StageWord({ text, pronunciation }: { text: string; pronunciation
     // As wide as the card, so the lines run to its edges. The size is measured against the part inside the padding.
     <div className="@container self-stretch -mx-4 px-4">
       <div
-        className={`relative isolate ${singleThaiFontClass(fontStyle)} font-medium leading-[1.5] text-balance`}
+        className={`relative isolate ${singleThaiFontClass(fontStyle)} font-medium leading-[1.5] text-balance wrap-anywhere`}
         style={{ fontSize: fitThai(text, 'clamp(46px, 14dvh - 53px, 80px)') }}
       >
         <div aria-hidden className="hidden light:block absolute -z-20 -inset-x-4 inset-y-0 overflow-hidden">

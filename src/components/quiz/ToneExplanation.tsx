@@ -144,7 +144,7 @@ export function ToneExplanation({ word, className = '' }: { word: Word; classNam
         e.stopPropagation();
         setOpen((o) => !o);
       }}
-      className={`w-full rounded-lg border border-border light:border-edge px-4 py-3 text-left ${className}`}
+      className={`w-full rounded-lg border border-border px-4 py-3 text-left ${className}`}
     >
       <span className="flex items-center gap-2">
         <span className="text-txt-primary font-semibold">Why {syllables.length > 1 ? 'these tones' : 'this tone'}?</span>

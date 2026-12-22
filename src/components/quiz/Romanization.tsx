@@ -8,7 +8,7 @@ export function Romanization({ word, className = '' }: { word: Word; className?:
   const hidden = useContext(TonesHidden);
   const many = (word.pronunciation ?? word.romanization).split(' ').length > 4;
   return (
-    <div className={`text-txt-secondary text-center ${className}`}>
+    <div className={`max-w-full text-txt-secondary text-center wrap-anywhere ${className}`}>
       {word.pronunciation ? (
         <TonedRomanization text={word.thai} pronunciation={word.pronunciation} lines={!hidden} size={many ? 'sm' : 'lg'} />
       ) : (

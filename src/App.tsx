@@ -32,7 +32,8 @@ function App() {
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
-      registration?.update();
+      // Offline, the check fails; the next opening tries again.
+      registration?.update().catch(() => {});
     },
   });
 
@@ -43,6 +44,10 @@ function App() {
   useEffect(() => {
     useAuthStore.getState().init();
     initSync();
+    // Left behind by the version that fetched its fonts from Google.
+    if ('caches' in window) {
+      for (const name of ['google-fonts-stylesheets', 'google-fonts-webfonts']) caches.delete(name).catch(() => {});
+    }
   }, []);
 
   return (

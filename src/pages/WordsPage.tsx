@@ -167,7 +167,7 @@ const WordRows = memo(function WordRows({ words, showLevel = false, onOpen, onEd
                 onClick={() => onOpen(word.id)}
                 className="flex-1 min-w-0 pl-4 pr-3 pt-[7px] pb-2.5 rounded-lg text-left -outline-offset-2! active:opacity-60 transition-opacity"
               >
-                <span className={`block ${singleThaiFontClass(fontStyle)} text-[27px] leading-10 font-medium`}>
+                <span className={`block ${singleThaiFontClass(fontStyle)} text-[27px] leading-10 font-medium wrap-anywhere`}>
                   <ToneColoredThai text={word.thai} pronunciation={word.pronunciation} />
                 </span>
                 {word.pronunciation ? (
@@ -175,7 +175,7 @@ const WordRows = memo(function WordRows({ words, showLevel = false, onOpen, onEd
                     <TonedRomanization size="sm" text={word.thai} pronunciation={word.pronunciation} />
                   </span>
                 ) : (
-                  <span className="block leading-5">{word.romanization}</span>
+                  <span className="block leading-5 wrap-anywhere">{word.romanization}</span>
                 )}
                 <span className="flex gap-3 text-[15px] leading-5 text-txt-secondary">
                   <span className="min-w-0 truncate">{word.english}</span>
@@ -278,9 +278,19 @@ export function WordsPage() {
       }
     } else {
       openGroupOf(addWord(form));
+      // An old search would hide it.
+      setQuery('');
     }
     closeForm();
   }
+
+  const removeWord = useCallback(
+    (id: string) => {
+      deleteWord(id);
+      if (id === editingId) closeForm();
+    },
+    [deleteWord, editingId]
+  );
 
   const startEdit = useCallback((word: Word) => {
     setForm({
@@ -368,7 +378,7 @@ export function WordsPage() {
                 : `${found.length} ${found.length === 1 ? 'word' : 'words'} found in all words`}
             </p>
             {found.length > 0 && (
-              <WordRows words={found} showLevel onOpen={setOpenWordId} onEdit={startEdit} onDelete={deleteWord} />
+              <WordRows words={found} showLevel onOpen={setOpenWordId} onEdit={startEdit} onDelete={removeWord} />
             )}
           </>
         )}
@@ -397,7 +407,7 @@ export function WordsPage() {
                 </h2>
                 {open && (
                   <div className="pb-3">
-                    <WordRows words={group.words} onOpen={setOpenWordId} onEdit={startEdit} onDelete={deleteWord} />
+                    <WordRows words={group.words} onOpen={setOpenWordId} onEdit={startEdit} onDelete={removeWord} />
                   </div>
                 )}
               </section>

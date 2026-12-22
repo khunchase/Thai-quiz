@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import type { QuizQuestion, Grade } from '../../types/quiz';
-import { consonantClass, type ConsonantClass } from '../../lib/tone';
+import { consonantClass, withoutTones, type ConsonantClass } from '../../lib/tone';
 import { CLASS_MNEMONIC, classTip, consonantFor, lettersOfClass } from '../../lib/letter-classes';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
 import { AnswerMark } from './AnswerRow';
 import { ANSWER_STYLE, answerState, spokenResult } from './answer-style';
+import { WordDetails } from './ItemSheet';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 
 interface Props extends ExerciseFrame {
@@ -37,6 +38,14 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
   const mnemonic = cls === 'low' ? null : CLASS_MNEMONIC[cls];
   const tip = classTip(consonant.letter);
 
+  // The name without its tones or its class, or the hint would be the answer.
+  const hint = {
+    ...question.word,
+    pronunciation: undefined,
+    romanization: withoutTones(consonant.pronunciation),
+    english: consonant.english,
+  };
+
   function next() {
     if (grade === null) return;
     onAnswered(grade, correct, pick ? LABEL[pick] : undefined);
@@ -52,6 +61,7 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
       onNext={next}
       // Every high-class name is said with a rising tone, so its color, like its sound, would give the class away.
       hideTones={!done}
+      sheet={done ? undefined : { label: 'Hint: show the letter\'s name', content: <WordDetails word={hint} /> }}
       playText={`${consonant.letter} ${consonant.nameWord}`}
       playDisabled={!done}
     >

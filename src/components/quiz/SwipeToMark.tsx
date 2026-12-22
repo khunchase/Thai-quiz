@@ -79,14 +79,18 @@ export function SwipeBadges({ x }: { x: MotionValue<number> }) {
   );
 }
 
-/** The small line under a swipeable card that says what swiping does. */
-export function SwipeHint({ word }: { word: Word }) {
+/** The small line under a swipeable card that says what swiping does. `className` is for its size and place. */
+export function SwipeHint({ word, className = '' }: { word: Word; className?: string }) {
   if (!isTrackable(word)) return null;
   return (
-    <div className="w-full mt-4 flex items-center justify-between text-sm text-txt-secondary">
-      <span className="font-medium text-txt-primary">← Learn it</span>
+    <div className={`shrink-0 flex items-center justify-between text-sm text-txt-secondary ${className}`}>
+      <span className="inline-flex items-center gap-1.5 font-medium text-txt-primary">
+        ← <BookmarkIcon className="w-4 h-4" /> Learn it
+      </span>
       <span>Swipe</span>
-      <span className="font-medium text-txt-primary">Know it →</span>
+      <span className="inline-flex items-center gap-1.5 font-medium text-txt-primary">
+        Know it <CheckIcon className="w-4 h-4" /> →
+      </span>
     </div>
   );
 }

@@ -106,8 +106,8 @@ export function TypedAnswerQuestion({ question, onAnswered, ...frame }: Props) {
       {(result === 'incorrect' || result === 'gave-up') && (
         <div className={`rounded-lg border px-4 py-2 flex items-center gap-3 ${ANSWER_STYLE.right}`}>
           <span className="flex-1 min-w-0">
-            <span className={`${thaiFont} block text-3xl font-medium leading-normal`}>{word.thai}</span>
-            <span className="block text-lg">{word.pronunciation ?? word.romanization}</span>
+            <span className={`${thaiFont} block text-3xl font-medium leading-normal wrap-anywhere`}>{word.thai}</span>
+            <span className="block text-lg wrap-anywhere">{word.pronunciation ?? word.romanization}</span>
           </span>
           <span role="img" aria-label="Correct answer" className="shrink-0">
             <CheckIcon className="w-6 h-6 [stroke-width:2.6]" />

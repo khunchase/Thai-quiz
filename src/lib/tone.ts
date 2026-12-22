@@ -266,6 +266,11 @@ export function explainTones(thaiRaw: string, pronunciation: string | undefined)
   return result;
 }
 
+/** A romanization with its tone accents taken off, for where the tone is the question. */
+export function withoutTones(pronunciation: string): string {
+  return pronunciation.normalize('NFD').replace(/[\u0300-\u0302\u030c]/g, '').normalize('NFC');
+}
+
 export const TONE_MARK_NAMES: Record<ToneMark, string> = {
   '่': 'mai ek',
   '้': 'mai tho',

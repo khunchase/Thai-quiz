@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { Word } from '../../types/word';
 import { ThaiWord } from '../quiz/ThaiWord';
 import { WordPopup } from '../quiz/WordBreakdown';
-import { ArrowRightIcon } from '../ui/icons';
+import { ChevronDownIcon } from '../ui/icons';
 
 interface Props {
   title: ReactNode;
@@ -48,11 +48,11 @@ export function Results({ title, correct, total, detail, missed, children }: Pro
                         pronunciation={w.pronunciation}
                         size="sm"
                         align="left"
-                        className="text-[27px]! leading-10!"
+                        className="text-[27px]! leading-10! wrap-anywhere"
                       />
                       <span className="block text-txt-secondary text-[15px] leading-5">{w.english}</span>
                     </span>
-                    <ArrowRightIcon className="w-5 h-5 shrink-0 text-txt-secondary" />
+                    <ChevronDownIcon className="w-5 h-5 shrink-0 -rotate-90 text-txt-secondary" />
                   </button>
                 </li>
               ))}

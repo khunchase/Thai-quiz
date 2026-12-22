@@ -50,15 +50,6 @@ export function BackIcon(props: IconProps) {
   );
 }
 
-export function ArrowRightIcon(props: IconProps) {
-  return (
-    <LineIcon {...props}>
-      <path d="M5 12h14" />
-      <path d="m12 5 7 7-7 7" />
-    </LineIcon>
-  );
-}
-
 export function SearchIcon(props: IconProps) {
   return (
     <LineIcon {...props}>

@@ -50,10 +50,11 @@ export function WordSheet({ word, onClose }: { word: Word; onClose: () => void }
             <CloseIcon />
           </button>
         </div>
-        <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+        {/* touch-pan-y: a scrolling box doesn't take it from the card, and without it the browser takes sideways swipes. */}
+        <div className="flex-1 min-h-0 touch-pan-y overflow-x-hidden overflow-y-auto px-5 pb-5">
           <WordDetails word={word} />
-          <SwipeHint word={word} />
         </div>
+        <SwipeHint word={word} className="min-h-12 px-5 pb-[env(safe-area-inset-bottom)] box-content border-t border-border" />
       </SwipeToMark>
     </div>
   );

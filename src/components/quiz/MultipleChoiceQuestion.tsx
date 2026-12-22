@@ -7,7 +7,7 @@ import { useCardFocus } from '../../lib/use-card-focus';
 import { speakThai } from '../../lib/speech';
 import { AudioButton } from './AudioButton';
 import { GhostButton } from '../ui/Button';
-import { BookmarkIcon, CheckIcon, CloseIcon, TurtleIcon } from '../ui/icons';
+import { CloseIcon, TurtleIcon } from '../ui/icons';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { BreakdownHeadword, WordBreakdown } from './WordBreakdown';
 import { ToneSiblingsSection } from './ToneSiblings';
@@ -19,7 +19,7 @@ import { Romanization } from './Romanization';
 import { ToneColoredThai } from './ThaiWord';
 import { fitThai } from './thai-size';
 import { PosTag } from './PosTag';
-import { SwipeBadges } from './SwipeToMark';
+import { SwipeBadges, SwipeHint } from './SwipeToMark';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
@@ -218,7 +218,7 @@ export function WordDetailPopup({ word, reviewStatus, onClose, onReview }: WordD
             <CloseIcon />
           </button>
         </div>
-        <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto px-5 pt-2 pb-5 flex flex-col items-center gap-3 [&>*]:shrink-0">
+        <div className="flex-1 min-h-0 touch-pan-y overflow-x-hidden overflow-y-auto px-5 pt-2 pb-5 flex flex-col items-center gap-3 [&>*]:shrink-0">
           <BreakdownHeadword word={word} className="text-5xl font-medium! leading-snug!" />
           <Romanization word={word} />
           <div className="text-xl leading-snug font-semibold text-center text-balance">
@@ -231,23 +231,13 @@ export function WordDetailPopup({ word, reviewStatus, onClose, onReview }: WordD
           <ToneExplanation word={word} />
           <ToneSiblingsSection word={word} className="mt-2 pt-4 border-t border-border" />
         </div>
-        <div className="shrink-0 min-h-12 px-5 border-t border-border flex items-center justify-between text-txt-secondary text-sm font-medium">
-          {draggable ? (
-            <>
-              <span className="inline-flex items-center gap-1.5">
-                ← <BookmarkIcon className="w-4 h-4" /> Learn it
-              </span>
-              <span className="text-[13px] font-normal">Swipe</span>
-              <span className="inline-flex items-center gap-1.5">
-                Know it <CheckIcon className="w-4 h-4" /> →
-              </span>
-            </>
-          ) : (
-            <span className="mx-auto">
-              <MarkedAs status={reviewStatus} />
-            </span>
-          )}
-        </div>
+        {draggable ? (
+          <SwipeHint word={word} className="min-h-12 px-5 border-t border-border" />
+        ) : (
+          <div className="shrink-0 min-h-12 px-5 border-t border-border flex items-center justify-center text-txt-secondary">
+            <MarkedAs status={reviewStatus} />
+          </div>
+        )}
       </motion.div>
     </div>
   );

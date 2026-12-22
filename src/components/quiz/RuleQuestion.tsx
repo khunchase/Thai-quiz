@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { QuizQuestion, Grade } from '../../types/quiz';
-import type { Tone } from '../../lib/tone';
+import { withoutTones, type Tone } from '../../lib/tone';
 import { ruleById, ruleExamples, ruleParts, ruleWhy } from '../../lib/tone-rules';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useAllWords } from '../../stores/deck-store';
@@ -8,6 +8,7 @@ import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-sto
 import { GhostButton } from '../ui/Button';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { spokenResult } from './answer-style';
+import { WordDetails } from './ItemSheet';
 import { ToneChip } from './ToneExplanation';
 import { TonePicker } from './TonePicker';
 import { TONE_LABEL, TONE_STYLE } from './tone-style';
@@ -44,6 +45,14 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
   const correct = pick === rule.tone;
   const grade: Grade | null = !done ? null : gaveUp ? GRADE_GIVE_UP : gradeForMultipleChoice(correct);
 
+  // The example without its tone, or the hint would be the answer.
+  const hint = {
+    ...question.word,
+    pronunciation: undefined,
+    romanization: withoutTones(rule.example.pronunciation),
+    english: rule.example.english,
+  };
+
   function next() {
     if (grade === null) return;
     onAnswered(grade, correct, pick ? TONE_LABEL[pick] : undefined);
@@ -60,6 +69,7 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
       pendingGrade={grade}
       onNext={next}
       hideTones={!done}
+      sheet={done ? undefined : { label: 'Hint: show an example', content: <WordDetails word={hint} /> }}
       playText={done ? rule.example.thai : undefined}
     >
       <WordStage label="Which tone does this rule give?">

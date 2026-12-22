@@ -76,7 +76,6 @@ export function MatchQuestion({ question, onPairsAnswered, ...frame }: Props) {
 
     return (
       <button
-        key={word.id}
         type="button"
         onClick={() => tap({ side, id: word.id })}
         aria-pressed={is(picked)}
@@ -88,7 +87,7 @@ export function MatchQuestion({ question, onPairsAnswered, ...frame }: Props) {
         }`}
       >
         {side === 'thai' ? (
-          <span className="@container w-full">
+          <span className="@container w-full wrap-anywhere">
             <span
               className={`${singleThaiFontClass(fontStyle)} block font-medium leading-normal`}
               style={{ fontSize: fitThai(word.thai, '30px', 20) }}
@@ -97,7 +96,7 @@ export function MatchQuestion({ question, onPairsAnswered, ...frame }: Props) {
             </span>
           </span>
         ) : (
-          <span className={`leading-snug font-medium ${word.english.length > 30 ? 'text-sm' : 'text-base'}`}>{word.english}</span>
+          <span className={`min-w-0 leading-snug font-medium wrap-anywhere ${word.english.length > 30 ? 'text-sm' : 'text-base'}`}>{word.english}</span>
         )}
         {marked && (
           <span role="img" aria-label={markLabel} className="absolute top-1.5 right-1.5">

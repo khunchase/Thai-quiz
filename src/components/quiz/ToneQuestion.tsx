@@ -10,7 +10,7 @@ import { AnswerMark } from './AnswerRow';
 import { spokenResult } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { SyllableRow } from './ToneExplanation';
-import { WordDetails } from './ItemSheet';
+import { WordDetailsRow } from './ItemSheet';
 import { ToneContour } from './ToneContour';
 import { TonePicker } from './TonePicker';
 import { TONE_LABEL as LABEL, TONE_STYLE } from './tone-style';
@@ -34,7 +34,7 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
   const [gaveUp, setGaveUp] = useState(false);
   const thaiFont = singleThaiFontClass(fontStyle);
 
-  // Smaller boxes for a long word, so the tones to pick stay on screen.
+  // A long word gets smaller boxes, four to a row, so the tones to pick stay on screen and an answer moves nothing.
   const many = syllables.length > 3;
 
   const done = gaveUp || picks.length === syllables.length;
@@ -67,7 +67,7 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
       playDisabled={!done}
     >
       <WordStage label={syllables.length > 1 ? 'Pick the tone of each syllable' : 'Pick the tone'}>
-        <div className="flex flex-wrap justify-center gap-2 pt-2">
+        <div className={`w-full flex flex-wrap justify-center pt-2 ${many ? 'gap-1.5' : 'gap-2'}`}>
           {syllables.map((s, i) => {
             const answered = i < picks.length || gaveUp;
             const color = toneColors ? TONE_STYLE[s.tone].text : 'text-txt-primary';
@@ -76,7 +76,7 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
               <div
                 key={i}
                 aria-current={i === current ? 'step' : undefined}
-                className={`${many ? 'min-w-[62px] px-1' : 'min-w-[84px] px-2'} rounded-lg border-2 pt-1 pb-2 flex flex-col items-center ${
+                className={`${many ? 'w-[calc((100%-18px)/4)]' : 'min-w-[84px] px-2'} rounded-lg border-2 pt-1 pb-2 flex flex-col items-center ${
                   i === current ? 'border-txt-primary bg-app-surface light:bg-app-bg' : 'border-border'
                 }`}
               >
@@ -87,7 +87,7 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
                 >
                   {s.thai}
                 </span>
-                <span className="min-h-[74px] flex flex-col items-center justify-start gap-1 text-sm font-medium">
+                <span className={`min-h-[74px] flex flex-col items-center justify-start gap-1 font-medium ${many ? 'text-xs' : 'text-sm'}`}>
                   {answered ? (
                     <>
                       <span className={`flex flex-col items-center gap-1 text-base leading-5 ${color}`}>
@@ -95,15 +95,15 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
                         {toneColors && <ToneContour tone={s.tone} className="w-9 h-4" />}
                       </span>
                       {right ? (
-                        <span className="h-6 px-2 rounded-full bg-right text-on-right inline-flex items-center gap-1 font-semibold">
-                          <AnswerMark state="right" className="w-4 h-4" />
+                        <span className={`h-6 rounded-full bg-right text-on-right inline-flex items-center font-semibold ${many ? 'px-1 gap-px' : 'px-2 gap-1'}`}>
+                          <AnswerMark state="right" className={many ? 'w-3 h-3' : 'w-4 h-4'} />
                           {LABEL[s.tone]}
                         </span>
                       ) : (
                         <>
                           {i < picks.length && (
-                            <span className="inline-flex items-center gap-1 text-txt-secondary">
-                              <AnswerMark state="wrong" className="w-4 h-4" />
+                            <span className={`inline-flex items-center text-txt-secondary ${many ? 'gap-px' : 'gap-1'}`}>
+                              <AnswerMark state="wrong" className={many ? 'w-3 h-3' : 'w-4 h-4'} />
                               <span className="line-through">{LABEL[picks[i]]}</span>
                             </span>
                           )}
@@ -142,10 +142,7 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
               <SyllableRow key={i} s={s} thaiFont={thaiFont} />
             ))}
           </div>
-          {/* The word itself: what it means, its parts and an example. */}
-          <div className="rounded-lg border border-transparent light:border-border bg-app-card px-4">
-            <WordDetails word={word} />
-          </div>
+          <WordDetailsRow word={word} />
         </div>
       )}
     </ExerciseLayout>

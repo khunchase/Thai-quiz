@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Word, WordPart } from '../../types/word';
 import { useAllWords } from '../../stores/deck-store';
@@ -16,7 +16,7 @@ import { partsSpellWord, partSyllables } from '../../lib/word-parts';
 import { ToneSiblingsSection } from './ToneSiblings';
 import { PosTag } from './PosTag';
 import { SwipeToMark, SwipeHint } from './SwipeToMark';
-import { useHiddenToneClasses } from './tones-hidden';
+import { TonesHidden, useHiddenToneClasses } from './tones-hidden';
 
 function useToneColors(): boolean {
   return useSettingsStore((s) => s.settings.toneColors);
@@ -45,7 +45,7 @@ export function BreakdownHeadword({ word, className = '' }: { word: Word; classN
   const groups = useMemo(() => partSyllables(word), [word]);
   const split = word.breakdown && word.breakdown.length > 1 && partsSpellWord(word);
   return (
-    <div className={`${singleThaiFontClass(fontStyle)} font-medium text-center leading-[1.4] ${className}`}>
+    <div className={`${singleThaiFontClass(fontStyle)} max-w-full font-medium text-center leading-[1.4] wrap-anywhere ${className}`}>
       {split ? (
         <span className="inline-flex flex-wrap justify-center gap-x-[0.3em]">
           {word.breakdown!.map((part, i) => (
@@ -131,7 +131,7 @@ function PartList({ parts, groups, onOpen }: PartListProps) {
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
   const toneColors = useToneColors();
   return (
-    <ul className="w-full rounded-lg border border-border light:border-edge divide-y divide-border overflow-hidden">
+    <ul className="w-full rounded-lg border border-border divide-y divide-border overflow-hidden">
       {parts.map((part, i) => (
         <li key={i}>
           <button
@@ -183,6 +183,7 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
   const parts = word.breakdown && word.breakdown.length >= 2 ? word.breakdown : null;
   const groups = useMemo(() => partSyllables(word), [word]);
   const cardRef = useCardFocus(word.id, onClose);
+  const tonesHidden = useContext(TonesHidden);
 
   return (
     <div
@@ -227,7 +228,8 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
           </button>
         </div>
 
-        <div className="min-h-0 overflow-y-auto px-5 pb-5 flex flex-col items-center [&>*]:shrink-0">
+        {/* touch-pan-y: a scrolling box doesn't take it from the card, and without it the browser takes sideways swipes. */}
+        <div className="min-h-0 touch-pan-y overflow-x-hidden overflow-y-auto px-5 pb-5 flex flex-col items-center [&>*]:shrink-0">
           <BreakdownHeadword word={word} className="text-5xl" />
           <Romanization word={word} />
           {word.english ? (
@@ -248,10 +250,10 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
               <PartList parts={parts} groups={groups} onOpen={(part, i) => onOpen(part, i, groups)} />
             </div>
           )}
-          {word.pronunciation && <ToneExplanation word={word} className="mt-6" />}
+          {word.pronunciation && !tonesHidden && <ToneExplanation word={word} className="mt-6" />}
           <ToneSiblingsSection word={word} className="mt-6" />
-          <SwipeHint word={word} />
         </div>
+        <SwipeHint word={word} className="min-h-12 px-5 border-t border-border" />
       </SwipeToMark>
     </div>
   );
