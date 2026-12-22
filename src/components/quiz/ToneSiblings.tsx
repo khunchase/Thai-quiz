@@ -49,12 +49,12 @@ export function ToneSiblingsSection({ word, className = '' }: { word: Word; clas
   const thaiFont = singleThaiFontClass(fontStyle);
   return (
     <div className={`w-full flex flex-col gap-3 ${className}`}>
-      <div className="text-txt-primary text-lg font-bold">Same sound, other tones</div>
+      <div className="text-txt-primary text-base font-semibold">Same sound, other tones</div>
       {sets.map((set) => (
-        <div key={set.piece?.thai ?? 'word'} className="flex flex-col gap-1.5">
+        <div key={set.piece?.thai ?? 'word'} className="flex flex-col">
           {set.piece && (
-            <div className="text-txt-tertiary text-xs font-semibold">
-              <span className={`${thaiFont} text-sm text-txt-secondary`}>{set.piece.thai}</span> · {set.piece.pronunciation}
+            <div className="text-txt-secondary text-[15px]">
+              <span className={`${thaiFont} text-lg font-medium text-txt-primary`}>{set.piece.thai}</span> · {set.piece.pronunciation}
             </div>
           )}
           {set.siblings.map((s) => (
@@ -68,21 +68,24 @@ export function ToneSiblingsSection({ word, className = '' }: { word: Word; clas
 
 function SiblingRow({ sibling, thaiFont, selfLabel }: { sibling: ToneSibling; thaiFont: string; selfLabel: string }) {
   return (
-    <div
-      className={`flex items-center gap-3 rounded-xl px-3 py-2 ${
-        sibling.isSelf ? 'bg-accent/10 border border-accent/40' : 'bg-app-surface/60 border border-border'
-      }`}
-    >
-      <div className={`${thaiFont} text-2xl font-semibold w-20 shrink-0`}>
+    <div className="flex items-center gap-3 py-2.5 border-t border-border first:border-t-0">
+      <div className={`${thaiFont} text-[27px] leading-10 font-medium w-20 shrink-0`}>
         <ToneColoredThai text={sibling.thai} pronunciation={sibling.pronunciation} />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-txt-secondary text-sm">{sibling.pronunciation}</span>
+        <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
+          <span>{sibling.pronunciation}</span>
           {sibling.tone && <ToneChip tone={sibling.tone} />}
-          {sibling.isSelf && <span className="text-accent text-[11px] font-semibold">{selfLabel}</span>}
         </div>
-        {sibling.english && <div className="text-txt-primary text-sm truncate"><PosTag thai={sibling.thai} english={sibling.english} className="text-[0.85em] mr-1" />{sibling.english}</div>}
+        <div className="mt-0.5 flex gap-3 text-txt-secondary text-[15px] leading-5">
+          {sibling.english && (
+            <span className="min-w-0 truncate">
+              <PosTag thai={sibling.thai} english={sibling.english} className="text-[0.85em] mr-1" />
+              {sibling.english}
+            </span>
+          )}
+          {sibling.isSelf && <span className="shrink-0 text-txt-primary text-sm font-medium">{selfLabel}</span>}
+        </div>
       </div>
       <AudioButton text={sibling.thai} />
     </div>

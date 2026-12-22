@@ -2,13 +2,14 @@ import { useMemo, useState, type ReactNode } from 'react';
 import type { Word } from '../../types/word';
 import { explainTones, TONE_MARK_NAMES, type SyllableTone, type Tone } from '../../lib/tone';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
+import { ChevronDownIcon } from '../ui/icons';
 import { ToneContour } from './ToneContour';
 import { TONE_STYLE } from './tone-style';
 
 export function ToneChip({ tone }: { tone: Tone }) {
   return (
-    <span data-tone-mark className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold ${TONE_STYLE[tone].chip}`}>
-      <ToneContour tone={tone} className="w-4 h-3" />
+    <span data-tone-mark className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-sm font-medium ${TONE_STYLE[tone].chip}`}>
+      <ToneContour tone={tone} className="w-7 h-3" />
       {tone}
     </span>
   );
@@ -44,7 +45,7 @@ function ClassReason({ s, thaiFont, short = false }: { s: SyllableTone; thaiFont
 function Step({ n, children }: { n: number; children: ReactNode }) {
   return (
     <span className="flex gap-1.5">
-      <span className="shrink-0 w-3.5 text-txt-tertiary">{'①②③'[n - 1]}</span>
+      <span className="shrink-0 w-3.5">{n}.</span>
       <span>{children}</span>
     </span>
   );
@@ -75,27 +76,30 @@ function EndingReason({ s, thaiFont }: { s: SyllableTone; thaiFont: string }) {
 
 export function SyllableRow({ s, thaiFont }: { s: SyllableTone; thaiFont: string }) {
   return (
-    <span className="flex items-start gap-3 py-2 border-t border-border first:border-t-0">
-      <span className={`${thaiFont} shrink-0 min-w-12 text-2xl font-semibold leading-tight ${TONE_STYLE[s.tone].text}`}>
+    <span className="flex items-start gap-3 py-3 border-t border-border first:border-t-0">
+      <span className={`${thaiFont} shrink-0 min-w-12 text-[27px] font-medium leading-10 ${TONE_STYLE[s.tone].text}`}>
         {s.thai}
       </span>
       <span className="flex-1 min-w-0 text-left">
         <span className="flex items-center gap-2 flex-wrap">
-          <span className="text-txt-primary text-sm font-semibold">{s.pronunciation}</span>
+          <span className="text-txt-primary font-medium">{s.pronunciation}</span>
           <ToneChip tone={s.tone} />
         </span>
         {s.regular && s.mark ? (
           // A tone mark settles it: the class and the mark are all there is to say.
-          <span className="block mt-1 text-txt-secondary text-xs leading-relaxed">
-            <ClassReason s={s} thaiFont={thaiFont} short /> + <span className={`${thaiFont} text-txt-primary text-sm`}>◌{s.mark}</span>{' '}
+          <span className="block mt-1.5 text-txt-secondary text-sm leading-relaxed">
+            <ClassReason s={s} thaiFont={thaiFont} short /> + <span className={`${thaiFont} text-txt-primary text-base`}>◌{s.mark}</span>{' '}
             {TONE_MARK_NAMES[s.mark]} →{' '}
             <span className={`font-semibold ${TONE_STYLE[s.tone].text}`}>{s.tone}</span>
             {s.cls === 'low' && (s.mark === '่' || s.mark === '้') && (
-              <span className="block text-txt-tertiary">Low class shifts the mark up one: ◌่ → falling, ◌้ → high.</span>
+              <span className="block">
+                Low class shifts the mark up one: <span className={`${thaiFont} text-base`}>◌่</span> → falling,{' '}
+                <span className={`${thaiFont} text-base`}>◌้</span> → high.
+              </span>
             )}
           </span>
         ) : s.regular ? (
-          <span className="mt-1 flex flex-col gap-0.5 text-txt-secondary text-xs leading-relaxed">
+          <span className="mt-1 flex flex-col gap-0.5 text-txt-secondary text-sm leading-relaxed">
             <Step n={1}>
               <ClassReason s={s} thaiFont={thaiFont} />
             </Step>
@@ -108,8 +112,8 @@ export function SyllableRow({ s, thaiFont }: { s: SyllableTone; thaiFont: string
             </span>
           </span>
         ) : (
-          <span className="block mt-0.5 text-txt-secondary text-xs leading-relaxed">
-            <span className="text-warning font-semibold">Exception.</span> The spelling rules give {s.ruleTone}, but
+          <span className="block mt-1.5 text-txt-secondary text-sm leading-relaxed">
+            <span className="text-txt-primary font-semibold">Exception.</span> The spelling rules give {s.ruleTone}, but
             it's said {s.tone}. Loanwords and a few everyday words (like ก็) do this.
           </span>
         )}
@@ -139,19 +143,19 @@ export function ToneExplanation({ word, className = '' }: { word: Word; classNam
         e.stopPropagation();
         setOpen((o) => !o);
       }}
-      className={`w-full rounded-xl border border-border bg-app-surface/60 px-4 py-3 text-left ${className}`}
+      className={`w-full rounded-lg border border-border light:border-edge px-4 py-3 text-left ${className}`}
     >
       <span className="flex items-center gap-2">
-        <span className="text-txt-primary text-sm font-bold">Why {syllables.length > 1 ? 'these tones' : 'this tone'}?</span>
-        <span aria-hidden className={`ml-auto text-txt-tertiary text-lg leading-none transition-transform ${open ? 'rotate-90' : ''}`}>
-          ›
-        </span>
+        <span className="text-txt-primary font-semibold">Why {syllables.length > 1 ? 'these tones' : 'this tone'}?</span>
+        <ChevronDownIcon
+          className={`ml-auto w-5 h-5 shrink-0 text-txt-secondary transition-transform ${open ? 'rotate-180' : ''}`}
+        />
       </span>
       {!open && (
-        <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5">
+        <span className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
           {syllables.map((s, i) => (
             <span key={i} className="inline-flex items-center gap-1.5">
-              <span className={`${thaiFont} text-base font-semibold ${TONE_STYLE[s.tone].text}`}>{s.thai}</span>
+              <span className={`${thaiFont} text-lg font-medium ${TONE_STYLE[s.tone].text}`}>{s.thai}</span>
               <ToneChip tone={s.tone} />
             </span>
           ))}
@@ -164,9 +168,11 @@ export function ToneExplanation({ word, className = '' }: { word: Word; classNam
               <SyllableRow key={i} s={s} thaiFont={thaiFont} />
             ))}
           </span>
-          <span className="block mt-2 pt-2 border-t border-border text-txt-tertiary text-[11px] leading-snug">
-            Live: long vowel, or ends in -m -n -ŋ -y -w. Dead: short vowel, or ends in -p -t -k. With a tone mark,
-            live/dead doesn't matter: ◌่ gives low (falling on low class), ◌้ gives falling (high on low class).
+          <span className="block pt-3 border-t border-border text-txt-secondary text-sm leading-relaxed">
+            Live: long vowel, or ends in <span className="whitespace-nowrap">-m -n -ŋ -y -w</span>. Dead: short vowel, or
+            ends in <span className="whitespace-nowrap">-p -t -k</span>. With a tone mark, live/dead doesn't matter:{' '}
+            <span className={`${thaiFont} text-base`}>◌่</span> gives low (falling on low class),{' '}
+            <span className={`${thaiFont} text-base`}>◌้</span> gives falling (high on low class).
           </span>
         </span>
       )}
