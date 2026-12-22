@@ -1,9 +1,10 @@
 import { useRef, type ReactNode } from 'react';
-import { motion, useMotionValue, useTransform, type HTMLMotionProps } from 'framer-motion';
+import { motion, useMotionValue, useTransform, type HTMLMotionProps, type MotionValue } from 'framer-motion';
 import type { Word } from '../../types/word';
 import { useProgressStore } from '../../stores/progress-store';
 import { GRADE_GIVE_UP, GRADE_KNOWN } from '../../lib/srs';
 import { isTrackable } from '../../lib/trackable-word';
+import { BookmarkIcon, CheckIcon } from '../ui/icons';
 
 const SWIPE_THRESHOLD = 100;
 
@@ -22,13 +23,6 @@ export function SwipeToMark({ word, onMarked, children, className = '', style, .
   const recordAnswer = useProgressStore((s) => s.recordAnswer);
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-220, 220], [-10, 10]);
-  const tint = useTransform(
-    x,
-    [-160, 0, 160],
-    ['rgba(255, 92, 92, 0.3)', 'rgba(0, 0, 0, 0)', 'rgba(74, 222, 128, 0.3)']
-  );
-  const learnOpacity = useTransform(x, [-120, -20], [1, 0]);
-  const knownOpacity = useTransform(x, [20, 120], [0, 1]);
   const done = useRef(false);
   const swipeable = isTrackable(word);
 
@@ -58,21 +52,30 @@ export function SwipeToMark({ word, onMarked, children, className = '', style, .
       className={`${className} cursor-grab active:cursor-grabbing`}
       {...rest}
     >
-      <motion.div className="absolute inset-0 pointer-events-none rounded-[inherit]" style={{ background: tint }} />
-      <motion.div
-        style={{ opacity: learnOpacity }}
-        className="absolute z-20 top-4 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-warning/20 text-warning text-sm font-bold pointer-events-none"
-      >
-        ← learn it
-      </motion.div>
-      <motion.div
-        style={{ opacity: knownOpacity }}
-        className="absolute z-20 top-4 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-success/20 text-success text-sm font-bold pointer-events-none"
-      >
-        know it →
-      </motion.div>
+      <SwipeBadges x={x} />
       {children}
     </motion.div>
+  );
+}
+
+const BADGE =
+  'absolute z-20 top-3 left-1/2 -translate-x-1/2 h-11 px-4 flex items-center gap-2 rounded-full border whitespace-nowrap font-semibold pointer-events-none';
+
+/** While a card is dragged: what letting go does, solid by the time it counts. Filled for "know it", outlined for "learn it". */
+export function SwipeBadges({ x }: { x: MotionValue<number> }) {
+  const learnOpacity = useTransform(x, [-85, -30], [1, 0]);
+  const knownOpacity = useTransform(x, [30, 85], [0, 1]);
+  return (
+    <>
+      <motion.div style={{ opacity: learnOpacity }} className={`${BADGE} border-edge bg-app-bg text-txt-primary`}>
+        <BookmarkIcon className="w-5 h-5" />
+        Learn it
+      </motion.div>
+      <motion.div style={{ opacity: knownOpacity }} className={`${BADGE} border-right bg-right text-on-right`}>
+        <CheckIcon className="w-5 h-5" />
+        Know it
+      </motion.div>
+    </>
   );
 }
 
@@ -80,9 +83,10 @@ export function SwipeToMark({ word, onMarked, children, className = '', style, .
 export function SwipeHint({ word }: { word: Word }) {
   if (!isTrackable(word)) return null;
   return (
-    <div className="w-full text-center text-txt-tertiary text-xs mt-4">
-      Swipe <span className="text-warning font-semibold">← learn it</span> ·{' '}
-      <span className="text-success font-semibold">know it →</span>
+    <div className="w-full mt-4 flex items-center justify-between text-sm text-txt-secondary">
+      <span className="font-medium text-txt-primary">← Learn it</span>
+      <span>Swipe</span>
+      <span className="font-medium text-txt-primary">Know it →</span>
     </div>
   );
 }
