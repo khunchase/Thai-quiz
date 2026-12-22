@@ -6,6 +6,8 @@ export interface PickerOption<T> {
   label: ReactNode;
   /** Shown on the right, e.g. a word count. */
   detail?: ReactNode;
+  /** Shown but can't be picked (e.g. locked); Select all skips it. */
+  disabled?: boolean;
 }
 
 /** A pop-up list for picking one option: tap one to choose it, or tap outside, ✕ or Escape to close. */
@@ -107,7 +109,7 @@ export function MultiPickerSheet<T>({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const all = options.map((o) => o.value);
+  const all = options.filter((o) => !o.disabled).map((o) => o.value);
   const allOn = all.every((v) => selected.includes(v));
   // Keep the options' own order whatever order they were tapped in.
   const toggle = (v: T) =>
@@ -169,8 +171,11 @@ export function MultiPickerSheet<T>({
                 type="button"
                 role="checkbox"
                 aria-checked={on}
-                onClick={() => toggle(o.value)}
-                className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left active:bg-app-surface"
+                aria-disabled={o.disabled}
+                onClick={() => !o.disabled && toggle(o.value)}
+                className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left ${
+                  o.disabled ? 'opacity-50 cursor-default' : 'active:bg-app-surface'
+                }`}
               >
                 <span
                   className={`w-5 h-5 shrink-0 rounded-md border-2 flex items-center justify-center text-xs font-bold ${
