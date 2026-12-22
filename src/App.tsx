@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useNavigationStore } from './stores/navigation-store';
 import { usePwaStore } from './stores/pwa-store';
 import { useAuthStore } from './stores/auth-store';
+import { useApplyLook } from './lib/look';
 import { initSync } from './lib/sync';
 import { BottomTabBar } from './components/BottomTabBar';
 import { PracticePage } from './pages/PracticePage';
@@ -18,6 +20,7 @@ const tabContent = {
 };
 
 function App() {
+  useApplyLook();
   const currentTab = useNavigationStore((s) => s.currentTab);
   const isQuizActive = useNavigationStore((s) => s.isQuizActive);
   const isFlashcardActive = useNavigationStore((s) => s.isFlashcardActive);
@@ -43,10 +46,12 @@ function App() {
   }, []);
 
   return (
-    <div className="h-full flex flex-col bg-app-bg text-txt-primary">
-      {tabContent[currentTab]}
-      {!isQuizActive && !isFlashcardActive && <BottomTabBar />}
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div className="h-full flex flex-col bg-app-bg text-txt-primary">
+        {tabContent[currentTab]}
+        {!isQuizActive && !isFlashcardActive && <BottomTabBar />}
+      </div>
+    </MotionConfig>
   );
 }
 

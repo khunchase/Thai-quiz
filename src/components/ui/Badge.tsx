@@ -11,8 +11,8 @@ export function Badge({ children, active, onClick }: BadgeProps) {
     <button
       type="button"
       onClick={onClick}
-      className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
-        active ? 'bg-accent text-app-bg' : 'bg-app-surface text-txt-secondary'
+      className={`min-h-11 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${
+        active ? 'bg-right text-on-right' : 'bg-app-surface text-txt-secondary'
       }`}
     >
       {children}

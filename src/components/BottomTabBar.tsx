@@ -1,31 +1,34 @@
 import { useNavigationStore, type Tab } from '../stores/navigation-store';
+import { BookIcon, ChartIcon, PencilIcon } from './ui/icons';
 
-const tabs: { id: Tab; label: string; icon: string }[] = [
-  { id: 'practice', label: 'Practice', icon: '📝' },
-  { id: 'words', label: 'Words', icon: '📚' },
-  { id: 'progress', label: 'Progress', icon: '📊' },
+const tabs: { id: Tab; label: string; Icon: typeof BookIcon }[] = [
+  { id: 'practice', label: 'Practice', Icon: PencilIcon },
+  { id: 'words', label: 'Words', Icon: BookIcon },
+  { id: 'progress', label: 'Progress', Icon: ChartIcon },
 ];
 
 export function BottomTabBar() {
   const { currentTab, setTab } = useNavigationStore();
 
   return (
-    <div className="flex shrink-0 border-t border-divider bg-app-bg pb-[env(safe-area-inset-bottom)]">
-      {tabs.map((tab) => {
-        const isSelected = currentTab === tab.id;
+    <nav aria-label="Main" className="flex shrink-0 border-t border-border bg-app-bg pb-[env(safe-area-inset-bottom)]">
+      {tabs.map(({ id, label, Icon }) => {
+        const isSelected = currentTab === id;
         return (
           <button
-            key={tab.id}
-            onClick={() => setTab(tab.id)}
-            className="flex-1 flex flex-col items-center gap-0.5 py-2"
+            key={id}
+            type="button"
+            onClick={() => setTab(id)}
+            aria-current={isSelected ? 'page' : undefined}
+            className={`flex-1 h-14 flex flex-col items-center justify-center gap-1 text-[13px] leading-4 -outline-offset-2! ${
+              isSelected ? 'text-txt-primary font-semibold' : 'text-txt-secondary font-medium'
+            }`}
           >
-            <span className="text-lg">{tab.icon}</span>
-            <span className={`text-[10px] font-semibold ${isSelected ? 'text-accent' : 'text-txt-tertiary'}`}>
-              {tab.label}
-            </span>
+            <Icon className={`w-6 h-6 ${isSelected ? '[stroke-width:2.3]' : ''}`} />
+            {label}
           </button>
         );
       })}
-    </div>
+    </nav>
   );
 }

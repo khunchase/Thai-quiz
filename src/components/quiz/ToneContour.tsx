@@ -5,14 +5,15 @@ import { CONTOUR, PITCH_LEVELS } from './tone-style';
  * A tone's pitch shape. With `staff`, it's drawn over the faint five-line
  * pitch staff of a tone chart (only worth it at larger sizes).
  */
-export function ToneContour({ tone, className = 'w-4 h-3', staff = false }: { tone: Tone; className?: string; staff?: boolean }) {
+export function ToneContour({ tone, className = 'w-12 h-5', staff = false }: { tone: Tone; className?: string; staff?: boolean }) {
   return (
-    <svg viewBox="0 0 20 12" className={`overflow-visible ${className}`} aria-hidden>
+    <svg viewBox="0 0 48 20" className={`overflow-visible ${className}`} aria-hidden>
       {staff &&
-        PITCH_LEVELS.map((y) => (
-          <line key={y} x1="1" x2="19" y1={y} y2={y} stroke="currentColor" strokeOpacity="0.2" strokeWidth="0.4" />
-        ))}
-      <path d={CONTOUR[tone]} fill="none" stroke="currentColor" strokeWidth={staff ? 1.4 : 2} strokeLinecap="round" />
+        PITCH_LEVELS.map((level) => {
+          const y = (level * 20) / 12;
+          return <line key={level} x1="2" x2="46" y1={y} y2={y} stroke="currentColor" strokeOpacity="0.2" />;
+        })}
+      <path d={CONTOUR[tone]} fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" />
     </svg>
   );
 }

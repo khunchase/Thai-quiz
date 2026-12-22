@@ -1,43 +1,125 @@
 @import 'tailwindcss';
 
-@theme {
-  --color-app-bg: #0b0a08;
-  --color-app-card: #17140f;
-  --color-app-card-light: #211d16;
-  --color-app-surface: #2a251c;
+/* Styles for Daylight only, e.g. light:border-edge. */
+@custom-variant light (&:where([data-look='light'], [data-look='light'] *));
 
-  --color-accent: #e8b23d;
-  --color-accent-light: #f5ce6f;
-  --color-accent-dark: #c4941f;
+@font-face {
+  font-family: 'Onest Variable';
+  src: url('@fontsource-variable/onest/files/onest-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
 
+/*
+ * The letters the romanization needs beyond plain Latin: ŋ ɔ ɛ ə ɯ, vowels with a caron, and the four tone accents,
+ * plus → ← ✓. Cut from Onest (licence in src/fonts), because the npm package has no combining caron and splits the
+ * other accents from their letters. Onest has no ɯ: it's Onest's own m turned upside down.
+ */
+@font-face {
+  font-family: 'Onest Romanization';
+  src: url('./fonts/onest-romanization.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+011B, U+014B, U+01CE, U+01D0, U+01D2, U+01D4, U+0254, U+0259, U+025B, U+026F, U+0300-0302, U+030C, U+2190, U+2192, U+2713;
+}
+
+/* Evening, the dark look. Daylight's values are below, under the same names. */
+@theme static {
+  --color-app-bg: #191511;
+  --color-app-card: #25201a;
+  --color-app-surface: #3b3329;
+
+  --color-accent: #ecb842;
+  --color-accent-edge: #ecb842;
+  --color-on-accent: #1f1705;
+
+  --color-txt-primary: #f6f0e4;
+  --color-txt-secondary: #bdb2a0;
+
+  /* Hairlines, then the outlines of controls. */
+  --color-border: #3a3329;
+  --color-edge: #7d7160;
+
+  /* Progress bars. */
+  --color-track: #4b4235;
+  --color-bar: #d3c6ae;
+
+  /* A right answer's filled row. */
+  --color-right: #f6f0e4;
+  --color-on-right: #1f1a13;
+
+  /* Tone colors: one per Thai tone, and used for nothing else. */
+  --color-tone-mid: #dbe1ea;
+  --color-tone-low: #68b0ff;
+  --color-tone-falling: #ff7a6b;
+  --color-tone-high: #55d98a;
+  --color-tone-rising: #c998ff;
+
+  /* Names from the old look, until every screen has the new one. */
+  --color-app-card-light: var(--color-app-card);
+  --color-accent-light: var(--color-accent);
+  --color-accent-dark: var(--color-accent);
+  --color-txt-tertiary: var(--color-txt-secondary);
+  --color-border-accent: var(--color-edge);
+  --color-divider: var(--color-border);
   --color-success: #4ade80;
   --color-warning: #ffb300;
-  --color-danger: #ff5c5c;
+  --color-danger: #ff7a6b;
   --color-connector: #7cc4fa;
-
-  /* Tone colors: one per Thai tone, used to color each syllable by its tone. */
-  --color-tone-mid: #d6dce5;
-  --color-tone-low: #5aa9ff;
-  --color-tone-falling: #ff6b5c;
-  --color-tone-high: #4ade80;
-  --color-tone-rising: #c38bff;
-
-  --color-txt-primary: #faf7f0;
-  --color-txt-secondary: #b8ae9c;
-  --color-txt-tertiary: #7a7364;
-  --color-txt-disabled: #4a453a;
-
-  --color-border: #2e2a22;
-  --color-border-accent: #e8b23d;
-  --color-divider: #211d16;
+  /* Old screens write app-bg on gold, and gold on white. */
+  --text-color-app-bg: var(--color-on-accent);
+  --text-color-accent: var(--color-accent);
+  --border-color-accent: var(--color-accent);
 
   --radius-sharp: 4px;
   --radius-med: 10px;
   --radius-lg: 16px;
 
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-thai: 'Noto Sans Thai', 'Inter', system-ui, sans-serif;
-  --font-thai-looped: 'Noto Sans Thai Looped', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
+  --font-thai: 'IBM Plex Sans Thai', 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
+  --font-thai-looped: 'IBM Plex Sans Thai Looped', 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+/* Daylight, the light look. */
+:root[data-look='light'] {
+  color-scheme: light;
+
+  --color-app-bg: #e9f2f6;
+  --color-app-card: #ffffff;
+  --color-app-surface: #d9e6ec;
+
+  --color-accent: #ffd60a;
+  --color-accent-edge: #9c7800;
+  --color-on-accent: #10242e;
+
+  --color-txt-primary: #10242e;
+  --color-txt-secondary: #465a65;
+
+  --color-border: #c3d9e3;
+  --color-edge: #6b838f;
+
+  --color-track: #ffffff;
+  --color-bar: #10242e;
+
+  --color-right: #10242e;
+  --color-on-right: #ffffff;
+
+  --color-tone-mid: #46515a;
+  --color-tone-low: #0a5fc8;
+  --color-tone-falling: #c8261b;
+  --color-tone-high: #08753a;
+  --color-tone-rising: #7a32c6;
+
+  --color-success: #08753a;
+  --color-warning: #7a5a00;
+  --color-danger: #b8231a;
+  --color-connector: #0a5fc8;
+  --text-color-accent: var(--color-txt-primary);
+  --border-color-accent: var(--color-txt-primary);
 }
 
 html,
@@ -58,7 +140,6 @@ body {
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
-  touch-action: pan-x pan-y;
 }
 
 #root {
@@ -70,7 +151,30 @@ body {
   display: flex;
   flex-direction: column;
   position: relative;
+  /* Clear of the notch; what sits along the bottom clears the home bar itself. */
+  padding-top: env(safe-area-inset-top);
   background: var(--color-app-bg);
+}
+
+::placeholder {
+  color: var(--color-txt-secondary);
+  opacity: 1;
+}
+
+/* No layer, so it also beats the outline-none on old inputs. */
+:focus-visible {
+  outline: 2px solid var(--color-txt-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .font-thai {

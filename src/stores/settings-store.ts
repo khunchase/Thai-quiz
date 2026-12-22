@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Direction } from '../types/quiz';
 import type { WordLevel } from '../types/word';
+import type { Look } from '../lib/look';
 
 /** Thai letterform style used everywhere: looped (traditional) or loopless (modern). */
 export type ThaiFontStyle = 'looped' | 'loopless';
@@ -24,6 +25,8 @@ export interface QuizSettings {
   dailyGoalMinutes: number;
   /** A level the learner chose to stay on; null follows their progress automatically. */
   pinnedLevel: WordLevel | null;
+  /** Dark (Evening), light (Daylight), or matching the phone. */
+  look: Look;
 }
 
 const DEFAULT_SETTINGS: QuizSettings = {
@@ -37,6 +40,7 @@ const DEFAULT_SETTINGS: QuizSettings = {
   quizDirection: 'both',
   dailyGoalMinutes: 30,
   pinnedLevel: null,
+  look: 'dark',
 };
 
 export function singleThaiFontClass(style: ThaiFontStyle): string {

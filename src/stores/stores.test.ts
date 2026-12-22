@@ -82,6 +82,6 @@ describe('settings', () => {
     };
     localStorage.setItem('thai-quiz-settings', JSON.stringify({ state: { settings: saved }, version: 1 }));
     await useSettingsStore.persist.rehydrate();
-    expect(settings()).toEqual({ ...saved, quizDirection: 'both', dailyGoalMinutes: 30, pinnedLevel: null });
+    expect(settings()).toEqual({ ...saved, quizDirection: 'both', dailyGoalMinutes: 30, pinnedLevel: null, look: 'dark' });
   });
 });
