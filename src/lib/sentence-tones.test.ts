@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { SENTENCE_WORDS } from '../data/sentence-words';
+import { STARTER_WORDS } from '../data/starter-words';
+import { withExampleSentence } from '../data/example-sentences';
+import { buildToneDictionary, sentencePieces } from './sentence-tones';
+import { explainTones } from './tone';
+
+const dict = buildToneDictionary(STARTER_WORDS);
+const breaker = new Intl.Segmenter('th', { granularity: 'word' });
+const split = (text: string) => sentencePieces([...breaker.segment(text.normalize('NFC'))].map((s) => s.segment), dict);
+/** Letters only, so the sentences' toneless romanization can be compared with the words' own. */
+const letters = (text: string) => text.normalize('NFD').replace(/\p{M}|[^\p{L}]/gu, '').replace(/y/g, 'i').replace(/w/g, 'u').replace(/(.)\1+/g, '$1');
+/** Same word, but the sentence writes it another way (or, for สระ, means the pool rather than the vowel). */
+const WRITTEN_DIFFERENTLY = new Set([
+  ...['เนคไท', 'พลศึกษา', 'ถุงพลาสติก', 'เกษตรกร', 'เชฟ', 'สมมติฐาน', 'ดุลยภาพ', 'ความผิดปกติ', 'ผัดกะเพรา'],
+  ...['สระ', 'เร็ว', 'พนักงานเสิร์ฟ'],
+]);
+
+describe('sentencePieces', () => {
+  it('reads Phuket as one word, not ก็ inside it', () => {
+    expect(split('ทางหลวงสายนี้ไปถึงภูเก็ต').at(-1)).toEqual({ thai: 'ภูเก็ต', pronunciation: 'phuu kèt' });
+    expect(sentencePieces(['ภู', 'เก็ต'], dict)).toEqual([{ thai: 'ภูเก็ต', pronunciation: 'phuu kèt' }]);
+  });
+
+  it('leaves a word it does not know plain, even with known words inside it', () => {
+    const few = new Map([['ก็', 'kɔ̂ɔ'], ['นก', 'nók']]);
+    expect(sentencePieces(['เก็ต', 'ตระหนก'], few)).toEqual([{ thai: 'เก็ต' }, { thai: 'ตระหนก' }]);
+  });
+
+  it('takes a chunk apart when known words spell all of it', () => {
+    const few = new Map([['ไม่', 'mâi'], ['มี', 'mii'], ['เด็ก', 'dèk']]);
+    expect(sentencePieces(['ไม่มี', 'เด็กๆ'], few).map((p) => p.pronunciation)).toEqual(['mâi', 'mii', 'dèk', undefined]);
+  });
+
+  it('keeps every letter of every example sentence, and colors words the way the sentence is read', () => {
+    const wrong: string[] = [];
+    let known = 0;
+    let all = 0;
+    for (const word of STARTER_WORDS) {
+      const example = withExampleSentence(word).exampleSentence;
+      if (!example) continue;
+      const pieces = split(example.thai);
+      expect(pieces.map((p) => p.thai).join('')).toBe(example.thai.normalize('NFC'));
+      const read = letters(example.romanization);
+      let from = 0;
+      for (const piece of pieces) {
+        all += piece.thai.length;
+        if (!piece.pronunciation) continue;
+        known += piece.thai.length;
+        const at = read.indexOf(letters(piece.pronunciation), from);
+        if (at < 0 && !WRITTEN_DIFFERENTLY.has(piece.thai)) wrong.push(`${piece.thai} ${piece.pronunciation} | ${example.romanization}`);
+        if (at >= 0) from = at + 1;
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect(known / all).toBeGreaterThan(0.95);
+  });
+});
+
+describe('SENTENCE_WORDS', () => {
+  it('gives each word the tone its spelling does', () => {
+    // สมาชิก is an exception: the ส doesn't lend its class to มา.
+    const odd = SENTENCE_WORDS.filter(([thai, p]) => {
+      if (thai === 'สมาชิก') return false;
+      const syllables = explainTones(thai, p);
+      return !syllables || syllables.some((s) => !s.regular) || syllables.map((s) => s.thai).join('') !== thai;
+    });
+    expect(odd).toEqual([]);
+  });
+});
