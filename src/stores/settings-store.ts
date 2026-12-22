@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import type { Direction } from '../types/quiz';
+import type { WordLevel } from '../types/word';
 
 /** Thai letterform style used everywhere: looped (traditional) or loopless (modern). */
 export type ThaiFontStyle = 'looped' | 'loopless';
@@ -16,6 +18,12 @@ export interface QuizSettings {
   speakWordCheck: boolean;
   /** CU-TEP exam words become quizzable once every level 1–4 word is known; stays true after. */
   examWordsUnlocked: boolean;
+  /** Which way single-type quizzes ask: Thai to English, English to Thai, or mixed. */
+  quizDirection: Direction | 'both';
+  /** Daily practice goal, in minutes. */
+  dailyGoalMinutes: number;
+  /** A level the learner chose to stay on; null follows their progress automatically. */
+  pinnedLevel: WordLevel | null;
 }
 
 const DEFAULT_SETTINGS: QuizSettings = {
@@ -26,6 +34,9 @@ const DEFAULT_SETTINGS: QuizSettings = {
   voiceBaselineHz: null,
   speakWordCheck: true,
   examWordsUnlocked: false,
+  quizDirection: 'both',
+  dailyGoalMinutes: 30,
+  pinnedLevel: null,
 };
 
 export function singleThaiFontClass(style: ThaiFontStyle): string {
