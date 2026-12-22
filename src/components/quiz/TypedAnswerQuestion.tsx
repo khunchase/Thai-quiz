@@ -6,7 +6,7 @@ import { GhostButton } from '../ui/Button';
 import { CheckIcon } from '../ui/icons';
 import { useSettingsStore } from '../../stores/settings-store';
 import { AnswerMark } from './AnswerRow';
-import { ANSWER_STYLE } from './answer-style';
+import { ANSWER_STYLE, spokenResult } from './answer-style';
 import { ExerciseLayout, StageMeaning, StageWord, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { Romanization } from './Romanization';
 
@@ -61,6 +61,7 @@ export function TypedAnswerQuestion({ question, onAnswered, ...frame }: Props) {
       {...frame}
       word={word}
       answered={!!result}
+      spoken={result ? spokenResult(result === 'correct' ? 'right' : result === 'incorrect' ? 'wrong' : 'gave-up', correctAnswer) : ''}
       pendingGrade={pending?.grade}
       onNext={next}
       action={result ? undefined : { label: 'Check', onClick: submit, disabled: !value.trim() }}

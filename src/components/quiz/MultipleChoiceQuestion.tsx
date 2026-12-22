@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 import type { QuizQuestion, Grade } from '../../types/quiz';
 import type { Word } from '../../types/word';
@@ -13,11 +13,12 @@ import { ToneSiblingsSection } from './ToneSiblings';
 import { ToneExplanation } from './ToneExplanation';
 import { ExerciseLayout, StageMeaning, StageWord, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { AnswerRow, MarkedAs } from './AnswerRow';
-import { answerState } from './answer-style';
+import { answerState, spokenResult } from './answer-style';
 import { Romanization } from './Romanization';
 import { ToneColoredThai } from './ThaiWord';
 import { fitThai } from './thai-size';
 import { PosTag } from './PosTag';
+import { useEscape } from './use-escape';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
@@ -95,6 +96,7 @@ export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, ...fr
       {...frame}
       word={word}
       answered={answered}
+      spoken={answered ? spokenResult(selected === GAVE_UP ? 'gave-up' : selected === correctText ? 'right' : 'wrong', correctText) : ''}
       pendingGrade={pending?.grade}
       pendingOptions={{ markedKnown: pending?.markedKnown }}
       onNext={next}
@@ -178,6 +180,8 @@ interface WordDetailPopupProps {
 const SWIPE_THRESHOLD = 100;
 
 export function WordDetailPopup({ word, reviewStatus, onClose, onReview }: WordDetailPopupProps) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEscape(cardRef, true, onClose);
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-220, 220], [-12, 12]);
   const learnTint = useTransform(x, [-160, 0], [0.3, 0]);
@@ -192,7 +196,9 @@ export function WordDetailPopup({ word, reviewStatus, onClose, onReview }: WordD
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <motion.div
+        ref={cardRef}
         role="dialog"
+        tabIndex={-1}
         aria-label={word.english}
         drag={draggable ? 'x' : false}
         style={draggable ? { x, rotate, touchAction: 'pan-y' } : undefined}
@@ -203,7 +209,7 @@ export function WordDetailPopup({ word, reviewStatus, onClose, onReview }: WordD
           else if (info.offset.x < -SWIPE_THRESHOLD) onReview('learn');
         }}
         onClick={(e) => e.stopPropagation()}
-        className={`relative w-full max-w-sm max-h-[85%] flex flex-col rounded-lg border border-border bg-app-card overflow-hidden ${
+        className={`outline-none relative w-full max-w-sm max-h-[85%] flex flex-col rounded-lg border border-border bg-app-card overflow-hidden ${
           draggable ? 'cursor-grab active:cursor-grabbing' : ''
         }`}
       >

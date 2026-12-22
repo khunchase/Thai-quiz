@@ -7,6 +7,7 @@ import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-sto
 import { GhostButton } from '../ui/Button';
 import { CheckIcon } from '../ui/icons';
 import { AnswerMark } from './AnswerRow';
+import { spokenResult } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { SyllableRow } from './ToneExplanation';
 import { WordDetails } from './ItemSheet';
@@ -26,6 +27,7 @@ interface Props extends ExerciseFrame {
  */
 export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
+  const toneColors = useSettingsStore((s) => s.settings.toneColors);
   const { word } = question;
   const syllables = useMemo(() => toneQuizSyllables(word.thai, word.pronunciation) ?? [], [word]);
   const [picks, setPicks] = useState<Tone[]>([]);
@@ -56,6 +58,7 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
       {...frame}
       word={word}
       answered={done}
+      spoken={done ? spokenResult(gaveUp ? 'gave-up' : allRight ? 'right' : 'wrong', syllables.map((s) => LABEL[s.tone]).join(', ')) : ''}
       pendingGrade={grade}
       onNext={next}
       hideTones={!done}
@@ -68,6 +71,7 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
         <div className="flex flex-wrap justify-center gap-2 pt-2">
           {syllables.map((s, i) => {
             const answered = i < picks.length || gaveUp;
+            const color = toneColors ? TONE_STYLE[s.tone].text : 'text-txt-primary';
             const right = i < picks.length && picks[i] === s.tone;
             return (
               <div
@@ -79,7 +83,7 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
               >
                 <span
                   className={`${thaiFont} ${many ? 'text-[28px]' : 'text-[44px]'} font-medium leading-[1.5] ${
-                    answered ? TONE_STYLE[s.tone].text : i === current ? 'text-txt-primary' : 'text-txt-secondary'
+                    answered ? color : i === current ? 'text-txt-primary' : 'text-txt-secondary'
                   }`}
                 >
                   {s.thai}
@@ -87,9 +91,9 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
                 <span className="min-h-[74px] flex flex-col items-center justify-start gap-1 text-sm font-medium">
                   {answered ? (
                     <>
-                      <span className={`flex flex-col items-center gap-1 text-base leading-5 ${TONE_STYLE[s.tone].text}`}>
+                      <span className={`flex flex-col items-center gap-1 text-base leading-5 ${color}`}>
                         {s.pronunciation}
-                        <ToneContour tone={s.tone} className="w-9 h-4" />
+                        {toneColors && <ToneContour tone={s.tone} className="w-9 h-4" />}
                       </span>
                       {right ? (
                         <span className="h-6 px-2 rounded-full bg-right text-on-right inline-flex items-center gap-1 font-semibold">

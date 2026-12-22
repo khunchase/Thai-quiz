@@ -6,7 +6,7 @@ import { closestOrder, isCorrectOrder } from '../../data/word-order';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton, SecondaryButton } from '../ui/Button';
 import { CheckIcon, CloseIcon } from '../ui/icons';
-import { ANSWER_STYLE } from './answer-style';
+import { ANSWER_STYLE, spokenResult } from './answer-style';
 import { ExerciseLayout, ExerciseTools, type ExerciseFrame } from './ExerciseLayout';
 import { WordPopup } from './WordBreakdown';
 import { useWordLookup } from './use-word-lookup';
@@ -206,6 +206,7 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
       word={word}
       answered={answered}
       pendingGrade={grade}
+      spoken={result ? spokenResult(result, fullThai) : ''}
       onNext={next}
       hideProgress
       secondaryAction={answered ? undefined : { label: "I don't know", onClick: () => setResult('gave-up') }}
@@ -365,7 +366,7 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
 }
 
 /** Thai runs (with the spaces between them) in the Thai font, a shade stronger; the rest as plain text. */
-function WithThai({ text, thaiFont,  }: { text: string; thaiFont: string }) {
+function WithThai({ text, thaiFont }: { text: string; thaiFont: string }) {
   return (
     <>
       {text.split(/([\u0E00-\u0E7F]+(?:\s+[\u0E00-\u0E7F]+)*)/).map((part, i) =>

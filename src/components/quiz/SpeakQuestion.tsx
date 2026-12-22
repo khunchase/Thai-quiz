@@ -160,6 +160,14 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
     setCalibrationNote(null);
   }
 
+  const spoken = !last
+    ? ''
+    : 'error' in last
+      ? last.error
+      : last.guess.tone === target
+        ? 'Correct'
+        : `Wrong. That was ${last.guess.tone} tone, aim for ${target}`;
+
   function next() {
     if (grade === null) return;
     onAnswered(grade, gotIt, guesses.map((g) => TONE_LABEL[g.tone]).join(', '));
@@ -212,6 +220,7 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
       {...frame}
       word={word}
       answered={done}
+      spoken={spoken}
       pendingGrade={grade}
       onNext={next}
       ownTools
@@ -220,8 +229,13 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
       <WordStage label="Say it with the right tone">
         <StageWord text={word.thai} pronunciation={word.pronunciation} />
         <Romanization word={word} />
-        <div className={`mt-1 text-sm font-semibold ${TONE_STYLE[target].text}`}>{TONE_LABEL[target]} tone</div>
-        <div className="mt-1 text-base text-txt-secondary">{word.english}</div>
+        {/* Left out while finding the pitch, so the mic and Not now fit on a small phone. */}
+        {!needsCalibration && (
+          <>
+            <div className={`mt-1 text-sm font-semibold ${TONE_STYLE[target].text}`}>{TONE_LABEL[target]} tone</div>
+            <div className="mt-1 text-base text-txt-secondary">{word.english}</div>
+          </>
+        )}
       </WordStage>
 
       {baselineHz === null && !calibrating && attempts.length === 0 && (
@@ -242,10 +256,10 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
           <div className="text-lg font-semibold">Find your normal pitch</div>
           <div className="text-txt-secondary text-base leading-snug">
             Tap the mic and say <span className={`${thaiFont} text-txt-primary text-xl font-medium`}>{CALIBRATION.thai}</span> (
-            {CALIBRATION.pronunciation}, a mid tone) once, in your relaxed everyday voice. That's all: it takes about
-            5 seconds and is saved for next time. Then say the word above.
+            {CALIBRATION.pronunciation}, a mid tone) once, in your relaxed everyday voice. It takes about 5 seconds and
+            is saved for next time.
           </div>
-          <MicButton recording={busy} main live={recorder.live} onClick={() => void calibrate()} />
+          <MicButton recording={busy} main={!done} live={recorder.live} onClick={() => void calibrate()} />
           {recorder.state === 'recording' && <LevelMeter live={recorder.live} />}
           {calibrationNote && <div className="text-base">{calibrationNote}</div>}
           <GhostButton onClick={() => setCalibrating(false)}>Not now</GhostButton>

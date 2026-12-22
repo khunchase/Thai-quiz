@@ -161,6 +161,8 @@ interface LayoutProps extends ExerciseFrame {
   answered?: boolean;
   /** The tones are the question and it isn't answered yet: the hint sheet leaves out their colors and pitch lines. */
   hideTones?: boolean;
+  /** Read out by screen readers when it changes: the result, once there is one. */
+  spoken?: string;
   pendingGrade?: Grade | null;
   pendingOptions?: ScheduleOptions;
   onNext?: () => void;
@@ -183,6 +185,7 @@ export function ExerciseLayout({
   ownTools,
   answered = false,
   hideTones,
+  spoken = '',
   pendingGrade,
   pendingOptions,
   onNext,
@@ -208,6 +211,10 @@ export function ExerciseLayout({
       {/* Clipped rather than hidden, so nothing can scroll the closed sheet into view. */}
       <div className="relative flex-1 min-h-0 flex flex-col overflow-clip">
         <ExerciseHeader {...header} />
+        {/* Always there, since only a change to it is announced. */}
+        <div role="status" className="sr-only">
+          {spoken}
+        </div>
         {/* Bottom padding clears the collapsed sheet. Children never shrink: when the content is taller than the
             screen it scrolls, instead of squashing a box (like the Order answer row) so its blocks spill out. */}
         <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(5rem+env(safe-area-inset-bottom))] flex flex-col gap-3 [&>*]:shrink-0">

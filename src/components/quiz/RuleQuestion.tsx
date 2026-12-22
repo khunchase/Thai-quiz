@@ -7,6 +7,7 @@ import { useAllWords } from '../../stores/deck-store';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
+import { spokenResult } from './answer-style';
 import { ToneChip } from './ToneExplanation';
 import { TonePicker } from './TonePicker';
 import { TONE_LABEL, TONE_STYLE } from './tone-style';
@@ -55,6 +56,7 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
       {...frame}
       word={question.word}
       answered={done}
+      spoken={done ? spokenResult(gaveUp ? 'gave-up' : correct ? 'right' : 'wrong', `${TONE_LABEL[rule.tone]} tone`) : ''}
       pendingGrade={grade}
       onNext={next}
       hideTones={!done}

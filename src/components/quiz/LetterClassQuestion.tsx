@@ -6,7 +6,7 @@ import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
 import { AnswerMark } from './AnswerRow';
-import { ANSWER_STYLE, answerState } from './answer-style';
+import { ANSWER_STYLE, answerState, spokenResult } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 
 interface Props extends ExerciseFrame {
@@ -47,6 +47,7 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
       {...frame}
       word={question.word}
       answered={done}
+      spoken={done ? spokenResult(gaveUp ? 'gave-up' : correct ? 'right' : 'wrong', `${LABEL[cls]} class`) : ''}
       pendingGrade={grade}
       onNext={next}
       // Every high-class name is said with a rising tone, so its color, like its sound, would give the class away.

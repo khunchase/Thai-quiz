@@ -7,7 +7,7 @@ import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-sto
 import { GhostButton } from '../ui/Button';
 import { CheckIcon, CloseIcon } from '../ui/icons';
 import { AnswerRow } from './AnswerRow';
-import { answerState } from './answer-style';
+import { answerState, spokenResult } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { WordDetailPopup, type ReviewStatus } from './MultipleChoiceQuestion';
 import { ToneColoredSentence } from './ThaiWord';
@@ -87,6 +87,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
       {...frame}
       word={word}
       answered={answered}
+      spoken={answered ? spokenResult(selected === GAVE_UP ? 'gave-up' : correct ? 'right' : 'wrong', word.thai) : ''}
       pendingGrade={pending?.grade}
       pendingOptions={{ markedKnown: pending?.markedKnown }}
       onNext={next}

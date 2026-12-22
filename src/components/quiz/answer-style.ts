@@ -15,3 +15,9 @@ export function answerState(answered: boolean, isRight: boolean, isPicked: boole
   if (!answered) return 'open';
   return isRight ? 'right' : isPicked ? 'wrong' : 'other';
 }
+
+/** What screen readers hear once a question is answered. */
+export function spokenResult(result: 'right' | 'wrong' | 'gave-up', answer: string): string {
+  if (result === 'right') return 'Correct';
+  return `${result === 'wrong' ? 'Wrong. ' : ''}The answer is ${answer}`;
+}

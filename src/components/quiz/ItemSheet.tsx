@@ -14,6 +14,7 @@ import { classifierFor } from '../../data/classifiers';
 import { ToneSiblingsSection } from './ToneSiblings';
 import { PosTag } from './PosTag';
 import { Romanization } from './Romanization';
+import { useEscape } from './use-escape';
 import { TonesHidden, useHiddenToneClasses } from './tones-hidden';
 
 interface Props {
@@ -49,6 +50,9 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
   const sheetRef = useRef<HTMLDivElement>(null);
   const peekRef = useRef<HTMLDivElement>(null);
   const safeAreaRef = useRef<HTMLDivElement>(null);
+  const detailsRef = useRef<HTMLDivElement>(null);
+  /** When Check was last pressed. */
+  const checkedAt = useRef(-Infinity);
   const [travel, setTravel] = useState(0);
   // animate() below is told by hand: only motion components follow MotionConfig.
   const reducedMotion = useReducedMotion();
@@ -90,6 +94,8 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
     const controls = animate(y, open ? 0 : travel, reducedMotion ? { duration: 0 } : SPRING);
     return () => controls.stop();
   }, [open, travel, y, reducedMotion]);
+
+  useEscape(detailsRef, open, () => onOpenChange(false));
 
   return (
     <>
@@ -145,6 +151,9 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
+                // Check turns into Next under the finger, so a double tap on it would skip the result.
+                if (!answered) checkedAt.current = e.timeStamp;
+                else if (e.timeStamp - checkedAt.current < 400) return;
                 main.onClick();
               }}
               disabled={main.disabled}
@@ -158,10 +167,14 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
           )}
         </div>
         <motion.div
+          ref={detailsRef}
+          tabIndex={-1}
+          role="region"
+          aria-label={details ? 'Hints' : 'Word info'}
           style={{ opacity: detailsOpacity }}
           // Closed, it's out of sight, so keep it out of reach of the keyboard and screen readers too.
           inert={!open}
-          className="flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+          className="outline-none flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
         >
           <TonesHidden value={hideTones}>{details ?? <WordDetails word={word} />}</TonesHidden>
         </motion.div>
