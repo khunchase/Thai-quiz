@@ -31,3 +31,9 @@ export const BUILTIN_CATEGORIES: Category[] = [
   { id: 'cutep', name: 'CU-TEP Vocabulary', icon: '📘' },
   { id: 'stories', name: 'Storybook Vocabulary', icon: '📖' },
 ];
+
+/**
+ * Exam vocabulary (CU-TEP: tenacious, bias, dilemma…) is locked in the quiz
+ * until every level 1–4 word is known; see lib/unlocks.ts.
+ */
+export const LOCKED_CATEGORY_IDS = ['cutep'];

@@ -16,6 +16,9 @@ import { FilterButton } from '../components/FilterButton';
 import { MultiPickerSheet } from '../components/PickerSheet';
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { ORDER_SENTENCES } from '../data/word-order';
+import { LOCKED_CATEGORY_IDS } from '../data/categories';
+import { foundationProgress } from '../lib/unlocks';
+import { useSettingsStore } from '../stores/settings-store';
 import { ruleQuizWords } from '../lib/tone-rules';
 import { classQuizWords } from '../lib/letter-classes';
 
@@ -61,8 +64,28 @@ export function QuizPage() {
   const recordAnswer = useProgressStore((s) => s.recordAnswer);
   const currentStreak = useProgressStore((s) => displayedStreak(s.currentStreak, s.lastActiveDate));
 
+  const examWordsUnlocked = useSettingsStore((s) => s.settings.examWordsUnlocked);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
+  const foundation = useMemo(() => foundationProgress(words, reviewStates), [words, reviewStates]);
+  const unlocked = examWordsUnlocked || foundation.known === foundation.total;
+  const isLocked = (categoryId: string) => !unlocked && LOCKED_CATEGORY_IDS.includes(categoryId);
+
   const [phase, setPhase] = useState<Phase>('start');
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(() => categories.map((c) => c.id));
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(() =>
+    categories.filter((c) => !isLocked(c.id)).map((c) => c.id)
+  );
+
+  // The moment every level 1–4 word is known, exam words unlock for good…
+  useEffect(() => {
+    if (!examWordsUnlocked && foundation.total > 0 && foundation.known === foundation.total)
+      updateSettings({ examWordsUnlocked: true });
+  }, [examWordsUnlocked, foundation, updateSettings]);
+  // …and join the selection.
+  const [wasUnlocked, setWasUnlocked] = useState(unlocked);
+  if (unlocked !== wasUnlocked) {
+    setWasUnlocked(unlocked);
+    if (unlocked) setSelectedCategories((prev) => [...new Set([...prev, ...LOCKED_CATEGORY_IDS])]);
+  }
   const [selectedLevels, setSelectedLevels] = useState<WordLevel[]>(ALL_LEVELS);
   const [quizMode, setQuizMode] = useState<QuizMode>('multiple-choice');
   const [picking, setPicking] = useState<'levels' | 'categories' | null>(null);
@@ -114,7 +137,8 @@ export function QuizPage() {
   );
   const nothingToQuiz = available.unseen.length + available.learning.length + available.reviews.length === 0;
 
-  const allCategoriesSelected = selectedCategories.length === categories.length;
+  const pickableCategories = categories.filter((c) => !isLocked(c.id));
+  const allCategoriesSelected = pickableCategories.every((c) => selectedCategories.includes(c.id));
   const allLevelsSelected = selectedLevels.length === ALL_LEVELS.length;
 
   const canStart =
@@ -128,7 +152,8 @@ export function QuizPage() {
       reviewStates: useProgressStore.getState().reviewStates,
       sessionLength: BATCH_SIZE,
       direction,
-      categoryFilter: allCategoriesSelected ? undefined : selectedCategories,
+      // While some categories are locked, "all" still has to name the open ones.
+      categoryFilter: allCategoriesSelected && unlocked ? undefined : selectedCategories,
       levelFilter: allLevelsSelected ? undefined : selectedLevels,
       forceType: quizMode === 'multiple-choice' ? undefined : quizMode,
     };
@@ -308,7 +333,9 @@ export function QuizPage() {
               label="Categories"
               value={
                 allCategoriesSelected
-                  ? 'All'
+                  ? unlocked
+                    ? 'All'
+                    : 'All · 🔒 CU-TEP'
                   : selectedCategories.length === 0
                     ? 'None'
                     : selectedCategories.length === 1
@@ -316,7 +343,7 @@ export function QuizPage() {
                           const c = categories.find((x) => x.id === selectedCategories[0]);
                           return c ? `${c.icon} ${c.name}` : '1 selected';
                         })()
-                      : `${selectedCategories.length} of ${categories.length}`
+                      : `${selectedCategories.length} of ${pickableCategories.length}`
               }
               active={!allCategoriesSelected}
               error={selectedCategories.length === 0}
@@ -388,11 +415,16 @@ export function QuizPage() {
           selected={selectedCategories}
           onChange={setSelectedCategories}
           onClose={closePicker}
-          options={categories.map((c) => ({
-            value: c.id,
-            label: `${c.icon} ${c.name}`,
-            detail: words.filter((w) => w.categoryId === c.id).length,
-          }))}
+          options={categories.map((c) =>
+            isLocked(c.id)
+              ? {
+                  value: c.id,
+                  label: `🔒 ${c.icon} ${c.name}`,
+                  detail: `Lv 1–4: ${foundation.known}/${foundation.total}`,
+                  disabled: true,
+                }
+              : { value: c.id, label: `${c.icon} ${c.name}`, detail: words.filter((w) => w.categoryId === c.id).length }
+          )}
         />
       )}
     </div>

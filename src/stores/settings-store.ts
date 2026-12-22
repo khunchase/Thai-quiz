@@ -14,6 +14,8 @@ export interface QuizSettings {
   voiceBaselineHz: number | null;
   /** In Speak, also check the word's sounds with the browser's speech recognition. */
   speakWordCheck: boolean;
+  /** CU-TEP exam words become quizzable once every level 1–4 word is known; stays true after. */
+  examWordsUnlocked: boolean;
 }
 
 const DEFAULT_SETTINGS: QuizSettings = {
@@ -23,6 +25,7 @@ const DEFAULT_SETTINGS: QuizSettings = {
   toneColors: true,
   voiceBaselineHz: null,
   speakWordCheck: true,
+  examWordsUnlocked: false,
 };
 
 export function singleThaiFontClass(style: ThaiFontStyle): string {
