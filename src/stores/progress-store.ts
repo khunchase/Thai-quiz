@@ -30,6 +30,8 @@ interface ProgressStore {
   longestStreak: number;
   lastActiveDate: string | null;
   recordAnswer: (wordId: string, grade: Grade, correct: boolean, options?: RecordOptions) => void;
+  /** Saves a finished Daily Quiz's score in that day's log, which also syncs it. */
+  recordDailyQuiz: (date: string, correct: number, total: number) => void;
   resetProgress: () => void;
   hydrate: (data: {
     reviewStates: Record<string, ReviewState>;
@@ -65,7 +67,7 @@ export const useProgressStore = create<ProgressStore>()(
         const today = todayKey(new Date(now));
         const prevEntry = state.dailyLog[today] ?? { date: today, reviewed: 0, correct: 0 };
         const nextEntry: DailyLogEntry = {
-          date: today,
+          ...prevEntry,
           reviewed: prevEntry.reviewed + 1,
           correct: prevEntry.correct + (correct ? 1 : 0),
         };
@@ -89,6 +91,14 @@ export const useProgressStore = create<ProgressStore>()(
           lastActiveDate,
         });
       },
+
+      recordDailyQuiz: (date, correct, total) =>
+        set((state) => ({
+          dailyLog: {
+            ...state.dailyLog,
+            [date]: { ...(state.dailyLog[date] ?? { date, reviewed: 0, correct: 0 }), dailyQuiz: { correct, total } },
+          },
+        })),
 
       resetProgress: () =>
         set({ reviewStates: {}, dailyLog: {}, xp: 0, currentStreak: 0, longestStreak: 0, lastActiveDate: null }),

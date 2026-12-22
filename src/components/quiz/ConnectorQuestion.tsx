@@ -25,7 +25,10 @@ interface Pending {
   markedKnown?: boolean;
 }
 
-/** Clause ___ clause: pick the connector that gives the sentence its meaning. */
+/**
+ * Clause ___ clause: pick the connector that gives the sentence its meaning.
+ * A 'context' question is the same, with any word blanked out of its example sentence.
+ */
 export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }: Props) {
   const [selected, setSelected] = useState<string | typeof GAVE_UP | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -38,7 +41,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
   const answered = selected !== null;
   const correct = selected === word.id;
   const [before, after] = sentence.thai.split('___');
-  const group = CONNECTOR_INFO[word.id]?.group;
+  const group = question.type === 'connector' ? CONNECTOR_INFO[word.id]?.group : undefined;
 
   function choose(wordId: string) {
     if (answered) return;

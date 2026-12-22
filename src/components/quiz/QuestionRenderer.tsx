@@ -9,15 +9,18 @@ import { OrderQuestion } from './OrderQuestion';
 import { ToneQuestion } from './ToneQuestion';
 import { SpeakQuestion } from './SpeakQuestion';
 import { RuleQuestion } from './RuleQuestion';
+import { MatchQuestion } from './MatchQuestion';
 import { LetterClassQuestion } from './LetterClassQuestion';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
   onAnswered: (grade: Grade, correct: boolean, userAnswer?: string, options?: ScheduleOptions) => void;
   onMarkWord?: (wordId: string, grade: Grade, correct: boolean) => void;
+  /** 'match' questions cover several words, so they report every word paired wrong instead of one grade. */
+  onPairsAnswered?: (missedWordIds: string[]) => void;
 }
 
-export function QuestionRenderer({ question, onMarkWord, ...props }: Props) {
+export function QuestionRenderer({ question, onMarkWord, onPairsAnswered, ...props }: Props) {
   switch (question.type) {
     case 'multiple-choice':
     case 'listening':
@@ -27,6 +30,7 @@ export function QuestionRenderer({ question, onMarkWord, ...props }: Props) {
     case 'flashcard':
       return <FlashcardQuestion question={question} {...props} />;
     case 'connector':
+    case 'context':
       return <ConnectorQuestion question={question} onMarkWord={onMarkWord} {...props} />;
     case 'order':
       return <OrderQuestion question={question} {...props} />;
@@ -34,6 +38,16 @@ export function QuestionRenderer({ question, onMarkWord, ...props }: Props) {
       return <ToneQuestion question={question} {...props} />;
     case 'speak':
       return <SpeakQuestion question={question} {...props} />;
+    case 'match':
+      return (
+        <MatchQuestion
+          question={question}
+          title={props.title}
+          subtitle={props.subtitle}
+          onExit={props.onExit}
+          onPairsAnswered={onPairsAnswered}
+        />
+      );
     case 'rule':
       return <RuleQuestion question={question} {...props} />;
     case 'letter-class':
