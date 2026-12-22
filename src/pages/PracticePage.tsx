@@ -12,6 +12,7 @@ import { DRILLS, type DrillMode } from '../lib/practice-modes';
 import { isSpeechSupported } from '../lib/speech';
 import { isSetFinished, openDailySet, useDailySet, useToday } from '../lib/use-daily-set';
 import { useLearner, useThaiVoice } from '../lib/use-learner';
+import { usePracticeSeconds } from '../lib/use-practice-clock';
 import type { DailySession } from '../stores/daily-store';
 import { useAllWords } from '../stores/deck-store';
 import { useNavigationStore } from '../stores/navigation-store';
@@ -54,7 +55,7 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
   const words = useAllWords();
   const { level, examUnlocked, due, fresh } = useLearner();
   const { result, session } = useDailySet(today);
-  const seconds = useProgressStore((s) => s.dailyLog[today]?.seconds ?? 0);
+  const seconds = usePracticeSeconds(today);
   const streak = useProgressStore((s) => displayedStreak(s.currentStreak, s.lastActiveDate));
   const goal = useSettingsStore((s) => s.settings.dailyGoalMinutes);
   const audioEnabled = useSettingsStore((s) => s.settings.audioEnabled);

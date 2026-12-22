@@ -1,42 +1,27 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useProgressStore } from '../stores/progress-store';
-import { PracticeClock } from './practice-clock';
+import { runPracticeClock } from './run-practice-clock';
+import { subscribeWaitingTime, waitingSeconds } from './waiting-time';
 
-/**
- * Counts practice time while `running` and the page is visible. Call the returned function on every answer.
- * Time is saved as soon as the page is hidden, since a phone can kill a backgrounded app without warning.
- */
+/** Counts practice time while `running` and the page is visible. Call the returned function right after saving an answer. */
 export function usePracticeClock(running: boolean): () => void {
-  const addPracticeSeconds = useProgressStore((s) => s.addPracticeSeconds);
-  const clockRef = useRef<PracticeClock | null>(null);
+  const clockRef = useRef<ReturnType<typeof runPracticeClock> | null>(null);
 
   useEffect(() => {
     if (!running) return;
-    const clock = new PracticeClock(Date.now());
+    const clock = runPracticeClock();
     clockRef.current = clock;
-
-    const pause = () => addPracticeSeconds(clock.pause(Date.now()));
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') pause();
-      else clock.resume(Date.now());
-    };
-    // The page may already be hidden when the session starts.
-    onVisibilityChange();
-
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    // Some browsers bring a page back from their cache without a visibilitychange.
-    window.addEventListener('pageshow', onVisibilityChange);
-    window.addEventListener('pagehide', pause);
     return () => {
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      window.removeEventListener('pageshow', onVisibilityChange);
-      window.removeEventListener('pagehide', pause);
-      pause();
+      clock.stop();
       clockRef.current = null;
     };
-  }, [running, addPracticeSeconds]);
+  }, [running]);
 
-  return useCallback(() => {
-    if (clockRef.current) addPracticeSeconds(clockRef.current.answer(Date.now()));
-  }, [addPracticeSeconds]);
+  return useCallback(() => clockRef.current?.answer(), []);
+}
+
+/** Seconds practised on `day`: what's in the log, plus what's waiting to be saved with the next answer. */
+export function usePracticeSeconds(day: string): number {
+  const saved = useProgressStore((s) => s.dailyLog[day]?.seconds ?? 0);
+  return saved + useSyncExternalStore(subscribeWaitingTime, () => waitingSeconds(day));
 }

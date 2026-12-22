@@ -4,6 +4,7 @@ import type { ReviewState, DailyLogEntry } from '../types/progress';
 import type { Grade } from '../types/quiz';
 import { createInitialReviewState, scheduleNextReview, type ScheduleOptions } from '../lib/srs';
 import { todayKey, daysBetweenKeys } from '../lib/date-utils';
+import { clearWaitingTime, type SecondsByDay } from '../lib/waiting-time';
 
 export interface RecordOptions extends ScheduleOptions {
   /**
@@ -32,8 +33,11 @@ interface ProgressStore {
   recordAnswer: (wordId: string, grade: Grade, correct: boolean, options?: RecordOptions) => void;
   /** Saves a finished daily set's score in that day's log, which also syncs it. */
   recordDailyQuiz: (date: string, correct: number, total: number) => void;
-  /** Adds practice time to today's entry without counting an answer or touching the streak. */
-  addPracticeSeconds: (seconds: number) => void;
+  /**
+   * Adds practice time to today's entry, and `waiting` time to its own days, without counting an answer or
+   * touching the streak. Only call it along with an answer: any write saves and syncs the whole store.
+   */
+  addPracticeSeconds: (seconds: number, waiting?: SecondsByDay) => void;
   resetProgress: () => void;
   hydrate: (data: {
     reviewStates: Record<string, ReviewState>;
@@ -102,17 +106,25 @@ export const useProgressStore = create<ProgressStore>()(
           },
         })),
 
-      addPracticeSeconds: (seconds) => {
-        if (!(seconds > 0)) return;
+      addPracticeSeconds: (seconds, waiting = {}) => {
+        const today = todayKey();
+        const added = { ...waiting, [today]: (waiting[today] ?? 0) + Math.max(0, seconds) };
+        const days = Object.entries(added).filter(([, s]) => s > 0);
+        if (!days.length) return;
         set((state) => {
-          const today = todayKey();
-          const prev = state.dailyLog[today] ?? { date: today, reviewed: 0, correct: 0 };
-          return { dailyLog: { ...state.dailyLog, [today]: { ...prev, seconds: (prev.seconds ?? 0) + seconds } } };
+          const dailyLog = { ...state.dailyLog };
+          for (const [date, s] of days) {
+            const prev = dailyLog[date] ?? { date, reviewed: 0, correct: 0 };
+            dailyLog[date] = { ...prev, seconds: (prev.seconds ?? 0) + s };
+          }
+          return { dailyLog };
         });
       },
 
-      resetProgress: () =>
-        set({ reviewStates: {}, dailyLog: {}, xp: 0, currentStreak: 0, longestStreak: 0, lastActiveDate: null }),
+      resetProgress: () => {
+        clearWaitingTime();
+        set({ reviewStates: {}, dailyLog: {}, xp: 0, currentStreak: 0, longestStreak: 0, lastActiveDate: null });
+      },
 
       hydrate: (data) => set(data),
     }),

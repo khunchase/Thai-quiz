@@ -10,7 +10,7 @@ import { hasThaiVoice } from '../../lib/speech';
 import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX } from '../../lib/tone';
 import { isSetFinished } from '../../lib/use-daily-set';
 import { roundOptions } from '../../lib/use-learner';
-import { usePracticeClock } from '../../lib/use-practice-clock';
+import { usePracticeClock, usePracticeSeconds } from '../../lib/use-practice-clock';
 import { useDailyStore } from '../../stores/daily-store';
 import { useAllWords } from '../../stores/deck-store';
 import { useNavigationStore } from '../../stores/navigation-store';
@@ -46,7 +46,7 @@ export function PracticeSession({ mode, onExit }: Props) {
   const words = useAllWords();
   const recordAnswer = useProgressStore((s) => s.recordAnswer);
   const streak = useProgressStore((s) => displayedStreak(s.currentStreak, s.lastActiveDate));
-  const minutesToday = useProgressStore((s) => Math.floor((s.dailyLog[todayKey()]?.seconds ?? 0) / 60));
+  const minutesToday = Math.floor(usePracticeSeconds(todayKey()) / 60);
   const setUnfinished = useDailyStore((s) => !!s.session?.queue.length);
   const setQuizActive = useNavigationStore((s) => s.setQuizActive);
 
