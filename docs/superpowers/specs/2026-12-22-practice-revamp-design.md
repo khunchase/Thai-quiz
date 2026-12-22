@@ -237,6 +237,10 @@ amendment disagrees with the text above, the amendment wins.
 9. **The numbers on the Continue card.** "Due" includes words that have faded
    below 50%. "New" is how many the next round will bring, not every unseen word
    at the level.
+10. **The Daily Quiz stays.** It was merged to `main` (#55) while this was being
+    planned. It keeps its card on the Practice screen, below Continue and Today,
+    and its time counts toward the daily minutes. Continue doesn't use its new
+    question types (word in context, match pairs) in this part.
 
 Known limit, left for the word-list design (#4): only 43 words have sentence
 questions. In the simulation most reach 100% in week three and sit out, so for

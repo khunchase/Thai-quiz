@@ -15,6 +15,7 @@
 - localStorage keys `thai-quiz-progress`, `thai-quiz-settings`, `thai-quiz-deck` and existing field shapes don't change. New fields are optional or defaulted. No Supabase schema change.
 - `categoryId` stays on every word. `src/data/categories.ts`, `src/pages/StoriesPage.tsx`, `src/components/stories/` and `src/data/stories/` stay in the repo.
 - Every answer is saved the moment it's given (`recordAnswer`), never at the end of a round.
+- The Daily Quiz (#55: `DailyQuiz`, `DailyQuizCard`, `daily-store`, `lib/daily-quiz`) keeps working exactly as it does on `main`: same questions, same-day resume, saved score.
 - No new picker, filter or step before practice.
 - Speak is hidden when `import.meta.env.VITE_NO_MIC` is set.
 - CU-TEP (`LOCKED_CATEGORY_IDS`) stays out of Continue and the drills until `examWordsUnlocked` or every level 1–4 word is known.
@@ -180,7 +181,7 @@ it('splits a big group into books of 50 and leaves a small one whole', () => {
 **Interfaces:**
 - Produces:
 ```ts
-interface DailyLogEntry { /* existing */ seconds?: number }            // read as `?? 0`
+interface DailyLogEntry { /* existing, including dailyQuiz */ seconds?: number }  // read as `?? 0`
 useProgressStore: addPracticeSeconds(seconds: number): void            // adds to today's entry; ignores <= 0
 QuizSettings: quizDirection: Direction | 'both'   // default 'both'
               dailyGoalMinutes: number            // default 30
@@ -202,6 +203,13 @@ it('adds time to a day that has no answers yet without touching the streak', () 
   progress().addPracticeSeconds(15);
   expect(today()).toMatchObject({ reviewed: 0, correct: 0, seconds: 45 });
   expect(progress().currentStreak).toBe(0);
+});
+it('keeps the Daily Quiz score and the practice time side by side', () => {
+  progress().addPracticeSeconds(60);
+  progress().recordDailyQuiz(todayKey(), 18, 20);
+  progress().addPracticeSeconds(5);
+  progress().recordAnswer('w', 4, true);
+  expect(today()).toMatchObject({ reviewed: 1, seconds: 65, dailyQuiz: { correct: 18, total: 20 } });
 });
 it('accepts an old entry with no seconds', () => {
   useProgressStore.setState({ dailyLog: { [todayKey()]: { date: todayKey(), reviewed: 3, correct: 2 } } });
@@ -390,6 +398,7 @@ type Tab = 'practice' | 'words' | 'progress' | 'settings';   // default 'practic
   - ⚙ button with `aria-label="Settings"`.
   - The Continue card reads `▶ Continue` and `{due} due · {fresh} new · Lv {level}`. Both numbers come from `practiceCounts`, memoised, with the same options Continue uses.
   - The Today card shows `{floor(seconds / 60)} / {goal} min`, a `ProgressBar` capped at 100, and `🔥 {streak}`.
+  - The existing `DailyQuizCard` sits below the Today card, unchanged inside. Continue stays visually dominant: `DailyQuizCard`'s accent border and button give way if `design-critique` finds they compete.
   - Under the heading "Practise one thing" sit the `DRILLS` chips, and a tap starts that drill.
   - Move the effect that sets `examWordsUnlocked` for good here from `QuizPage`.
 - [ ] **Step 4: Listening without sound.** With no speech support, tapping Listening shows `This browser can't read Thai aloud.` under the chips and starts nothing. With audio off, it shows `Audio pronunciation is off.` and a `Turn it on` button that switches the setting on and starts the drill. When `hasThaiVoice() === false`, today's warning text shows under the chips and the drill still starts.
@@ -399,6 +408,7 @@ type Tab = 'practice' | 'words' | 'progress' | 'settings';   // default 'practic
   - Distractors come from `allWords`. In the drills today, `generateQuiz` takes them from `words`, so add an optional `distractorWords?: Word[]` to `GenerateQuizOptions`, defaulting to `words`, and pass every word.
   - `onMarkWord` keeps `{ countActivity: false, markedKnown: correct }`.
   - Direction comes from `quizDirection`.
+  - The Daily Quiz is not a `PracticeSession` mode. `PracticePage` opens `DailyQuiz` as `QuizPage` does today, sets `isQuizActive` the same way, and `DailyQuiz` calls `usePracticeClock` while a question is showing.
   - Nothing to ask: the 🎉 "All caught up" screen, with `Everything here is learned — come back when reviews are due.`
 - [ ] **Step 6: `RoundCard`** shows `{correct}/{total} correct · {minutesToday} min today`, **Keep going** (`AccentButton`) and **Done** (`GhostButton`).
 - [ ] **Step 7: Check in a browser** with a Playwright script in the scratchpad, on `npm run build` output, 390×844, asserting:
@@ -407,6 +417,7 @@ type Tab = 'practice' | 'words' | 'progress' | 'settings';   // default 'practic
   - answering one and reloading leaves `reviewed: 1` in `thai-quiz-progress`;
   - ten answers show the round card, and Keep going shows a question;
   - each chip opens its own quiz, and Back returns to Practice;
+  - Daily Quiz starts, survives a reload halfway and resumes at the same question, and its answers add practice time;
   - Listening with `audioEnabled: false` shows the message, and Turn it on starts the drill;
   - ⚙ then Back returns to Practice;
   - a build with `VITE_NO_MIC=1` has no Speak chip.
@@ -458,7 +469,7 @@ type Tab = 'practice' | 'words' | 'progress' | 'settings';   // default 'practic
 
 ### Task 9: Whole-app check
 
-- [ ] **Step 1: Upgrade check.** Build `origin/main`, use it to save progress (ten answers), a custom word and a changed font style, and copy its localStorage into the new build. Progress, streak, word and font are all still there, and there are no console errors.
+- [ ] **Step 1: Upgrade check.** Build `origin/main`, use it to save progress (ten answers), a custom word and a changed font style and a half-finished Daily Quiz, and copy its localStorage into the new build. Progress, streak, word, font and the half-finished Daily Quiz are all still there, and there are no console errors.
 - [ ] **Step 2: Interrupted session.** Answer 3 questions, close the page without Back, reopen: 3 answers and the time are saved.
 - [ ] **Step 3:** Run every check from Tasks 6–8 again on the final build, including the `VITE_NO_MIC=1` one.
 - [ ] **Step 4: Accessibility.** Run `accessibility-review` on Practice, the round card, Words, Progress and Settings. Required: text contrast of at least 4.5:1 (3:1 for large text), tap targets of at least 44×44 px on new controls, a visible keyboard focus, and names on icon-only buttons.
