@@ -1,4 +1,4 @@
-import type { ClozeSentence, Word, WordLevel } from '../types/word';
+import type { ClozeSentence, Word } from '../types/word';
 import type { ReviewState } from '../types/progress';
 import type { Direction, MultipleChoiceOption, QuestionType, QuizQuestion } from '../types/quiz';
 import { isDue, isFullyLearned, isKnown } from './srs';
@@ -16,9 +16,6 @@ export interface GenerateQuizOptions {
   reviewStates: Record<string, ReviewState>;
   sessionLength: number;
   direction: Direction | 'both';
-  categoryFilter?: string[];
-  /** Only quiz words at these levels. Words without a level (unrated custom words) always pass. */
-  levelFilter?: WordLevel[];
   /** Words to leave out, e.g. ones just asked so they don't come straight back. */
   excludeWordIds?: string[];
   /** Force every question to this type instead of the default multiple-choice. */
@@ -57,23 +54,14 @@ export function classifyWords(words: Word[], reviewStates: Record<string, Review
   return { reviews, unseen, learning };
 }
 
-/** Words in the given categories and levels; an empty or missing filter lets everything through. */
-export function filterWords(words: Word[], categoryFilter?: string[], levelFilter?: WordLevel[]): Word[] {
-  return words.filter(
-    (w) =>
-      (!categoryFilter?.length || categoryFilter.includes(w.categoryId)) &&
-      (!levelFilter?.length || w.level === undefined || levelFilter.includes(w.level))
-  );
-}
-
 /**
  * Learned words due on their review date first (capped at a third of the
  * session), then never-seen words, then words still being learned. Learned
  * words that aren't due don't appear at all.
  */
 export function selectSessionWords(options: GenerateQuizOptions): Word[] {
-  const { words, reviewStates, sessionLength, categoryFilter, levelFilter, excludeWordIds = [] } = options;
-  const pool = filterWords(words, categoryFilter, levelFilter).filter((w) => !excludeWordIds.includes(w.id));
+  const { words, reviewStates, sessionLength, excludeWordIds = [] } = options;
+  const pool = words.filter((w) => !excludeWordIds.includes(w.id));
   const { reviews, unseen, learning } = classifyWords(pool, reviewStates);
 
   const reviewSlots = Math.ceil(sessionLength * MAX_REVIEW_SHARE);
@@ -231,49 +219,37 @@ export function buildQuestions(type: QuestionType, sessionWords: Word[], ctx: Bu
   }
 }
 
-/** The words a quiz of this type can ask, with any filters that don't apply to it switched off. */
-function quizSource(options: GenerateQuizOptions): GenerateQuizOptions {
-  const { words, forceType } = options;
+/** The words a quiz of this type can ask. */
+function quizWords({ words, forceType }: GenerateQuizOptions): Word[] {
   switch (forceType) {
     // Connector questions only ask words that have fill-in-the-blank sentences.
     case 'connector':
-      return { ...options, words: words.filter((w) => CONNECTOR_INFO[w.id]), categoryFilter: undefined };
+      return words.filter((w) => CONNECTOR_INFO[w.id]);
     // Word-order questions only ask words that have word-order sentences.
-    // The level picks are hidden in this mode, so they don't apply either.
     case 'order':
-      return {
-        ...options,
-        words: words.filter((w) => ORDER_SENTENCES[w.id]),
-        categoryFilter: undefined,
-        levelFilter: undefined,
-      };
+      return words.filter((w) => ORDER_SENTENCES[w.id]);
     // Tone questions ask the tone of each syllable, for words the spelling rules fully explain.
     // They're tracked under their own ids, apart from knowing the word's meaning.
     case 'tone':
-      return { ...options, words: toneQuizWords(words) };
+      return toneQuizWords(words);
     // Speaking questions: say a one-syllable word with the right tone.
     case 'speak':
-      return { ...options, words: speakQuizWords(words) };
+      return speakQuizWords(words);
     case 'listening':
-      return { ...options, words: listeningQuizWords(words) };
-    // Rule and letter-class questions drill the tone rules themselves (one item per rule or per consonant);
-    // categories and levels don't apply.
+      return listeningQuizWords(words);
+    // Rule and letter-class questions drill the tone rules themselves (one item per rule or per consonant).
     case 'rule':
+      return ruleQuizWords();
     case 'letter-class':
-      return {
-        ...options,
-        words: forceType === 'rule' ? ruleQuizWords() : classQuizWords(),
-        categoryFilter: undefined,
-        levelFilter: undefined,
-      };
+      return classQuizWords();
     default:
-      return options;
+      return words;
   }
 }
 
 export function generateQuiz(options: GenerateQuizOptions): QuizQuestion[] {
   const { words, reviewStates, direction, forceType = 'multiple-choice', distractorWords: allWords = words } = options;
-  return buildQuestions(forceType, selectSessionWords(quizSource(options)), { allWords, reviewStates, direction });
+  return buildQuestions(forceType, selectSessionWords({ ...options, words: quizWords(options) }), { allWords, reviewStates, direction });
 }
 
 /** Block indexes in a random order that isn't already a right answer, so there's always something to do. */

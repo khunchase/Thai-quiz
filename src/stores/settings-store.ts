@@ -18,7 +18,7 @@ export interface QuizSettings {
   speakWordCheck: boolean;
   /** CU-TEP exam words become quizzable once every level 1–4 word is known; stays true after. */
   examWordsUnlocked: boolean;
-  /** Which way single-type quizzes ask: Thai to English, English to Thai, or mixed. */
+  /** Which way multiple choice asks, in Continue and the Words quiz: Thai to English, English to Thai, or mixed. */
   quizDirection: Direction | 'both';
   /** Daily practice goal, in minutes. */
   dailyGoalMinutes: number;

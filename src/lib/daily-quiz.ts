@@ -1,6 +1,6 @@
-import type { Word } from '../types/word';
+import type { Word, WordLevel } from '../types/word';
 import type { ReviewState } from '../types/progress';
-import type { MultipleChoiceOption, QuestionType, QuizQuestion } from '../types/quiz';
+import type { Direction, MultipleChoiceOption, QuestionType, QuizQuestion } from '../types/quiz';
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { ORDER_SENTENCES } from '../data/word-order';
 import { answerAlternatives, normalizeAnswer } from './answer';
@@ -15,7 +15,7 @@ import {
 
 export const DAILY_QUIZ_LENGTH = 20;
 
-/** How many of each question type a full Daily Quiz has. No sound and no tone-rule drills. */
+/** How many of each question type a full set has. No sound and no tone-rule drills. */
 const DAILY_MIX: Partial<Record<QuestionType, number>> = {
   'multiple-choice': 5,
   context: 4,
@@ -130,19 +130,32 @@ function questionId(word: Word): string {
   return `daily-${word.id}-${Date.now()}-${nextQuestionId++}`;
 }
 
+export interface DailyQuizOptions {
+  now?: number;
+  /** Which way multiple choice asks. The other types keep their own direction. */
+  direction?: Direction | 'both';
+  /** New words come from this level first; null or left out, the easiest come first. */
+  pinnedLevel?: WordLevel | null;
+}
+
 /**
  * Today's mixed set. `words` should already leave out anything locked. Each
  * word is asked once; a type that runs out of words gives its place to
  * multiple choice.
  */
-export function generateDailyQuiz(words: Word[], reviewStates: Record<string, ReviewState>, now = Date.now()): QuizQuestion[] {
+export function generateDailyQuiz(
+  words: Word[],
+  reviewStates: Record<string, ReviewState>,
+  { now = Date.now(), direction = 'both', pinnedLevel = null }: DailyQuizOptions = {}
+): QuizQuestion[] {
   const { reviews, learning, unseen } = classifyWords(words, reviewStates, now);
   const elsewhere = new Set([...reviews, ...learning, ...unseen].map((w) => w.id));
+  const newRank = (w: Word) => ((w.level ?? 1) === pinnedLevel ? 0 : (w.level ?? 1));
   const buckets: Record<Bucket, Word[]> = {
     due: shuffle(reviews),
     learning: shuffle(learning),
-    // New words come easiest first; your own unrated words count as easy.
-    new: shuffle(unseen).sort((a, b) => (a.level ?? 1) - (b.level ?? 1)),
+    // New words come from a pinned level first, then easiest first; your own unrated words count as easy.
+    new: shuffle(unseen).sort((a, b) => newRank(a) - newRank(b)),
     ahead: words
       .filter((w) => !elsewhere.has(w.id))
       .sort((a, b) => (reviewStates[a.id]?.dueAt ?? 0) - (reviewStates[b.id]?.dueAt ?? 0)),
@@ -209,10 +222,10 @@ export function generateDailyQuiz(words: Word[], reviewStates: Record<string, Re
       default: {
         const word = draw((w) => !isConnector(w));
         if (!word) return null;
-        const direction = randomDirection();
+        const asks = direction === 'both' ? randomDirection() : direction;
         const others = words.filter((w) => w.id === word.id || !tooClose(w, word));
-        const options = buildMultipleChoiceOptions(word, direction, others, reviewStates);
-        return { id: questionId(word), word, type: 'multiple-choice', direction, options };
+        const options = buildMultipleChoiceOptions(word, asks, others, reviewStates);
+        return { id: questionId(word), word, type: 'multiple-choice', direction: asks, options };
       }
     }
   }

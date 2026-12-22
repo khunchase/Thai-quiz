@@ -47,8 +47,8 @@ account or backend required.
   plays rounds of 10 built from your latest answers. Any single quiz is one tap
   away under "Practise one thing", and minutes practised count toward a daily
   goal.
-- **Both directions** — Thai script → English and English → Thai, mixed or
-  fixed via Settings.
+- **Both directions** — Thai script → English and English → Thai. Multiple choice is
+  mixed or fixed to one direction via Settings; typed answers come both ways.
 - **Spaced repetition** — an SM-2 scheduler tracks per-word ease/interval so
   words you struggle with resurface sooner.
 - **1,600+ word starter deck**, levels 1–5 on every word except the connectors, covering everyday topics (greetings, numbers, family,
@@ -85,6 +85,7 @@ Vite + React 19 + TypeScript, Tailwind CSS v4, Zustand (persisted to
 ```bash
 npm install
 npm run dev      # start dev server
+npm test          # unit tests (Vitest)
 npm run lint      # oxlint
 npm run build     # typecheck + production build
 ```

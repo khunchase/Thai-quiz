@@ -30,7 +30,7 @@ interface ProgressStore {
   longestStreak: number;
   lastActiveDate: string | null;
   recordAnswer: (wordId: string, grade: Grade, correct: boolean, options?: RecordOptions) => void;
-  /** Saves a finished Daily Quiz's score in that day's log, which also syncs it. */
+  /** Saves a finished daily set's score in that day's log, which also syncs it. */
   recordDailyQuiz: (date: string, correct: number, total: number) => void;
   /** Adds practice time to today's entry without counting an answer or touching the streak. */
   addPracticeSeconds: (seconds: number) => void;

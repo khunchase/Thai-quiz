@@ -21,6 +21,8 @@ const MAX_LEARNING = 15;
 const MAX_DUE = 30;
 /** How many of the last words answered count as just asked: a whole daily set (up to 26) plus words swiped in passing. */
 const RECENT_WORDS = 40;
+/** ...and for how long, so yesterday's words come up as usual. */
+const RECENT_MS = 12 * 60 * 60 * 1000;
 
 export interface RoundOptions {
   words: Word[];
@@ -51,11 +53,11 @@ export function baseId(id: string): string {
  * The words answered most recently, on sight or by ear, oldest first. The first round of a session has no round
  * before it to go by, so this is how it knows what today's set, or a round that was left, has just asked.
  */
-export function recentWordIds(words: Word[], reviewStates: Record<string, ReviewState>): string[] {
+export function recentWordIds(words: Word[], reviewStates: Record<string, ReviewState>, now = Date.now()): string[] {
   const answeredAt = (id: string) => reviewStates[id]?.lastReviewedAt ?? 0;
   return words
     .map(({ id }) => ({ id, at: Math.max(answeredAt(id), answeredAt(LISTEN_ITEM_PREFIX + id)) }))
-    .filter((w) => w.at > 0)
+    .filter((w) => w.at >= now - RECENT_MS)
     .sort((a, b) => a.at - b.at)
     .slice(-RECENT_WORDS)
     .map((w) => w.id);

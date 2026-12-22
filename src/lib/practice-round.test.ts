@@ -333,6 +333,12 @@ describe('recentWordIds', () => {
     expect(recentWordIds(wordsOf([sight, ear, both, never, drilled]), states)).toEqual([ear, sight, both]);
   });
 
+  it("leaves out answers from more than 12 hours ago, so yesterday's words come up as usual", () => {
+    const [earlier, yesterday] = L1;
+    const states = { [earlier]: at(earlier, minutesAgo(11 * 60)), [yesterday]: at(yesterday, minutesAgo(13 * 60)) };
+    expect(recentWordIds(wordsOf([earlier, yesterday]), states)).toEqual([earlier]);
+  });
+
   it('stops at the 40 most recent, so a long day still puts only the latest words last', () => {
     const ids = L1.slice(0, 60);
     const states = Object.fromEntries(ids.map((id, i) => [id, at(id, minutesAgo(60 - i))]));
@@ -353,7 +359,7 @@ describe('recentWordIds', () => {
     );
     const open = STARTER_WORDS.filter((w) => !isExamWord(w));
     for (let i = 0; i < 10; i++) {
-      const set = generateDailyQuiz(open, before, now);
+      const set = generateDailyQuiz(open, before, { now });
       expect(set.some((q) => q.pairs)).toBe(true);
       const asked = set.flatMap((q) => q.pairs ?? [q.word]);
       const after = { ...before };

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Word } from '../types/word';
 import { useDailyStore, type DailySession } from '../stores/daily-store';
 import { useProgressStore } from '../stores/progress-store';
+import { useSettingsStore } from '../stores/settings-store';
 import { generateDailyQuiz } from './daily-quiz';
 import { todayKey } from './date-utils';
 import { isExamWord } from './learner-level';
@@ -32,7 +33,8 @@ export function openDailySet(words: Word[], examUnlocked: boolean): void {
   const { session, start } = useDailyStore.getState();
   if (session?.date === today && session.queue.length) return;
   const open = examUnlocked ? words : words.filter((w) => !isExamWord(w));
-  start(today, generateDailyQuiz(open, useProgressStore.getState().reviewStates));
+  const { quizDirection: direction, pinnedLevel } = useSettingsStore.getState().settings;
+  start(today, generateDailyQuiz(open, useProgressStore.getState().reviewStates, { direction, pinnedLevel }));
 }
 
 /** How far today's set is: its score once finished, and this device's own copy if it has one. */

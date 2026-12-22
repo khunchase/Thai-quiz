@@ -29,7 +29,7 @@ describe('practice time', () => {
     expect(progress().currentStreak).toBe(0);
   });
 
-  it('keeps the Daily Quiz score and the practice time side by side', () => {
+  it("keeps the score of today's set and the practice time side by side", () => {
     progress().addPracticeSeconds(60);
     progress().recordDailyQuiz(todayKey(), 18, 20);
     progress().addPracticeSeconds(5);
