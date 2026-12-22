@@ -10,6 +10,7 @@ import { GhostButton, NextButton } from '../ui/Button';
 import { ProgressBar } from '../ui/ProgressBar';
 import { ChevronDownIcon, CloseIcon } from '../ui/icons';
 import { AudioButton } from './AudioButton';
+import { FontToggle } from './FontToggle';
 import { BreakdownHeadword, WordBreakdown } from './WordBreakdown';
 import { ClassifierNote } from './ClassifierNote';
 import { classifierFor } from '../../data/classifiers';
@@ -139,12 +140,13 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
             </div>
           )}
           {/* Peeking before answering, there's nothing to go on to, so the way out is here instead. */}
+          {peeking && <FontToggle className="ml-auto -mr-2" />}
           {peeking && (
             <button
               type="button"
               onClick={() => onOpenChange(false)}
               aria-label="Close"
-              className="w-11 h-11 -mr-2 ml-auto shrink-0 rounded-full flex items-center justify-center text-txt-secondary active:scale-90 transition-transform"
+              className="w-11 h-11 -mr-2 shrink-0 rounded-full flex items-center justify-center text-txt-secondary active:scale-90 transition-transform"
             >
               <CloseIcon />
             </button>
