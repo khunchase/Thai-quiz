@@ -28,12 +28,20 @@ interface Props {
   pendingOptions?: ScheduleOptions;
   /** Omitted where something else moves on (e.g. swiping a flashcard). */
   onNext?: () => void;
+  /** Leave out the "progress on this item" bar (e.g. Order, where the item is a sentence). */
+  hideProgress?: boolean;
+  /** Shown in the opened sheet in place of the word's details (e.g. Order's hints). */
+  details?: ReactNode;
+  /** Replaces Next with another bottom button, e.g. Order's Check → Next. */
+  action?: { label: string; onClick: () => void; disabled?: boolean };
+  /** A quieter button beside `action`, e.g. "I don't know". */
+  secondaryAction?: { label: string; onClick: () => void };
 }
 
 const SPRING = { type: 'spring', stiffness: 420, damping: 42 } as const;
 
 /** Bottom sheet: "progress on this item" while collapsed, the word's details when opened via the header's ?. Not draggable. */
-export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pendingOptions, onNext }: Props) {
+export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pendingOptions, onNext, hideProgress, details, action, secondaryAction }: Props) {
   const reviewState = useProgressStore((s) => s.reviewStates[word.id]);
   const sheetRef = useRef<HTMLDivElement>(null);
   const peekRef = useRef<HTMLDivElement>(null);
@@ -96,14 +104,42 @@ export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pe
           className="shrink-0 px-5 pt-5 pb-4"
         >
           <div className="flex items-center gap-4">
-            <div className="flex-1 min-w-0">
-              <div className="text-txt-primary text-[15px] font-medium">Progress on this item</div>
-              <div className="flex items-center gap-3 mt-2">
-                <ProgressBar value={percent} className="flex-1" />
-                <span className="text-accent text-sm font-bold w-10 shrink-0">{percent}%</span>
+            {!hideProgress && (
+              <div className="flex-1 min-w-0">
+                <div className="text-txt-primary text-[15px] font-medium">Progress on this item</div>
+                <div className="flex items-center gap-3 mt-2">
+                  <ProgressBar value={percent} className="flex-1" />
+                  <span className="text-accent text-sm font-bold w-10 shrink-0">{percent}%</span>
+                </div>
               </div>
-            </div>
-            {onNext && (
+            )}
+            {secondaryAction && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  secondaryAction.onClick();
+                }}
+                className="shrink-0 h-12 px-4 rounded-xl border border-border bg-app-surface text-txt-secondary font-semibold text-base active:scale-[0.97] transition-transform"
+              >
+                {secondaryAction.label}
+              </button>
+            )}
+            {action && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  action.onClick();
+                }}
+                disabled={action.disabled}
+                className={`${hideProgress ? 'flex-1 justify-center' : 'shrink-0 px-5'} h-12 rounded-xl flex items-center gap-2 font-bold text-base bg-gradient-to-b from-accent-light to-accent text-app-bg active:scale-[0.97] transition-transform disabled:bg-none disabled:bg-app-surface disabled:text-txt-tertiary`}
+              >
+                {action.label}
+                {action.label === 'Next' && <ArrowRightIcon />}
+              </button>
+            )}
+            {!action && onNext && (
               <button
                 type="button"
                 onClick={(e) => {
@@ -123,7 +159,7 @@ export function ItemSheet({ word, open, onOpenChange, answered, pendingGrade, pe
           style={{ opacity: detailsOpacity }}
           className="flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
         >
-          <WordDetails word={word} />
+          {details ?? <WordDetails word={word} />}
         </motion.div>
       </motion.div>
     </>

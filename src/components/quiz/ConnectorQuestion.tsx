@@ -92,20 +92,16 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
     >
       {/* No search icon beside the sentence, so it gets the full width. */}
       <div className="flex flex-col gap-3 py-2">
-        <div className="text-txt-secondary font-semibold">
-          {question.type === 'context' ? 'Fill in the missing word' : 'Fill in the connector'}
+        <div className="text-txt-primary text-xl font-semibold">
+          <Highlighted text={sentence.english} />
         </div>
-        <div className={`${singleThaiFontClass(fontStyle)} text-5xl font-semibold leading-snug`}>
+        <div className={`${singleThaiFontClass(fontStyle)} text-3xl font-semibold leading-normal`}>
           <ToneColoredSentence text={before} />
           <span className={`inline-block min-w-16 mx-1 px-2 rounded-md border-2 border-dashed text-center ${blankStyle}`}>
             {answered ? (correct ? '✓' : '✗') : '?'}
           </span>
           <ToneColoredSentence text={after ?? ''} />
         </div>
-      </div>
-
-      <div className="text-txt-secondary text-base">
-        <Highlighted text={sentence.english} />
       </div>
 
       <div className="grid grid-cols-1 gap-2">

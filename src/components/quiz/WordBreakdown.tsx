@@ -11,6 +11,7 @@ import { ToneExplanation } from './ToneExplanation';
 import { partsSpellWord, partSyllables } from '../../lib/word-parts';
 import { ToneSiblingsSection } from './ToneSiblings';
 import { PosTag } from './PosTag';
+import { SwipeToMark, SwipeHint } from './SwipeToMark';
 
 
 function useToneColors(): boolean {
@@ -181,11 +182,14 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
         onClose();
       }}
     >
-      <div
+      <SwipeToMark
+        key={word.id}
+        word={word}
+        onMarked={() => (canGoBack ? onBack() : onClose())}
         role="dialog"
         aria-label={word.english}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-sm max-h-[85vh] overflow-y-auto rounded-2xl border border-border bg-app-card-light px-5 pt-12 pb-6 flex flex-col items-center gap-2"
+        className="relative w-full max-w-sm max-h-[85vh] overflow-x-hidden overflow-y-auto rounded-2xl border border-border bg-app-card-light px-5 pt-12 pb-6 flex flex-col items-center gap-2"
       >
         {canGoBack && (
           <button
@@ -229,7 +233,8 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
         )}
         {word.pronunciation && <ToneExplanation word={word} className="mt-3" />}
         <ToneSiblingsSection word={word} className="mt-4 pt-4 border-t border-border" />
-      </div>
+        <SwipeHint word={word} />
+      </SwipeToMark>
     </div>
   );
 }

@@ -38,7 +38,8 @@ const QUIZ_MODES: { id: QuizMode; label: string }[] = [
   { id: 'connector', label: '🔗 Sentences' },
   { id: 'order', label: '🧩 Order' },
   { id: 'tone', label: '🎵 Tones' },
-  { id: 'speak', label: '🎤 Speak' },
+  // The artifact copy can't use the microphone, so it leaves Speak out.
+  ...(import.meta.env.VITE_NO_MIC ? [] : [{ id: 'speak' as const, label: '🎤 Speak' }]),
   { id: 'rule', label: '📐 Tone Rules' },
   { id: 'letter-class', label: '🔤 Letter Classes' },
 ];
