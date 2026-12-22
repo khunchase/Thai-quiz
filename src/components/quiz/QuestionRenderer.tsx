@@ -16,15 +16,17 @@ interface Props extends ExerciseFrame {
   question: QuizQuestion;
   onAnswered: (grade: Grade, correct: boolean, userAnswer?: string, options?: ScheduleOptions) => void;
   onMarkWord?: (wordId: string, grade: Grade, correct: boolean) => void;
+  /** Listening questions: the learner can't listen now. */
+  onCantListen?: () => void;
   /** 'match' questions cover several words, so they report every word paired wrong instead of one grade. */
   onPairsAnswered?: (missedWordIds: string[]) => void;
 }
 
-export function QuestionRenderer({ question, onMarkWord, onPairsAnswered, ...props }: Props) {
+export function QuestionRenderer({ question, onMarkWord, onCantListen, onPairsAnswered, ...props }: Props) {
   switch (question.type) {
     case 'multiple-choice':
     case 'listening':
-      return <MultipleChoiceQuestion question={question} onMarkWord={onMarkWord} {...props} />;
+      return <MultipleChoiceQuestion question={question} onMarkWord={onMarkWord} onCantListen={onCantListen} {...props} />;
     case 'typed':
       return <TypedAnswerQuestion question={question} {...props} />;
     case 'flashcard':

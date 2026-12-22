@@ -3,10 +3,11 @@ import type { Grade, QuizQuestion } from '../../types/quiz';
 import type { ScheduleOptions } from '../../lib/srs';
 import { todayKey } from '../../lib/date-utils';
 import { practicePool } from '../../lib/learner-level';
+import { pauseListening } from '../../lib/listening-pause';
 import { drillTitle, type DrillMode } from '../../lib/practice-modes';
 import { baseId, buildRound } from '../../lib/practice-round';
 import { LISTEN_ITEM_PREFIX, generateQuiz } from '../../lib/quiz-generator';
-import { hasThaiVoice } from '../../lib/speech';
+import { hasThaiVoice, stopSpeaking } from '../../lib/speech';
 import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX } from '../../lib/tone';
 import { isSetFinished } from '../../lib/use-daily-set';
 import { roundOptions } from '../../lib/use-learner';
@@ -123,6 +124,20 @@ export function PracticeSession({ mode, onExit }: Props) {
     else play(nextQuestions(questions.map((q) => q.word.id)));
   }
 
+  /** Leaves this question and the round's other listening questions unanswered; nothing is recorded for them. */
+  function handleCantListen() {
+    stopSpeaking();
+    pauseListening();
+    if (mode === 'listening') {
+      onExit();
+      return;
+    }
+    const left = questions.filter((q, i) => i < index || q.type !== 'listening');
+    if (index < left.length) setQuestions(left);
+    else if (answered > 0) setStage('round-done');
+    else playRound();
+  }
+
   if (stage === 'daily-set') return <DailyQuiz onExit={onExit} onKeepGoing={playRound} />;
 
   if (stage === 'round-done') {
@@ -175,6 +190,7 @@ export function PracticeSession({ mode, onExit }: Props) {
       subtitle={mode === 'continue' ? `${index + 1} / ${questions.length}` : undefined}
       onExit={onExit}
       onAnswered={handleAnswered}
+      onCantListen={handleCantListen}
       // Only swipes mark other words, so a correct one is a "known" swipe.
       onMarkWord={(wordId, grade, correct) =>
         recordAnswer(wordId, grade, correct, { countActivity: false, markedKnown: correct })

@@ -25,6 +25,8 @@ interface Props extends ExerciseFrame {
   question: QuizQuestion;
   onAnswered: (grade: Grade, correct: boolean, userAnswer?: string, options?: ScheduleOptions) => void;
   onMarkWord?: (wordId: string, grade: Grade, correct: boolean) => void;
+  /** Skips a listening question without an answer; without it there's no such button. */
+  onCantListen?: () => void;
 }
 
 const GAVE_UP = Symbol('gave-up');
@@ -42,7 +44,7 @@ export type ReviewStatus = 'known' | 'learn';
  * Pick a word's match from four choices. In a 'listening' question the word
  * is only heard: it plays by itself, and its spelling shows after answering.
  */
-export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, ...frame }: Props) {
+export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, onCantListen, ...frame }: Props) {
   const [selected, setSelected] = useState<string | typeof GAVE_UP | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [reviewed, setReviewed] = useState<Record<string, ReviewStatus>>({});
@@ -153,7 +155,10 @@ export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, ...fr
           {answered ? (
             'Tap a word to see details, then swipe to mark it known or to learn'
           ) : (
-            <GhostButton onClick={giveUp}>I don't know</GhostButton>
+            <div className="flex flex-wrap justify-center gap-x-2">
+              <GhostButton onClick={giveUp}>I don't know</GhostButton>
+              {listening && onCantListen && <GhostButton onClick={onCantListen}>Can't listen now</GhostButton>}
+            </div>
           )}
         </UnderAnswers>
       </div>
