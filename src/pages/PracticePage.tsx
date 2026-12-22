@@ -20,6 +20,7 @@ import {
 import { DAILY_QUIZ_LENGTH } from '../lib/daily-quiz';
 import { todayKey } from '../lib/date-utils';
 import { isExamUnlocked } from '../lib/learner-level';
+import { resumeListening, useListeningPause } from '../lib/listening-pause';
 import { DRILLS, type DrillIcon, type DrillMode } from '../lib/practice-modes';
 import { isSpeechSupported } from '../lib/speech';
 import { isSetFinished, openDailySet, useDailySet, useToday } from '../lib/use-daily-set';
@@ -95,6 +96,7 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
   const audioEnabled = useSettingsStore((s) => s.settings.audioEnabled);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
   const thaiVoice = useThaiVoice();
+  const listeningBackAt = useListeningPause();
   /** Listening was tapped but there's no sound to start it with. */
   const [listeningBlocked, setListeningBlocked] = useState(false);
 
@@ -109,7 +111,11 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
 
   function startDrill(mode: DrillMode) {
     if (mode === 'listening' && (!isSpeechSupported() || !audioEnabled)) setListeningBlocked(true);
-    else onOpen(mode);
+    else {
+      // Choosing Listening means the learner can listen again.
+      if (mode === 'listening') resumeListening();
+      onOpen(mode);
+    }
   }
 
   const setScore = result && (
@@ -202,6 +208,17 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
       <div className="shrink-0 px-5 py-3">
         {/* Beside Continue, so it's in sight however far the rest is scrolled. */}
         <div role="status">
+          {listeningBackAt !== null && !listeningBlocked && (
+            <div className="pb-3 flex items-center justify-between gap-3 text-[15px]">
+              <span>
+                No listening questions until{' '}
+                {new Date(listeningBackAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+              </span>
+              <SecondaryButton size="small" className="shrink-0" onClick={resumeListening}>
+                Turn back on
+              </SecondaryButton>
+            </div>
+          )}
           {listeningBlocked && !isSpeechSupported() && (
             <p className="pb-3 text-[15px]">This browser can't read Thai aloud.</p>
           )}

@@ -5,6 +5,7 @@ import { useAllWords } from '../stores/deck-store';
 import { useProgressStore } from '../stores/progress-store';
 import { useSettingsStore, type QuizSettings } from '../stores/settings-store';
 import { currentLevel, isExamUnlocked } from './learner-level';
+import { isListeningPaused } from './listening-pause';
 import { practiceCounts, recentWordIds, type RoundOptions } from './practice-round';
 import { hasThaiVoice, isSpeechSupported } from './speech';
 
@@ -23,7 +24,11 @@ export function roundOptions(
     level: settings.pinnedLevel ?? automaticLevel,
     examUnlocked: isExamUnlocked(words, reviewStates, settings.examWordsUnlocked),
     direction: settings.quizDirection,
-    listening: settings.audioEnabled && isSpeechSupported() && thaiVoice === true,
+    listening:
+      settings.audioEnabled &&
+      isSpeechSupported() &&
+      thaiVoice === true &&
+      !isListeningPaused(settings.listeningPausedUntil),
     previousWordIds: recentWordIds(words, reviewStates),
   };
 }

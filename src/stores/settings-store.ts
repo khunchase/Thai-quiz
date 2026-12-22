@@ -15,6 +15,8 @@ export interface QuizSettings {
   toneColors: boolean;
   /** The learner's relaxed speaking pitch (Hz), from saying a mid-tone word; null until calibrated. */
   voiceBaselineHz: number | null;
+  /** "Can't listen now" leaves listening questions out until this time (ms); 0 when it isn't in use. */
+  listeningPausedUntil: number;
   /** In Speak, also check the word's sounds with the browser's speech recognition. */
   speakWordCheck: boolean;
   /** CU-TEP exam words become quizzable once every level 1–4 word is known; stays true after. */
@@ -35,6 +37,7 @@ const DEFAULT_SETTINGS: QuizSettings = {
   thaiFontStyle: 'looped',
   toneColors: true,
   voiceBaselineHz: null,
+  listeningPausedUntil: 0,
   speakWordCheck: true,
   examWordsUnlocked: false,
   quizDirection: 'both',

@@ -18,6 +18,10 @@ export function hasThaiVoice(): boolean | null {
   return getThaiVoice() !== null;
 }
 
+export function stopSpeaking(): void {
+  if (isSpeechSupported()) window.speechSynthesis.cancel();
+}
+
 /** `speed` scales the default rate, so 0.5 is half the normal reading speed. */
 export function speakThai(text: string, speed = 1): void {
   if (!isSpeechSupported()) return;
