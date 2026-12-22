@@ -12,6 +12,12 @@ interface AuthStore {
   signOut: () => Promise<void>;
 }
 
+let beforeSignOut: (() => Promise<void>) | null = null;
+/** Sync sends what's unsent while it still can; set from there, since it imports this store. */
+export function onBeforeSignOut(run: () => Promise<void>) {
+  beforeSignOut = run;
+}
+
 export const useAuthStore = create<AuthStore>((set, get) => ({
   session: null,
   user: null,
@@ -41,6 +47,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
   signOut: async () => {
     if (!supabase) return;
+    await beforeSignOut?.();
     await supabase.auth.signOut();
   },
 }));
