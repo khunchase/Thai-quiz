@@ -3,11 +3,13 @@ import { PracticeSession } from '../components/practice/PracticeSession';
 import { DailyQuiz } from '../components/quiz/DailyQuiz';
 import { AccentButton, SecondaryButton } from '../components/ui/Button';
 import {
+  BlankIcon,
   CardsIcon,
   CheckIcon,
   ChevronDownIcon,
   EarIcon,
   FlameIcon,
+  KeyboardIcon,
   LetterIcon,
   MessageIcon,
   MicIcon,
@@ -35,6 +37,8 @@ import { useSettingsStore } from '../stores/settings-store';
 const DRILL_ICONS: Record<DrillIcon, typeof CardsIcon> = {
   cards: CardsIcon,
   ear: EarIcon,
+  blank: BlankIcon,
+  keyboard: KeyboardIcon,
   message: MessageIcon,
   swap: SwapIcon,
   tone: ToneIcon,
@@ -181,7 +185,7 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
         </section>
 
         <h2 className="mt-[clamp(24px,3.8vh,40px)] mb-3 font-semibold leading-5">Practise one thing</h2>
-        <div className="flex-1 min-h-56 max-h-100 grid grid-cols-2 auto-rows-fr rounded-lg border border-transparent light:border-border bg-app-card">
+        <div className="flex-1 min-h-70 max-h-120 grid grid-cols-2 auto-rows-fr rounded-lg border border-transparent light:border-border bg-app-card">
           {DRILLS.map((d) => {
             const Icon = DRILL_ICONS[d.icon];
             return (

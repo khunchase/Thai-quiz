@@ -23,6 +23,11 @@ account or backend required.
   text-to-speech voice on the device.
   **Can't listen now** skips it and leaves listening questions out of
   Continue for 30 minutes.
+- **Fill in quiz** — a word is blanked out of one of its example sentences and
+  you pick it from four of the same kind. Two of the words in each Continue
+  round are asked this way.
+- **Typing quiz** — see the English, type the Thai. It only asks words you've
+  met before.
 - **Order quiz** — rebuild a Thai sentence from its shuffled word blocks to
   match the English ("What do you like to eat?" → คุณ ชอบ กิน อะไร). Tap a
   block to add it, or drag it to exactly where it goes (and back out); used

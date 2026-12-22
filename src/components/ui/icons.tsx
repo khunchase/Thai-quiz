@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 // Line icons, drawn from Lucide's paths (https://lucide.dev, ISC License, © Lucide Icons and Contributors; some are
-// from Feather, MIT License, © Cole Bemis). ToneIcon, LetterIcon and PlayIcon are our own.
+// from Feather, MIT License, © Cole Bemis). ToneIcon, LetterIcon, PlayIcon and BlankIcon are our own.
 
 interface IconProps {
   /** Size and anything else, e.g. [stroke-width:2.3] for a heavier line. */
@@ -139,6 +139,35 @@ export function MessageIcon(props: IconProps) {
       <path d="M7 11h10" />
       <path d="M7 15h6" />
       <path d="M7 7h8" />
+    </LineIcon>
+  );
+}
+
+/** A line of text with a gap in it. */
+export function BlankIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M3 6h18" />
+      <path d="M3 12h2" />
+      <rect x="8" y="9.5" width="8" height="5" rx="1.5" />
+      <path d="M19 12h2" />
+      <path d="M3 18h11" />
+    </LineIcon>
+  );
+}
+
+export function KeyboardIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M10 8h.01" />
+      <path d="M12 12h.01" />
+      <path d="M14 8h.01" />
+      <path d="M16 12h.01" />
+      <path d="M18 8h.01" />
+      <path d="M6 8h.01" />
+      <path d="M7 16h10" />
+      <path d="M8 12h.01" />
+      <rect width="20" height="16" x="2" y="4" rx="2" />
     </LineIcon>
   );
 }

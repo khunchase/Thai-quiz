@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import type { QuizQuestion } from '../../types/quiz';
 import type { Word } from '../../types/word';
-import { shuffle } from '../../lib/quiz-generator';
+import { shuffle } from '../../lib/shuffle';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton, NextButton } from '../ui/Button';
 import { CheckIcon, CloseIcon } from '../ui/icons';

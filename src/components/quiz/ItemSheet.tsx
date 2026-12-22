@@ -265,13 +265,33 @@ function DetailSection({ title, children }: { title: string; children: ReactNode
   );
 }
 
+/** How many examples show before the rest are asked for. */
+const EXAMPLES_SHOWN = 2;
+
 /** The word's example sentences, one under the other. */
 export function ExampleLines({ word }: { word: Word }) {
+  const [all, setAll] = useState(false);
+  const examples = examplesOf(word);
+  const hidden = all ? 0 : Math.max(0, examples.length - EXAMPLES_SHOWN);
   return (
     <div className="flex flex-col gap-5">
-      {examplesOf(word).map((example) => (
+      {examples.slice(0, examples.length - hidden).map((example) => (
         <ExampleLine key={example.thai} word={word} example={example} />
       ))}
+      {hidden > 0 && (
+        <button
+          type="button"
+          onClick={(e) => {
+            // A flashcard flips when it's tapped.
+            e.stopPropagation();
+            setAll(true);
+          }}
+          className="min-h-11 -my-2 self-start flex items-center gap-1 text-[15px] font-medium text-txt-secondary"
+        >
+          {hidden} more
+          <ChevronDownIcon className="w-5 h-5" />
+        </button>
+      )}
     </div>
   );
 }

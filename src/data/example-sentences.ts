@@ -1,4 +1,5 @@
 import type { ExampleSentence, Word } from '../types/word';
+import { MORE_EXAMPLES } from './more-examples';
 import { SECOND_EXAMPLES } from './second-examples';
 
 // One example sentence for each built-in word whose entry doesn't carry its
@@ -1658,14 +1659,14 @@ const EXAMPLES: Record<string, [string, string, string]> = {
 
 const toExample = ([thai, romanization, english]: [string, string, string]): ExampleSentence => ({ thai, romanization, english });
 
-/** The word with its example sentences filled in: the first one when it has none of its own, and the second. */
+/** The word with its example sentences filled in: the first one when it has none of its own, and the rest. */
 export function withExampleSentence<T extends Word>(word: T): T {
   const first = EXAMPLES[word.id];
-  const second = SECOND_EXAMPLES[word.id];
+  const more = [...(SECOND_EXAMPLES[word.id] ? [SECOND_EXAMPLES[word.id]] : []), ...(MORE_EXAMPLES[word.id] ?? [])];
   return {
     ...word,
     ...(!word.exampleSentence && first ? { exampleSentence: toExample(first) } : {}),
-    ...(second ? { moreExamples: [toExample(second)] } : {}),
+    ...(more.length ? { moreExamples: more.map(toExample) } : {}),
   };
 }
 
