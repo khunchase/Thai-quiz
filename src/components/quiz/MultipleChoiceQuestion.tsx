@@ -6,6 +6,7 @@ import { gradeForMultipleChoice, GRADE_GIVE_UP, GRADE_KNOWN, type ScheduleOption
 import { useCardFocus } from '../../lib/use-card-focus';
 import { speakThai } from '../../lib/speech';
 import { AudioButton } from './AudioButton';
+import { FontToggle } from './FontToggle';
 import { GhostButton } from '../ui/Button';
 import { CloseIcon, TurtleIcon } from '../ui/icons';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
@@ -214,6 +215,7 @@ export function WordDetailPopup({ word, reviewStatus, onClose, onReview }: WordD
       >
         {draggable && <SwipeBadges x={x} />}
         <div className="shrink-0 h-12 px-1.5 flex items-center justify-end">
+          <FontToggle />
           <button
             type="button"
             onClick={onClose}
