@@ -23,8 +23,8 @@ export function buildToneDictionary(words: Pick<Word, 'thai' | 'pronunciation'>[
   return map;
 }
 
-/** How many of the word breaker's chunks one known word may run over, like ภู + เก็ต. */
-const MAX_CHUNKS = 4;
+/** How many of the word breaker's chunks one known word may run over: ภู + เก็ต is 2, การกลับมาเฟื่องฟู 5. */
+const MAX_CHUNKS = 6;
 
 /** The fewest known words that spell the text exactly, or null. ๆ (say it again) may follow any of them. */
 function spellOut(text: string, dict: Map<string, string>): SentencePiece[] | null {

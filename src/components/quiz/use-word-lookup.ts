@@ -15,8 +15,8 @@ export function useWordLookup(): (thai: string) => Word {
     return map;
   }, [words]);
   const lookup = (thai: string): Word => {
-    // เด็กๆ: the word, said twice.
-    if (/.ๆ$/.test(thai)) {
+    // เด็กๆ: the word, said twice. A set phrase like อยู่ดีๆ has its own entry.
+    if (/.ๆ$/.test(thai) && !BLOCK_GLOSSARY[thai]) {
       const word = lookup(thai.slice(0, -1));
       const twice = (text?: string) => text && `${text} ${text}`;
       return {

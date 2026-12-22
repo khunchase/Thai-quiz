@@ -32,7 +32,7 @@ account or backend required.
   match the English ("What do you like to eat?" → คุณ ชอบ กิน อะไร). Tap a
   block to add it, or drag it to exactly where it goes (and back out); used
   blocks leave a dotted gap so the word bank never shifts. Equally natural
-  orders (time words first or last) count as right. 174 sentences covering
+  orders (time words first or last) count as right. 354 sentences covering
   classifiers, question words, particles and everyday verbs.
 - **Tone Rules quiz** — learn the tone rules themselves. Each question is a
   rule written as a sum ("Low class + dead, short vowel + no tone mark = ?")

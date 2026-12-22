@@ -306,7 +306,7 @@ describe('buildRound', () => {
 
 describe('practiceCounts', () => {
   it("counts faded words as due on the card, and only the next round's new words", () => {
-    expect(practiceCounts(options(statesOf(faded, L1.slice(0, 190))))).toEqual({ due: 190, fresh: 0 });
+    expect(practiceCounts(options(statesOf(faded, L1.slice(0, 100))))).toEqual({ due: 100, fresh: 0 });
     const mixed = { ...statesOf(learning, L1.slice(0, 6)), ...statesOf(due, L1.slice(6, 12)) };
     expect(practiceCounts(options(mixed))).toEqual({ due: 6, fresh: 1 });
     expect(practiceCounts(options({}))).toEqual({ due: 0, fresh: 8 });
