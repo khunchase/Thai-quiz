@@ -7,7 +7,8 @@ import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-sto
 import { AudioButton } from './AudioButton';
 import { ToneChip } from './ToneExplanation';
 import { ToneColoredThai } from './ThaiWord';
-import { PosTag } from './PosTag';
+import { TonedRomanization } from './TonedRomanization';
+import { SectionRow, WordSection } from './WordSection';
 
 interface SiblingSet {
   /** The part or syllable these are for; null when it's the whole word. */
@@ -42,53 +43,42 @@ function useSiblingSets(word: Word): SiblingSet[] {
  * "Same sound, other tones": words that sound like this one (or like its
  * parts) apart from the tone, to hear and learn side by side.
  */
-export function ToneSiblingsSection({ word, className = '' }: { word: Word; className?: string }) {
+export function ToneSiblingsSection({ word }: { word: Word }) {
   const sets = useSiblingSets(word);
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
   if (!sets.length) return null;
-  const thaiFont = singleThaiFontClass(fontStyle);
   return (
-    <div className={`w-full flex flex-col gap-3 ${className}`}>
-      <div className="text-txt-primary text-base font-semibold">Same sound, other tones</div>
-      {sets.map((set) => (
-        <div key={set.piece?.thai ?? 'word'} className="flex flex-col">
-          {set.piece && (
-            <div className="text-txt-secondary text-[15px]">
-              <span className={`${thaiFont} text-lg font-medium text-txt-primary`}>{set.piece.thai}</span> · {set.piece.pronunciation}
-            </div>
-          )}
-          {set.siblings.map((s) => (
-            <SiblingRow key={s.thai} sibling={s} thaiFont={thaiFont} selfLabel={set.piece ? 'this part' : 'this word'} />
-          ))}
-        </div>
-      ))}
-    </div>
+    <WordSection title="Same sound, other tones">
+      {sets.flatMap(({ piece, siblings }) => [
+        // Which part the rows under it are for.
+        piece && (
+          <li key={piece.thai} className="px-3 py-1.5 bg-app-bg text-txt-secondary">
+            <span className={`${singleThaiFontClass(fontStyle)} text-lg font-medium text-txt-primary`}>{piece.thai}</span> · {piece.pronunciation}
+          </li>
+        ),
+        ...siblings.map((s) => (
+          <SiblingRow key={`${piece?.thai} ${s.thai}`} sibling={s} selfLabel={piece ? 'this part' : 'this word'} />
+        )),
+      ])}
+    </WordSection>
   );
 }
 
-function SiblingRow({ sibling, thaiFont, selfLabel }: { sibling: ToneSibling; thaiFont: string; selfLabel: string }) {
+function SiblingRow({ sibling, selfLabel }: { sibling: ToneSibling; selfLabel: string }) {
   const toneColors = useSettingsStore((s) => s.settings.toneColors);
   return (
-    <div className="flex items-center gap-3 py-2.5 border-t border-border first:border-t-0">
-      <div className={`${thaiFont} text-[27px] leading-10 font-medium w-20 shrink-0`}>
-        <ToneColoredThai text={sibling.thai} pronunciation={sibling.pronunciation} />
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
-          <span>{sibling.pronunciation}</span>
+    <SectionRow
+      thai={sibling.thai}
+      colored={<ToneColoredThai text={sibling.thai} pronunciation={sibling.pronunciation} />}
+      english={sibling.english}
+      sound={
+        <>
+          <TonedRomanization size="sm" text={sibling.thai} pronunciation={sibling.pronunciation} />
           {sibling.tone && <ToneChip tone={sibling.tone} line={toneColors} />}
-        </div>
-        <div className="mt-0.5 flex gap-3 text-txt-secondary text-[15px] leading-5">
-          {sibling.english && (
-            <span className="min-w-0 truncate">
-              <PosTag thai={sibling.thai} english={sibling.english} className="text-[0.85em] mr-1" />
-              {sibling.english}
-            </span>
-          )}
-          {sibling.isSelf && <span className="shrink-0 text-txt-primary text-sm font-medium">{selfLabel}</span>}
-        </div>
-      </div>
-      <AudioButton text={sibling.thai} />
-    </div>
+        </>
+      }
+      note={sibling.isSelf && <span className="font-medium text-txt-primary">{selfLabel}</span>}
+      control={<AudioButton text={sibling.thai} />}
+    />
   );
 }

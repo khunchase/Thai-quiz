@@ -1,11 +1,11 @@
-import { useContext, useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Word, WordPart } from '../../types/word';
 import { useAllWords } from '../../stores/deck-store';
 import { AudioButton } from './AudioButton';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { useCardFocus } from '../../lib/use-card-focus';
-import { BackIcon, ChevronDownIcon, CloseIcon } from '../ui/icons';
+import { BackIcon, CloseIcon } from '../ui/icons';
 import { type SyllableTone } from '../../lib/tone';
 import { TONE_STYLE } from './tone-style';
 import { ToneColoredThai } from './ThaiWord';
@@ -16,19 +16,21 @@ import { ToneExplanation } from './ToneExplanation';
 import { partsSpellWord, partSyllables } from '../../lib/word-parts';
 import { ToneSiblingsSection } from './ToneSiblings';
 import { PosTag } from './PosTag';
+import { SectionRow, WordSection } from './WordSection';
 import { SwipeToMark, SwipeHint } from './SwipeToMark';
-import { TonesHidden, useHiddenToneClasses } from './tones-hidden';
+import { useHiddenToneClasses } from './tones-hidden';
 
 function useToneColors(): boolean {
   return useSettingsStore((s) => s.settings.toneColors);
 }
 
-/** Thai syllables, each in its tone's color. */
+/** Thai syllables, each in its tone's color. A word too long for one line breaks between them, not inside one. */
 function ToneSyllables({ syllables }: { syllables: SyllableTone[] }) {
   return (
     <>
       {syllables.map((s, i) => (
         <span key={i} className={TONE_STYLE[s.tone].text}>
+          {i > 0 && <wbr />}
           {s.thai}
         </span>
       ))}
@@ -79,21 +81,45 @@ function usePartWord(): (part: WordPart, pronunciation?: string) => Word {
     };
 }
 
-/**
- * The smaller words a compound is made of, one row each. Tapping a row opens
- * that word's card, and its own parts can be tapped in turn.
- */
-export function WordBreakdown({ word }: { word: Word }) {
-  const [opened, setOpened] = useState<Word | null>(null);
+/** The smaller words a compound is made of, one row each. Tapping a row opens that word's card. */
+function MadeOf({ word, onOpen }: { word: Word; onOpen: (part: Word) => void }) {
   const toWord = usePartWord();
   const groups = useMemo(() => partSyllables(word), [word]);
   if (!word.breakdown || word.breakdown.length < 2) return null;
-  const pron = (i: number) => groups?.[i].map((s) => s.pronunciation).join(' ');
 
   return (
-    <div className="w-full flex flex-col gap-3">
-      <div className="text-txt-primary font-semibold">Made of</div>
-      <PartList parts={word.breakdown} groups={groups} onOpen={(part, i) => setOpened(toWord(part, pron(i)))} />
+    <WordSection title="Made of">
+      {word.breakdown.map((part, i) => {
+        const pronunciation = groups?.[i].map((s) => s.pronunciation).join(' ');
+        return (
+          <SectionRow
+            key={i}
+            thai={part.thai}
+            colored={groups && <ToneSyllables syllables={groups[i]} />}
+            english={part.english}
+            sound={
+              pronunciation ? <TonedRomanization size="sm" text={part.thai} pronunciation={pronunciation} /> : part.romanization
+            }
+            onClick={() => onOpen(toWord(part, pronunciation))}
+          />
+        );
+      })}
+    </WordSection>
+  );
+}
+
+/**
+ * Everything under a word's meaning, as equal sections: what it's made of, its tones, the words that differ only in
+ * tone, then any more passed as children. A part opens in a popup, unless `onOpen` takes it.
+ */
+export function WordSections({ word, onOpen, children }: { word: Word; onOpen?: (part: Word) => void; children?: ReactNode }) {
+  const [opened, setOpened] = useState<Word | null>(null);
+  return (
+    <div className="w-full flex flex-col gap-6">
+      <MadeOf word={word} onOpen={onOpen ?? setOpened} />
+      <ToneExplanation key={word.id} word={word} />
+      <ToneSiblingsSection word={word} />
+      {children}
       {opened && <WordPopup word={opened} onClose={() => setOpened(null)} />}
     </div>
   );
@@ -105,7 +131,6 @@ export function WordBreakdown({ word }: { word: Word }) {
  */
 export function WordPopup({ word, onClose }: { word: Word; onClose: () => void }) {
   const [trail, setTrail] = useState<Word[]>([]);
-  const toWord = usePartWord();
   const shown = trail.length ? trail[trail.length - 1] : word;
   return createPortal(
     <WordPeek
@@ -113,61 +138,9 @@ export function WordPopup({ word, onClose }: { word: Word; onClose: () => void }
       canGoBack={trail.length > 0}
       onBack={() => setTrail((t) => t.slice(0, -1))}
       onClose={onClose}
-      onOpen={(part, i, groups) =>
-        setTrail((t) => [...t, toWord(part, groups?.[i].map((s) => s.pronunciation).join(' '))])
-      }
+      onOpen={(part) => setTrail((t) => [...t, part])}
     />,
     document.body
-  );
-}
-
-interface PartListProps {
-  parts: WordPart[];
-  /** Each part's syllables with their tones, when known. */
-  groups: SyllableTone[][] | null;
-  onOpen: (part: WordPart, index: number) => void;
-}
-
-function PartList({ parts, groups, onOpen }: PartListProps) {
-  const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
-  const toneColors = useToneColors();
-  return (
-    <ul className="w-full rounded-lg border border-border divide-y divide-border overflow-hidden">
-      {parts.map((part, i) => (
-        <li key={i}>
-          <button
-            type="button"
-            onClick={(e) => {
-              // Keep the tap from also flipping or closing whatever card this list sits in.
-              e.stopPropagation();
-              onOpen(part, i);
-            }}
-            className="w-full min-h-16 flex items-center gap-4 px-4 py-2 text-left -outline-offset-2! active:opacity-60 transition-opacity"
-          >
-            <span
-              className={`${singleThaiFontClass(fontStyle)} shrink-0 min-w-16 max-w-[45%] text-[27px] leading-10 font-medium`}
-            >
-              {toneColors && groups ? <ToneSyllables syllables={groups[i]} /> : part.thai}
-            </span>
-            <span className="flex-1 min-w-0">
-              <span className="block text-txt-primary leading-5"><PosTag thai={part.thai} english={part.english} className="text-[0.75em]" />{part.english}</span>
-              <span className="block mt-0.5 text-txt-secondary leading-5">
-                {groups ? (
-                  <TonedRomanization
-                    size="sm"
-                    text={part.thai}
-                    pronunciation={groups[i].map((s) => s.pronunciation).join(' ')}
-                  />
-                ) : (
-                  part.romanization
-                )}
-              </span>
-            </span>
-            <ChevronDownIcon className="w-5 h-5 shrink-0 -rotate-90 text-txt-secondary" />
-          </button>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -176,15 +149,12 @@ interface PeekProps {
   canGoBack: boolean;
   onBack: () => void;
   onClose: () => void;
-  onOpen: (part: WordPart, index: number, groups: SyllableTone[][] | null) => void;
+  onOpen: (part: Word) => void;
 }
 
 /** A word's card on top of everything: the word, how to say it, what it means, and what it's made of. */
 function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
-  const parts = word.breakdown && word.breakdown.length >= 2 ? word.breakdown : null;
-  const groups = useMemo(() => partSyllables(word), [word]);
   const cardRef = useCardFocus(word.id, onClose);
-  const tonesHidden = useContext(TonesHidden);
 
   return (
     <div
@@ -231,7 +201,7 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
         </div>
 
         {/* touch-pan-y: a scrolling box doesn't take it from the card, and without it the browser takes sideways swipes. */}
-        <div className="min-h-0 touch-pan-y overflow-x-hidden overflow-y-auto px-5 pb-5 flex flex-col items-center [&>*]:shrink-0">
+        <div className="min-h-0 touch-pan-y overflow-x-hidden overflow-y-auto px-5 pt-3 pb-5 flex flex-col items-center [&>*]:shrink-0">
           <BreakdownHeadword word={word} className="text-5xl" />
           <Romanization word={word} />
           {word.english ? (
@@ -244,16 +214,9 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
               Not in your word list yet. Tap play to hear it.
             </div>
           )}
-          <AudioButton text={word.thai} variant="tile" className="mt-4" />
+          <AudioButton text={word.thai} variant="tile" className="mt-4 mb-6" />
 
-          {parts && (
-            <div className="w-full flex flex-col gap-3 mt-6">
-              <div className="font-semibold">Made of</div>
-              <PartList parts={parts} groups={groups} onOpen={(part, i) => onOpen(part, i, groups)} />
-            </div>
-          )}
-          {word.pronunciation && !tonesHidden && <ToneExplanation word={word} className="mt-6" />}
-          <ToneSiblingsSection word={word} className="mt-6" />
+          <WordSections word={word} onOpen={onOpen} />
         </div>
         <SwipeHint word={word} className="min-h-12 px-5 border-t border-border" />
       </SwipeToMark>

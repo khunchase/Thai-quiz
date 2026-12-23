@@ -5,15 +5,13 @@ import { useProgressStore } from '../../stores/progress-store';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GRADE_KNOWN, GRADE_GIVE_UP } from '../../lib/srs';
 import { usePracticeClock } from '../../lib/use-practice-clock';
-import { ToneSiblingsSection } from '../quiz/ToneSiblings';
 import { Romanization } from '../quiz/Romanization';
-import { BreakdownHeadword, WordBreakdown } from '../quiz/WordBreakdown';
-import { ToneExplanation } from '../quiz/ToneExplanation';
+import { BreakdownHeadword, WordSections } from '../quiz/WordBreakdown';
 import { ClassifierNote } from '../quiz/ClassifierNote';
 import { AccentButton } from '../ui/Button';
 import { BookmarkIcon, CheckIcon } from '../ui/icons';
 import { ExerciseLayout, ExerciseTools } from '../quiz/ExerciseLayout';
-import { ExampleLines } from '../quiz/ItemSheet';
+import { ExamplesSection } from '../quiz/ItemSheet';
 import { ToneColoredThai } from '../quiz/ThaiWord';
 import { PosTag } from '../quiz/PosTag';
 import { SwipeBadges, SwipeHint } from '../quiz/SwipeToMark';
@@ -208,18 +206,10 @@ function FlashcardFace({ word, flipped, onFlip, onSwipe }: FaceProps) {
             </div>
             <ExerciseTools className="mt-4 mb-6" />
 
-            <div className="w-full flex flex-col gap-6">
-              <WordBreakdown word={word} />
-              <ToneExplanation word={word} />
-              <ToneSiblingsSection word={word} />
-              <ClassifierNote word={word} className="border-t border-border pt-5" />
-              {word.exampleSentence && (
-                <div className="border-t border-border pt-5">
-                  <div className="text-lg font-semibold mb-3">Examples</div>
-                  <ExampleLines word={word} />
-                </div>
-              )}
-            </div>
+            <WordSections word={word}>
+              <ClassifierNote word={word} />
+              <ExamplesSection word={word} />
+            </WordSections>
           </div>
         )}
       </motion.div>

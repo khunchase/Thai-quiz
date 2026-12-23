@@ -10,9 +10,7 @@ import { FontToggle } from './FontToggle';
 import { GhostButton } from '../ui/Button';
 import { CloseIcon, TurtleIcon } from '../ui/icons';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
-import { BreakdownHeadword, WordBreakdown } from './WordBreakdown';
-import { ToneSiblingsSection } from './ToneSiblings';
-import { ToneExplanation } from './ToneExplanation';
+import { BreakdownHeadword, WordSections } from './WordBreakdown';
 import { ExerciseLayout, StageMeaning, StageWord, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { AnswerRow, MarkedAs } from './AnswerRow';
 import { answerState, spokenResult } from './answer-style';
@@ -232,11 +230,9 @@ export function WordDetailPopup({ word, reviewStatus, onClose, onReview }: WordD
             <PosTag thai={word.thai} english={word.english} className="text-[0.7em]" />
             {word.english}
           </div>
-          <AudioButton text={word.thai} />
+          <AudioButton text={word.thai} className="mb-3" />
 
-          <WordBreakdown word={word} />
-          <ToneExplanation word={word} />
-          <ToneSiblingsSection word={word} className="mt-2 pt-4 border-t border-border" />
+          <WordSections word={word} />
         </div>
         {draggable ? (
           <SwipeHint word={word} className="min-h-12 px-5 border-t border-border" />
