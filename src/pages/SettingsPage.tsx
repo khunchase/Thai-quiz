@@ -3,7 +3,7 @@ import type { WordLevel } from '../types/word';
 import type { Look } from '../lib/look';
 import { useLearner } from '../lib/use-learner';
 import { offerCalibrationAgain } from '../lib/speak-calibration';
-import { useSettingsStore, type QuizSettings, type ThaiFontStyle } from '../stores/settings-store';
+import { useSettingsStore, type QuizSettings } from '../stores/settings-store';
 import { useProgressStore } from '../stores/progress-store';
 import { useDailyStore } from '../stores/daily-store';
 import { useNavigationStore } from '../stores/navigation-store';
@@ -14,14 +14,8 @@ import { Segmented } from '../components/ui/Segmented';
 import { BackIcon, CheckIcon, TrashIcon } from '../components/ui/icons';
 import { AccountCard } from '../components/AccountCard';
 import { AppVersionCard } from '../components/AppVersionCard';
-import { ThaiWord } from '../components/quiz/ThaiWord';
 import { ToneContour } from '../components/quiz/ToneContour';
 import { TONE_ORDER, TONE_STYLE } from '../components/quiz/tone-style';
-
-const FONT_STYLES: { id: ThaiFontStyle; label: string }[] = [
-  { id: 'looped', label: 'Looped' },
-  { id: 'loopless', label: 'Loopless' },
-];
 
 const LEVELS: WordLevel[] = [1, 2, 3, 4, 5];
 const GOALS = [15, 30, 45, 60];
@@ -158,21 +152,6 @@ export function SettingsPage() {
 
         <Section title="Look">
           <Segmented label="Look" options={LOOKS} value={settings.look} onChange={(look) => updateSettings({ look })} />
-        </Section>
-
-        <Section title="Thai font style">
-          <Segmented
-            label="Thai font style"
-            options={FONT_STYLES}
-            value={settings.thaiFontStyle}
-            onChange={(thaiFontStyle) => updateSettings({ thaiFontStyle })}
-          />
-          <ThaiWord text="สวัสดี" pronunciation="sà wàt dii" size="md" className="mt-3" />
-          <div className="text-txt-secondary text-sm text-center">
-            {settings.thaiFontStyle === 'looped'
-              ? 'Traditional letterforms everywhere'
-              : 'Modern, simplified letterforms everywhere'}
-          </div>
         </Section>
 
         <Section title="Reading">
