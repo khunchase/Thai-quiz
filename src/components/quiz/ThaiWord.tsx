@@ -63,19 +63,48 @@ export function ThaiWord({ text, pronunciation, size = 'lg', align = 'center', c
   );
 }
 
+/** Whether a space goes between two pieces of a sentence: two words, not a word and its ๆ, a space or a comma. */
+const isWordGap = (left: string, right: string) => /[\p{L}\p{M}\p{N}]$/u.test(left) && /^[\p{L}\p{N}]/u.test(right) && right !== 'ๆ';
+
+/** What goes before a piece of a sentence. */
+function Gap({ left, right }: { left?: string; right: string }) {
+  const spaces = useSettingsStore((s) => s.settings.wordSpaces);
+  if (left === undefined || right === 'ๆ') return null;
+  // Safari doesn't always wrap Thai between two elements by itself.
+  return spaces && isWordGap(left, right) ? <> </> : <wbr />;
+}
+
+/** With spaces between the words, a word stays on one line, unless it could be wider than a small screen. */
+function useWholeWord(): (thai: string) => string {
+  const spaces = useSettingsStore((s) => s.settings.wordSpaces);
+  return (thai) => (spaces && thai.length <= 14 ? 'whitespace-nowrap' : '');
+}
+
+/** Text between words. With spaces between the words, the sentence's own spaces are wider, so they still stand out. */
+function PlainPiece({ thai }: { thai: string }) {
+  const spaces = useSettingsStore((s) => s.settings.wordSpaces);
+  return <span className={spaces && !thai.trim() ? '[word-spacing:0.6em]' : ''}>{thai}</span>;
+}
+
 /** A Thai sentence with every word we know tone colored; the rest stays plain. */
 export function ToneColoredSentence({ text }: { text: string }) {
-  const enabled = useSettingsStore((s) => s.settings.toneColors);
+  const enabled = useSettingsStore((s) => s.settings.toneColors || s.settings.wordSpaces);
   const split = useSentenceTones();
+  const whole = useWholeWord();
   const pieces = useMemo(() => (enabled ? split(text) : null), [enabled, split, text]);
   if (!pieces) return <>{text}</>;
   return (
     <>
       {pieces.map((p, i) => (
         <Fragment key={i}>
-          {/* Safari doesn't always wrap Thai between two elements by itself. A ๆ stays with its word. */}
-          {i > 0 && p.thai !== 'ๆ' && <wbr />}
-          {p.pronunciation ? <ToneColoredThai text={p.thai} pronunciation={p.pronunciation} /> : <span>{p.thai}</span>}
+          <Gap left={pieces[i - 1]?.thai} right={p.thai} />
+          {p.pronunciation ? (
+            <span className={whole(p.thai)}>
+              <ToneColoredThai text={p.thai} pronunciation={p.pronunciation} />
+            </span>
+          ) : (
+            <PlainPiece thai={p.thai} />
+          )}
         </Fragment>
       ))}
     </>
@@ -97,6 +126,7 @@ interface TappableSentenceProps {
 export function TappableSentence({ text, english, colored = false, headword, onOpen }: TappableSentenceProps) {
   const split = useSentenceTones();
   const lookup = useWordLookup();
+  const whole = useWholeWord();
   const pieces = useMemo(
     () => (headword ? examplePieces({ thai: text, english }, headword, split, lookup) : tappablePieces(split(text), lookup, english)),
     [split, lookup, text, english, headword]
@@ -105,14 +135,14 @@ export function TappableSentence({ text, english, colored = false, headword, onO
     <>
       {pieces.map(({ thai, pronunciation, word, repeated }, i) => (
         <Fragment key={i}>
-          {i > 0 && thai !== 'ๆ' && <wbr />}
+          <Gap left={pieces[i - 1]?.thai} right={thai} />
           {word ? (
-            <SentenceWord onOpen={() => onOpen(word)} className={word === headword ? 'text-txt-primary font-semibold' : ''}>
+            <SentenceWord onOpen={() => onOpen(word)} className={`${whole(thai)} ${word === headword ? 'text-txt-primary font-semibold' : ''}`}>
               {colored ? <ToneColoredThai text={thai} pronunciation={pronunciation} /> : thai}
               {repeated && 'ๆ'}
             </SentenceWord>
           ) : (
-            <span>{thai}</span>
+            <PlainPiece thai={thai} />
           )}
         </Fragment>
       ))}

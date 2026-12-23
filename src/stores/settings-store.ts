@@ -12,6 +12,8 @@ export interface QuizSettings {
   thaiFontStyle: ThaiFontStyle;
   /** Color each Thai syllable by its tone (mid, low, falling, high, rising). */
   toneColors: boolean;
+  /** Put a space between the words of a Thai sentence, which is written without them. */
+  wordSpaces: boolean;
   /** The learner's relaxed speaking pitch (Hz), from saying a mid-tone word; null until calibrated. */
   voiceBaselineHz: number | null;
   /** "Can't listen now" leaves listening questions out until this time (ms); 0 when it isn't in use. */
@@ -36,6 +38,7 @@ const DEFAULT_SETTINGS: QuizSettings = {
   audioEnabled: true,
   thaiFontStyle: 'looped',
   toneColors: true,
+  wordSpaces: false,
   voiceBaselineHz: null,
   listeningPausedUntil: 0,
   typingPausedUntil: 0,
