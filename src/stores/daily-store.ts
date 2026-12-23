@@ -2,15 +2,18 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { QuizQuestion } from '../types/quiz';
 import { retryQuestion } from '../lib/daily-quiz';
+import { isCard, passCards, replaceQuestion } from '../lib/new-word-cards';
 import { skipType } from '../lib/practice-round';
 import type { PausableType } from '../lib/question-pause';
 import { typingQuizWords } from '../lib/quiz-generator';
+import { useProgressStore } from './progress-store';
 
 /** One day's set ("Today's set"), kept on this device so it can be left and picked up again. */
 export interface DailySession {
   date: string;
+  /** First tries in the set; cards don't count. */
   total: number;
-  /** Questions still to answer: first tries, then the retries queued behind them. */
+  /** Questions still to answer: first tries, with the cards of new words among them, then the retries queued behind them. */
   queue: QuizQuestion[];
   /** First tries answered so far; past `total`, everything in the queue is a retry. */
   answered: number;
@@ -27,6 +30,10 @@ interface DailyStore {
   answer: (correct: boolean, missedWordIds: string[]) => void;
   /** Drops the questions of this type still to answer; the set gets shorter by the first tries among them. */
   skip: (type: PausableType) => void;
+  /** Moves past this word's card, and drops the cards of words that aren't new any more. */
+  passCards: (wordId?: string) => void;
+  /** "I know this" on a card: `spare` takes the place of the word's question, or without one the set gets shorter. */
+  replaceKnown: (wordId: string, spare?: QuizQuestion) => void;
   clear: () => void;
 }
 
@@ -37,7 +44,7 @@ export const useDailyStore = create<DailyStore>()(
 
       start: (date, questions) =>
         set({
-          session: { date, total: questions.length, queue: questions, answered: 0, correct: 0, missedWordIds: [] },
+          session: { date, total: questions.filter((q) => !isCard(q)).length, queue: questions, answered: 0, correct: 0, missedWordIds: [] },
         }),
 
       answer: (correct, missedWordIds) =>
@@ -61,6 +68,21 @@ export const useDailyStore = create<DailyStore>()(
           if (!session) return {};
           const { queue, answered, total } = session;
           const left = skipType(type, queue, 0, total - answered);
+          return { session: { ...session, queue: left.questions, total: answered + left.total } };
+        }),
+
+      passCards: (wordId) =>
+        set(({ session }) => {
+          if (!session) return {};
+          return { session: { ...session, queue: passCards(session.queue, useProgressStore.getState().reviewStates, wordId) } };
+        }),
+
+      replaceKnown: (wordId, spare) =>
+        set(({ session }) => {
+          if (!session) return {};
+          const { answered, total } = session;
+          const queue = passCards(session.queue, {}, wordId);
+          const left = replaceQuestion(queue, 0, total - answered, wordId, spare);
           return { session: { ...session, queue: left.questions, total: answered + left.total } };
         }),
 

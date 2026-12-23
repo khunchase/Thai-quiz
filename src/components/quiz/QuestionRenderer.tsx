@@ -12,6 +12,7 @@ import { SpeakQuestion } from './SpeakQuestion';
 import { RuleQuestion } from './RuleQuestion';
 import { MatchQuestion, type MissedPairs } from './MatchQuestion';
 import { LetterClassQuestion } from './LetterClassQuestion';
+import { NewWordCard } from './NewWordCard';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
@@ -22,9 +23,11 @@ interface Props extends ExerciseFrame {
   onCantNow: (type: PausableType) => void;
   /** 'match' questions cover several words, so they report every word paired wrong instead of one grade. */
   onPairsAnswered?: (missed: MissedPairs) => void;
+  /** "I know this" on a new word's card. */
+  onKnown: () => void;
 }
 
-export function QuestionRenderer({ question, onMarkWord, onCantNow, onPairsAnswered, ...props }: Props) {
+export function QuestionRenderer({ question, onMarkWord, onCantNow, onPairsAnswered, onKnown, ...props }: Props) {
   switch (question.type) {
     case 'multiple-choice':
     case 'listening':
@@ -57,5 +60,7 @@ export function QuestionRenderer({ question, onMarkWord, onCantNow, onPairsAnswe
       return <RuleQuestion question={question} {...props} />;
     case 'letter-class':
       return <LetterClassQuestion question={question} {...props} />;
+    case 'new-word':
+      return <NewWordCard question={question} onKnown={onKnown} {...props} />;
   }
 }

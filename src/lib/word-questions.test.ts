@@ -5,6 +5,7 @@ import { STARTER_WORDS } from '../data/starter-words';
 import type { ReviewState } from '../types/progress';
 import type { QuizQuestion } from '../types/quiz';
 import { isExamWord } from './learner-level';
+import { isCard } from './new-word-cards';
 import { baseId, buildRound } from './practice-round';
 import { buildMultipleChoiceOptions, generateQuiz } from './quiz-generator';
 import { createInitialReviewState, scheduleNextReview } from './srs';
@@ -25,7 +26,7 @@ const learning = (id: string): ReviewState => ({
 const seen = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, learning(id)]));
 const levelOne = OPEN.filter((w) => w.level === 1).map((w) => w.id);
 const round = (states: Record<string, ReviewState>) =>
-  buildRound({ words: DECK, reviewStates: states, level: 1, examUnlocked: false, direction: 'both', listening: false, typing: false, now });
+  buildRound({ words: DECK, reviewStates: states, level: 1, examUnlocked: false, direction: 'both', listening: false, typing: false, now }).filter((q) => !isCard(q));
 const quiz = (type: QuizQuestion['type'], states: Record<string, ReviewState>) =>
   generateQuiz({ words: OPEN, reviewStates: states, sessionLength: 20, direction: 'both', forceType: type });
 

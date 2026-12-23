@@ -8,7 +8,8 @@ import { ORDER_SENTENCES } from '../data/word-order';
 import { EVERYDAY_WORDS } from '../data/word-tiers';
 import { isExamWord, levelOf } from './learner-level';
 import { generateDailyQuiz } from './daily-quiz';
-import { baseId, buildRound, practiceCounts, recentWordIds, skipType, type RoundOptions } from './practice-round';
+import { isCard } from './new-word-cards';
+import { baseId, buildRound as buildWithCards, practiceCounts, recentWordIds, skipType, type RoundOptions } from './practice-round';
 import { sentenceKey } from './seen-sentences';
 import { createInitialReviewState, scheduleNextReview } from './srs';
 import { typeableIds } from './word-questions';
@@ -55,6 +56,8 @@ function options(reviewStates: States, over: Partial<RoundOptions> = {}): RoundO
     ...over,
   };
 }
+/** The round's questions; new-word-cards.test.ts is about the cards. */
+const buildRound = (opts: RoundOptions) => buildWithCards(opts).filter((q) => !isCard(q));
 /** Builds 30 rounds, since the picks are random, and checks each. */
 function eachRound(opts: RoundOptions, check: (round: QuizQuestion[]) => void) {
   for (let i = 0; i < 30; i++) check(buildRound(opts));
@@ -82,14 +85,20 @@ function answerRight(states: States, round: QuizQuestion[], at: number): States 
 }
 
 describe('buildRound', () => {
-  it('first ever round: 10 questions, one connector, one order, the rest new level-1 words', () => {
+  it('first ever round: only 3 questions, a sentence and two level-1 words, as every word is new', () => {
     eachRound(options({}, { listening: true }), (round) => {
+      expect(round).toHaveLength(3);
+      expect(round.filter(isSentence)).toHaveLength(1);
+      expect(choices(round).map((q) => levelOf(q.word))).toEqual([1, 1]);
+    });
+  });
+
+  it('has a connector and an order sentence, in the middle and at the end', () => {
+    const states = { ...statesOf(learning, [...L1.slice(0, 12), ...CONNECTORS]), ...statesOf(resting, Object.keys(ORDER_SENTENCES)) };
+    eachRound(options(states), (round) => {
       expect(round).toHaveLength(10);
       expect(ofType(round, 'connector')).toHaveLength(1);
       expect(ofType(round, 'order')).toHaveLength(1);
-      expect(ofType(round, 'listening')).toHaveLength(0);
-      expect(choices(round).map((q) => levelOf(q.word))).toEqual(Array(8).fill(1));
-      // The sentences sit in the middle and at the end.
       expect(round.map(isSentence).flatMap((s, i) => (s ? [i + 1] : []))).toEqual([5, 10]);
       expect(new Set(round.map((q) => q.id)).size).toBe(10);
     });
@@ -98,7 +107,7 @@ describe('buildRound', () => {
   it('mixes learning, due and new within their caps', () => {
     const states = { ...statesOf(learning, L1.slice(0, 6)), ...statesOf(due, L1.slice(6, 12)) };
     eachRound(options(states), (round) => {
-      expect(mix(round, states)).toEqual({ sentences: 2, learning: 4, due: 3, fresh: 1 });
+      expect(mix(round, states)).toEqual({ sentences: 1, learning: 4, due: 3, fresh: 2 });
     });
   });
 
@@ -108,7 +117,7 @@ describe('buildRound', () => {
       ...statesOf(due, L1.slice(n, n + 6)),
     });
     const fourteen = withLearning(14);
-    eachRound(options(fourteen), (round) => expect(mix(round, fourteen).fresh).toBe(1));
+    eachRound(options(fourteen), (round) => expect(mix(round, fourteen).fresh).toBe(2));
     const fifteen = withLearning(15);
     eachRound(options(fifteen), (round) => {
       expect(round).toHaveLength(10);
@@ -128,7 +137,7 @@ describe('buildRound', () => {
       expect(mix(round, forty).fresh).toBe(0);
     });
     const twentyNine = statesOf(due, L1.slice(0, 29));
-    eachRound(options(twentyNine), (round) => expect(mix(round, twentyNine).fresh).toBe(3));
+    eachRound(options(twentyNine), (round) => expect(mix(round, twentyNine).fresh).toBe(2));
   });
 
   it("introduces the learner's own lower-level words first", () => {
@@ -163,7 +172,7 @@ describe('buildRound', () => {
   it('comes back from a long break with full rounds', () => {
     eachRound(options(statesOf(faded, L1.slice(0, 200))), (round) => {
       expect(round).toHaveLength(10);
-      expect(round.filter(isSentence)).toHaveLength(2);
+      expect(round.filter(isSentence).length).toBeGreaterThan(0);
     });
   });
 
@@ -278,7 +287,8 @@ describe('buildRound', () => {
 
   it('rotates connectors', () => {
     for (let run = 0; run < 30; run++) {
-      let states: States = {};
+      // Enough sentence words met before that the round's one new one isn't all there is to ask.
+      let states = statesOf(resting, [...CONNECTORS.slice(0, 8), ...Object.keys(ORDER_SENTENCES).slice(0, 20)]);
       let previousWordIds: string[] = [];
       const asked = new Set<string>();
       for (let i = 0; i < 12; i++) {
@@ -297,7 +307,9 @@ describe('buildRound', () => {
 
   it('spreads known connectors evenly', () => {
     for (let run = 0; run < 30; run++) {
-      let states: States = { ...statesOf(learned, CONNECTORS.slice(8)), ...statesOf(resting, CONNECTORS.slice(0, 8)) };
+      // Plenty of words being learned, so sentences don't have to fill the round.
+      const met = { ...statesOf(learning, L1), ...statesOf(learned, CONNECTORS.slice(8)) };
+      let states: States = { ...met, ...statesOf(resting, CONNECTORS.slice(0, 8)) };
       let previousWordIds: string[] = [];
       const asked: string[] = [];
       for (let i = 0; i < 4; i++) {
@@ -333,7 +345,7 @@ describe('buildRound', () => {
   });
 
   it('fills the round with sentences, half of each type, once every level-1 word is learned', () => {
-    eachRound(options(statesOf(learned, idsAt(1))), (round) => {
+    eachRound(options(statesOf(learned, [...idsAt(1), ...CONNECTORS])), (round) => {
       expect(round).toHaveLength(10);
       expect(ofType(round, 'connector')).toHaveLength(5);
       expect(ofType(round, 'order')).toHaveLength(5);
@@ -388,10 +400,10 @@ describe('skipType', () => {
 
 describe('practiceCounts', () => {
   it("counts faded words as due on the card, and only the next round's new words", () => {
-    expect(practiceCounts(options(statesOf(faded, L1.slice(0, 100))))).toEqual({ due: 100, fresh: 0 });
+    expect(practiceCounts(options(statesOf(faded, L1.slice(0, 100))))).toEqual({ due: 100, fresh: 1 });
     const mixed = { ...statesOf(learning, L1.slice(0, 6)), ...statesOf(due, L1.slice(6, 12)) };
-    expect(practiceCounts(options(mixed))).toEqual({ due: 6, fresh: 1 });
-    expect(practiceCounts(options({}))).toEqual({ due: 0, fresh: 8 });
+    expect(practiceCounts(options(mixed))).toEqual({ due: 6, fresh: 3 });
+    expect(practiceCounts(options({}))).toEqual({ due: 0, fresh: 3 });
   });
 });
 

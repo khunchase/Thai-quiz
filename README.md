@@ -53,7 +53,9 @@ account or backend required.
   Continue of the day plays today's set: 20 questions mixing multiple choice,
   word in context (fill the blank in an example sentence), typed answers,
   matching pairs, connector sentences and word order. Words come from your own
-  progress: due for review, still learning, and some new ones. Missed questions
+  progress: due for review, still learning, and some new ones. A new word is
+  shown on a card first, with its sound, meaning and an example, and its question
+  comes a few later; "I know this" skips it. Missed questions
   come back at the end until you get them right, and you can leave midway and
   pick the set up again the same day on the same device. After that, Continue
   plays rounds of 10 built from your latest answers, with missed questions

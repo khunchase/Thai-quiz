@@ -2,6 +2,7 @@ import type { Word, WordLevel } from '../types/word';
 import type { ReviewState } from '../types/progress';
 import type { Direction, QuestionType, QuizQuestion } from '../types/quiz';
 import { isExamWord, levelOf, newWordRank, newWords, practicePool } from './learner-level';
+import { addCards, changeAhead, metWordsFirst } from './new-word-cards';
 import type { PausableType } from './question-pause';
 import {
   LISTEN_ITEM_PREFIX,
@@ -27,6 +28,10 @@ const FILL_IN_SLOTS = 2;
 const LEARNING_SLOTS = 4;
 const DUE_SLOTS = 3;
 const NEW_SLOTS = 3;
+/** New words in a round, sentence words included: each gets a card first, and more would be a lot to take in. */
+const MAX_NEW = 3;
+/** How many of those the round's sentences may take, so the words of the level keep the rest. */
+const NEW_IN_SENTENCES = 1;
 /** Typed questions leave few places for the rest, so in those rounds new words and reviews are sure of this many... */
 const NEW_WITH_TYPING = 2;
 const DUE_WITH_TYPING = 1;
@@ -70,6 +75,11 @@ export function baseId(id: string): string {
   return id.slice(prefix.length);
 }
 
+/** Whether the word was never answered, so it gets a card before its question. */
+export function isNewWord({ id }: Word, reviewStates: Record<string, ReviewState>): boolean {
+  return !reviewStates[id] && !reviewStates[baseId(id)];
+}
+
 /**
  * The words answered most recently, on sight, by ear or typed, oldest first. The first round of a session has no round
  * before it to go by, so this is how it knows what today's set, or a round that was left, has just asked.
@@ -98,12 +108,17 @@ function pickRound(options: RoundOptions): RoundPicks {
   const mix = (list: Word[]) => previousLast(shuffle(list));
 
   const used = new Set<string>();
-  /** Takes up to `count` words from the front of the list, skipping any already in the round. */
-  function take(list: Word[], count: number): Word[] {
+  let newCount = 0;
+  /** Takes up to `count` words from the front of the list, skipping any already in the round and new ones over `maxNew`. */
+  function take(list: Word[], count: number, maxNew = MAX_NEW): Word[] {
     const taken: Word[] = [];
     for (const word of list) {
       if (taken.length >= count) break;
       if (used.has(baseId(word.id))) continue;
+      if (isNewWord(word, reviewStates)) {
+        if (newCount >= maxNew) continue;
+        newCount++;
+      }
       used.add(baseId(word.id));
       taken.push(word);
     }
@@ -136,18 +151,18 @@ function pickRound(options: RoundOptions): RoundPicks {
   };
   const sentences: RoundPicks['sentences'] = [];
   /** Alternates the two types; when one runs out, the other takes its place. */
-  function addSentences(count: number) {
+  function addSentences(count: number, maxNew?: number) {
     for (let i = 0; i < count; i++) {
       const turns: SentenceType[] = sentences.at(-1)?.type === 'connector' ? ['order', 'connector'] : ['connector', 'order'];
       for (const type of turns) {
-        const [word] = take(sentenceWords[type], 1);
+        const [word] = take(sentenceWords[type], 1, maxNew);
         if (!word) continue;
         sentences.push({ type, word });
         break;
       }
     }
   }
-  addSentences(SENTENCE_SLOTS);
+  addSentences(SENTENCE_SLOTS, NEW_IN_SENTENCES);
 
   let heard: Word[] = [];
   let heardDue = 0;
@@ -197,7 +212,7 @@ export function openWithAnother(round: QuizQuestion[], previousWordIds: string[]
   return lastAsked && second && baseId(first.word.id) === baseId(lastAsked) ? [second, first, ...rest] : round;
 }
 
-/** The next questions for Continue; empty only when there's nothing to ask. */
+/** The next questions for Continue, with a card ahead of each new word's; empty only when there's nothing to ask. */
 export function buildRound(options: RoundOptions): QuizQuestion[] {
   const { words, reviewStates, examUnlocked, direction, previousWordIds = [] } = options;
   const picks = pickRound(options);
@@ -212,25 +227,36 @@ export function buildRound(options: RoundOptions): QuizQuestion[] {
   const sentences = picks.sentences.flatMap(({ type, word }) => build(type, [word]));
   // A new word is met on its own first, not in a sentence.
   const fillIns = shuffle(picks.words.filter((w) => reviewStates[w.id] && contextSentences(w).length)).slice(0, FILL_IN_SLOTS);
-  const round = shuffle([
+  const isNew = (w: Word) => isNewWord(w, reviewStates);
+  const mixed = shuffle([
     ...build('multiple-choice', picks.words.filter((w) => !fillIns.includes(w))),
     ...build('context', fillIns),
     ...build('listening', picks.listening),
     ...build('typed', picks.typed),
     ...sentences.slice(SENTENCE_SLOTS),
   ]);
+  const round = metWordsFirst(mixed, isNew);
   // One sentence halfway and one at the end; splice puts them last in a shorter round.
   sentences.slice(0, SENTENCE_SLOTS).forEach((question, i) => {
     round.splice(((i + 1) * ROUND_SIZE) / SENTENCE_SLOTS - 1, 0, question);
   });
 
-  return openWithAnother(round, previousWordIds);
+  return addCards(openWithAnother(round, previousWordIds), isNew);
 }
 
-/** Takes out the questions of this type still to come, retries included. The first `total` questions are first tries. */
+/** A question to take the place of one that's skipped: about a word met before and not in `askedIds`, if there is one. */
+export function spareQuestion(options: RoundOptions, askedIds: string[]): QuizQuestion | undefined {
+  const asked = new Set(askedIds.map(baseId));
+  const previousWordIds = [...(options.previousWordIds ?? []), ...askedIds];
+  // Sound and typing stay out, as today's set has rules of its own for them.
+  return buildRound({ ...options, listening: false, typing: false, previousWordIds }).find(
+    ({ word }) => !isNewWord(word, options.reviewStates) && !asked.has(word.id)
+  );
+}
+
+/** Takes out the questions of this type still to come, retries included. See `changeAhead` for `total`. */
 export function skipType(type: PausableType, questions: QuizQuestion[], index: number, total: number) {
-  const stays = (q: QuizQuestion, i: number) => i < index || q.type !== type;
-  return { questions: questions.filter(stays), total: questions.slice(0, total).filter(stays).length };
+  return changeAhead(questions, index, total, (q) => (q.type === type ? [] : [q]));
 }
 
 /**
@@ -239,11 +265,12 @@ export function skipType(type: PausableType, questions: QuizQuestion[], index: n
  */
 export function practiceCounts(options: RoundOptions): { due: number; fresh: number } {
   const { words, reviewStates, level, examUnlocked, now = Date.now() } = options;
+  const { sentences, words: picked } = pickRound(options);
   const due = practicePool(words, reviewStates, level, examUnlocked).filter((w) => {
     const state = reviewStates[w.id];
     // Not classifyWords: it files words that have faded below 50% under learning.
     return state && !isFullyLearned(state, now) && isDue(state, now);
   }).length;
-  const fresh = pickRound(options).words.filter((w) => !reviewStates[w.id]).length;
+  const fresh = [...sentences.map((s) => s.word), ...picked].filter((w) => isNewWord(w, reviewStates)).length;
   return { due, fresh };
 }

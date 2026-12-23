@@ -3,8 +3,11 @@ import { useProgressStore } from '../stores/progress-store';
 import { runPracticeClock } from './run-practice-clock';
 import { subscribeWaitingTime, waitingSeconds } from './waiting-time';
 
-/** Counts practice time while `running` and the page is visible. Call the returned function right after saving an answer. */
-export function usePracticeClock(running: boolean): () => void {
+/**
+ * Counts practice time while `running` and the page is visible. Call the returned function right after saving an
+ * answer, or with `false` after a card, where nothing was saved.
+ */
+export function usePracticeClock(running: boolean): (saved?: boolean) => void {
   const clockRef = useRef<ReturnType<typeof runPracticeClock> | null>(null);
 
   useEffect(() => {
@@ -17,7 +20,7 @@ export function usePracticeClock(running: boolean): () => void {
     };
   }, [running]);
 
-  return useCallback(() => clockRef.current?.answer(), []);
+  return useCallback((saved = true) => (saved ? clockRef.current?.answer() : clockRef.current?.pass()), []);
 }
 
 /** Seconds practised on `day`: what's in the log, plus what's waiting to be saved with the next answer. */

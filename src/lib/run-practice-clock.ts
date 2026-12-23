@@ -6,9 +6,10 @@ import { addWaitingTime, takeWaitingTime } from './waiting-time';
 /**
  * Counts practice time while the page is visible. An answer saves it to the day's log; a pause only sets it
  * aside until the next answer, so that leaving a question never writes the progress store. It's set aside as
- * soon as the page is hidden, since a phone can kill a backgrounded app without warning.
+ * soon as the page is hidden, since a phone can kill a backgrounded app without warning. `pass` is for a "New word"
+ * card, which counts time like a question but has no answer to save.
  */
-export function runPracticeClock(): { answer: () => void; stop: () => void } {
+export function runPracticeClock(): { answer: () => void; pass: () => void; stop: () => void } {
   const clock = new PracticeClock(Date.now());
 
   const pause = () => addWaitingTime(todayKey(), clock.pause(Date.now()));
@@ -26,6 +27,7 @@ export function runPracticeClock(): { answer: () => void; stop: () => void } {
 
   return {
     answer: () => useProgressStore.getState().addPracticeSeconds(clock.answer(Date.now()), takeWaitingTime()),
+    pass: () => addWaitingTime(todayKey(), clock.answer(Date.now())),
     stop: () => {
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('pageshow', onVisibilityChange);
