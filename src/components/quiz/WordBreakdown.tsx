@@ -1,4 +1,5 @@
 import { useContext, useMemo, useState, type ReactNode } from 'react';
+import { CONNECTOR_NOTES } from '../../data/connector-usage';
 import { createPortal } from 'react-dom';
 import type { Word, WordPart } from '../../types/word';
 import { OTHER_WORDS } from '../../data/added-word-facts';
@@ -138,9 +139,27 @@ function RelatedSection({ title, rows, onOpen }: { title: string; rows?: Related
   );
 }
 
+const STYLES = { neutral: 'Neutral: fine anywhere', formal: 'Formal: mostly writing, news and speeches', spoken: 'Spoken: everyday talk' };
+
+/** A connector's style, place and closest matches. Hidden before answering, since it says which sentence it fits. */
+function UsageSection({ word }: { word: Word }) {
+  const unanswered = useContext(Unanswered);
+  const note = CONNECTOR_NOTES[word.id];
+  if (!note || unanswered) return null;
+  return (
+    <WordSection title="How to use it">
+      {[STYLES[note.style], note.place, note.differs].map((text) => (
+        <li key={text} className="px-3 py-2.5 text-[15px] leading-6">
+          {text}
+        </li>
+      ))}
+    </WordSection>
+  );
+}
+
 /**
  * Everything under a word's meaning, as equal sections: what it's made of, its tones, the words that differ only in
- * tone, similar words and opposites, then any more passed as children. A tapped word opens in a popup, unless `onOpen`
+ * tone, similar words and opposites, how to use a connector, then any more passed as children. A tapped word opens in a popup, unless `onOpen`
  * takes it.
  */
 export function WordSections({ word, onOpen, children }: { word: Word; onOpen?: (part: Word) => void; children?: ReactNode }) {
@@ -154,6 +173,7 @@ export function WordSections({ word, onOpen, children }: { word: Word; onOpen?: 
       <ToneSiblingsSection word={word} />
       <RelatedSection title="Similar words" rows={related?.similar} onOpen={open} />
       <RelatedSection title="Opposites" rows={related?.opposite} onOpen={open} />
+      <UsageSection word={word} />
       {children}
       {opened && <WordPopup word={opened} onClose={() => setOpened(null)} />}
     </div>

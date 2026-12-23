@@ -3,6 +3,7 @@ import type { QuizQuestion, Grade } from '../../types/quiz';
 import type { Word } from '../../types/word';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, GRADE_KNOWN, type ScheduleOptions } from '../../lib/srs';
 import { CONNECTOR_GROUP_LABELS, CONNECTOR_INFO, fillBlank } from '../../data/conjunctions';
+import { CONNECTOR_NOTES } from '../../data/connector-usage';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
 import { AnswerRow } from './AnswerRow';
@@ -40,6 +41,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
   const correct = selected === word.id;
   const [before, after] = sentence.thai.split('___');
   const group = question.type === 'connector' ? CONNECTOR_INFO[word.id]?.group : undefined;
+  const note = sentence.why ?? (group && CONNECTOR_NOTES[word.id].differs);
 
   function choose(wordId: string) {
     if (answered) return;
@@ -135,7 +137,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
         <UnderAnswers>
           {answered ? (
             <>
-              {group && (
+              {group && !sentence.why && (
                 <span className="text-sm">
                   Relationship: <span className="text-txt-primary font-semibold">{CONNECTOR_GROUP_LABELS[group]}</span>
                 </span>
@@ -146,6 +148,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
             <GhostButton onClick={giveUp}>I don't know</GhostButton>
           )}
         </UnderAnswers>
+        {answered && note && <p className="mt-1 rounded-lg bg-app-card px-4 py-3 text-[15px] leading-6">{note}</p>}
       </div>
 
       {detailWord && (

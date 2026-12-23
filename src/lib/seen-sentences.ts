@@ -1,9 +1,11 @@
 import { CONNECTOR_INFO } from '../data/conjunctions';
+import { CONNECTOR_COMPARISONS } from '../data/connector-usage';
 import type { OrderSentence } from '../data/word-order';
 import type { ReviewState } from '../types/progress';
 import type { QuizQuestion } from '../types/quiz';
 import type { ClozeSentence, Word } from '../types/word';
 import { shuffle } from './shuffle';
+import { isKnown } from './srs';
 
 type Sentence = ClozeSentence | OrderSentence;
 
@@ -30,6 +32,15 @@ export function seenAt(sentence: Sentence, ...states: (ReviewState | undefined)[
 /** A sentence not seen yet, or else the one seen longest ago. */
 export function nextSentence<T extends Sentence>(sentences: T[], state: ReviewState | undefined): T {
   return shuffle(sentences).sort((a, b) => seenAt(a, state) - seenAt(b, state))[0];
+}
+
+/** How often a connector's sentence is a comparison, once its meaning is known. */
+const COMPARISON_SHARE = 1 / 3;
+
+/** A sentence to ask a connector with. Telling it from the ones like it comes once its own meaning is known. */
+export function nextConnectorSentence(word: Word, state: ReviewState | undefined): ClozeSentence {
+  const compare = isKnown(state) && Math.random() < COMPARISON_SHARE;
+  return nextSentence(compare ? CONNECTOR_COMPARISONS[word.id] : CONNECTOR_INFO[word.id].sentences, state);
 }
 
 /**

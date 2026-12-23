@@ -25,6 +25,21 @@ describe('generateQuiz', () => {
     for (const q of generateQuiz(base)) expect(q.options).toHaveLength(2);
   });
 
+  it('compares a connector with the ones like it, but only once it is known', () => {
+    const words = STARTER_WORDS.filter((w) => w.id === 'conj-thus');
+    const ask = (intervalDays: number) => {
+      const state = { ...createInitialReviewState('conj-thus'), intervalDays, lastReviewedAt: Date.now() - DAY, dueAt: Date.now() };
+      const quiz = () => generateQuiz({ ...base, words, distractorWords: STARTER_WORDS, reviewStates: intervalDays ? { 'conj-thus': state } : {}, forceType: 'connector' })[0];
+      return Array.from({ length: 60 }, quiz);
+    };
+    expect(ask(0).some((q) => q.sentence!.against)).toBe(false);
+    const known = ask(20);
+    const compared = known.filter((q) => q.sentence!.against);
+    expect(compared.length).toBeGreaterThan(5);
+    expect(compared.length).toBeLessThan(40);
+    for (const q of compared) expect(q.options!.map((o) => o.word.id).sort()).toEqual(['conj-thus', ...q.sentence!.against!].sort());
+  });
+
   it('gives a listening question from a tiny pool four choices', () => {
     const [only] = STARTER_WORDS;
     const [q] = generateQuiz({ ...base, words: [only], distractorWords: STARTER_WORDS, forceType: 'listening' });

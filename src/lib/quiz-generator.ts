@@ -8,7 +8,7 @@ import { orderPicker, type OrderPick } from './grammar-points';
 import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX, toneQuizSyllables } from './tone';
 import { ruleQuizWords } from './tone-rules';
 import { classQuizWords } from './letter-classes';
-import { nextSentence, rankKnownConnectors } from './seen-sentences';
+import { nextConnectorSentence, rankKnownConnectors } from './seen-sentences';
 import { shuffle } from './shuffle';
 import { buildContextOptions, contextSentences, tooClose, typeableIds } from './word-questions';
 
@@ -112,7 +112,8 @@ export function buildMultipleChoiceOptions(
 /**
  * Four connectors for a sentence's blank: the answer plus three that express
  * a different relationship, so only one can be right. Unlearned connectors are
- * preferred as wrong answers, like the regular multiple choice.
+ * preferred as wrong answers, like the regular multiple choice. A comparison
+ * has only the connectors it compares.
  */
 export function buildConnectorOptions(
   word: Word,
@@ -120,6 +121,11 @@ export function buildConnectorOptions(
   allWords: Word[],
   reviewStates: Record<string, ReviewState>
 ): MultipleChoiceOption[] {
+  const { against } = sentence;
+  if (against) {
+    const compared = allWords.filter((w) => w.id === word.id || against.includes(w.id));
+    return shuffle(compared.map((w) => ({ text: w.thai, word: w })));
+  }
   const group = CONNECTOR_INFO[word.id]?.group;
   const excluded = new Set(sentence.alsoOk ?? []);
   const candidates = allWords.filter(
@@ -164,7 +170,7 @@ export function buildQuestions(type: Exclude<QuestionType, 'order'>, sessionWord
   switch (type) {
     case 'connector':
       return sessionWords.map((word, index) => {
-        const sentence = nextSentence(CONNECTOR_INFO[word.id].sentences, reviewStates[word.id]);
+        const sentence = nextConnectorSentence(word, reviewStates[word.id]);
         return {
           id: questionId(word, index),
           word,

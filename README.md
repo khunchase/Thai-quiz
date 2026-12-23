@@ -15,7 +15,10 @@ account or backend required.
   37 Thai conjunctions and connectors (เมื่อ, ก่อนที่, หลังจากที่, ตราบใดที่,
   เท่าที่, แม้ว่า, ก็เลย…). The English translation highlights the
   relationship ("[When] I was young…") and you pick the Thai word that fits;
-  wrong options always express a different relationship.
+  wrong options always express a different relationship. Once you know a
+  connector, about one in three of its questions is a *Which one fits?*
+  comparison with only the ones it's easily confused with (237 in all), and the
+  answer says why. A connector's card shows how to use it.
 - **Listening quiz** — hear a word with nothing written and pick its meaning
   from four choices; replay it at normal or half speed. The spelling shows
   after you answer. Words that sound the same are never offered together, and

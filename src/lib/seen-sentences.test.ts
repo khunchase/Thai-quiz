@@ -12,7 +12,10 @@ const progress = () => useProgressStore.getState();
 const CONNECTOR = Object.fromEntries(Object.entries(CONNECTOR_INFO).map(([id, { sentences }]) => [id, sentences]));
 
 beforeEach(() => progress().resetProgress());
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 it('gives every sentence of a word its own key', () => {
   for (const id of new Set([...Object.keys(CONNECTOR), ...Object.keys(ORDER_SENTENCES)])) {
@@ -23,6 +26,8 @@ it('gives every sentence of a word its own key', () => {
 
 it('asks every connector sentence once, then the one seen longest ago', () => {
   vi.useFakeTimers();
+  // No comparisons, which have sentences of their own.
+  vi.spyOn(Math, 'random').mockReturnValue(0.9);
   const [id, { length: count }] = Object.entries(CONNECTOR)[0];
   const words = STARTER_WORDS.filter((w) => w.id === id);
   const asked: string[] = [];

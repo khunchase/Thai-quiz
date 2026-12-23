@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ADDED_EXAMPLES } from './added-examples';
 import { ADDED_WORD_IDS } from './added-words';
 import { CONJUNCTION_WORDS, CONNECTOR_INFO, fillBlank } from './conjunctions';
+import { CONNECTOR_COMPARISONS, CONNECTOR_NOTES } from './connector-usage';
 import { examplesOf, withExampleSentence } from './example-sentences';
 import { MORE_EXAMPLES } from './more-examples';
 import { SECOND_EXAMPLES } from './second-examples';
@@ -47,6 +48,25 @@ describe('connector sentences', () => {
         expect(s.english.match(/\[[^\]]+\]/g)).toHaveLength(1);
         for (const id of s.alsoOk ?? []) expect(CONNECTOR_INFO).toHaveProperty(id);
       }
+    }
+  });
+});
+
+describe('connector notes and comparisons', () => {
+  it('cover every connector, with real ones to choose from and sentences of their own', () => {
+    const ids = CONJUNCTION_WORDS.map((w) => w.id).sort();
+    expect(Object.keys(CONNECTOR_NOTES).sort()).toEqual(ids);
+    expect(Object.keys(CONNECTOR_COMPARISONS).sort()).toEqual(ids);
+    const plain = new Set(ids.flatMap((id) => CONNECTOR_INFO[id].sentences.map((s) => s.thai)));
+    const all = Object.entries(CONNECTOR_COMPARISONS).flatMap(([id, list]) => list.map((s) => ({ id, ...s })));
+    expect(new Set(all.map((s) => s.id + s.thai)).size).toBe(237);
+    for (const { id, thai, against, why } of all) {
+      expect(thai.split('___'), thai).toHaveLength(2);
+      expect(plain.has(thai), thai).toBe(false);
+      expect(why).toBeTruthy();
+      expect(against!.length).toBeGreaterThan(0);
+      expect(against).not.toContain(id);
+      expect(against!.filter((other) => !ids.includes(other))).toEqual([]);
     }
   });
 });
