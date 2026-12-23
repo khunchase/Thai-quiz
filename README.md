@@ -52,7 +52,8 @@ account or backend required.
   come back at the end until you get them right, and you can leave midway and
   pick the set up again the same day on the same device. After that, Continue
   plays rounds of 10 built from your latest answers, with missed questions
-  coming back in the same way. Any single quiz is one tap
+  coming back in the same way. Sentence questions show sentences you haven't
+  seen first, then the ones you saw longest ago. Any single quiz is one tap
   away under "Practise one thing", and minutes practised count toward a daily
   goal.
 - **Both directions** — Thai script → English and English → Thai. Multiple choice
