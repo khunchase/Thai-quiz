@@ -1,4 +1,5 @@
 import type { ExampleSentence, Word } from '../types/word';
+import { ADDED_EXAMPLES } from './added-examples';
 import { MORE_EXAMPLES } from './more-examples';
 import { SECOND_EXAMPLES } from './second-examples';
 
@@ -1661,6 +1662,10 @@ const toExample = ([thai, romanization, english]: [string, string, string]): Exa
 
 /** The word with its example sentences filled in: the first one when it has none of its own, and the rest. */
 export function withExampleSentence<T extends Word>(word: T): T {
+  if (ADDED_EXAMPLES[word.id]) {
+    const [exampleSentence, ...moreExamples] = ADDED_EXAMPLES[word.id].map(toExample);
+    return { ...word, exampleSentence, moreExamples };
+  }
   const first = EXAMPLES[word.id];
   const more = [...(SECOND_EXAMPLES[word.id] ? [SECOND_EXAMPLES[word.id]] : []), ...(MORE_EXAMPLES[word.id] ?? [])];
   return {

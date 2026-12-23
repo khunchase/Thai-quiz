@@ -1,8 +1,11 @@
+import { ADDED_SENTENCE_WORDS } from './added-sentence-words';
+
 /**
  * Common words of the example sentences that aren't in the deck, with their tone-marked pronunciation in the deck's
  * style and their meaning, so they can be tone colored and tapped too. They're never asked or listed.
  */
 export const SENTENCE_WORDS: [thai: string, pronunciation: string, english: string][] = [
+  ...ADDED_SENTENCE_WORDS,
   ['ชาย', 'chaai', 'male, man'],
   ['เกิน', 'kəən', 'over, more than'],
   ['เสาร์', 'sǎu', 'Saturday'],
@@ -1251,6 +1254,13 @@ export const OTHER_MEANINGS: Record<string, [when: RegExp, pronunciation: string
   หน้า: [without('faces?|facing|looks? like|blushed|looked'), 'nâa', 'in front / next (week, year) / page / season'],
   หนู: [without('mouse|mice|rats?'), 'nǔu', 'I / you (for a child or young woman)'],
   หนัง: [without('leather'), 'nǎŋ', 'movie'],
+  คืน: [/\b(nights?|eve)\b/i, 'khɯɯn', 'night'],
+  หลอด: [/\b(tubes?|toothpaste|bulbs?)\b/i, 'lɔ̀ɔt', 'tube / light bulb'],
+  เกิด: [without('born|birth|hometowns?'), 'kə̀ət', 'to happen, to arise'],
+  ชม: [without('prais\\w*|compliment\\w*|pretty'), 'chom', 'to see, to visit (a sight)'],
+  หอม: [/\bkiss\w*\b/i, 'hɔ̌ɔm', 'to kiss (the cheek)'],
+  สนิท: [/\b(properly|complete)\b/i, 'sà nìt', 'completely, tightly'],
+  ตกลง: [/\b(fallen|coming down)\b/i, 'tòk loŋ', 'to fall down'],
   รูป: [without('monks?'), 'rûup', 'picture'],
   คัน: [without('itch|itchy|itches|itching'), 'khan', 'classifier: vehicles, umbrellas, spoons & forks'],
   ใบ: [without('leaf|leaves|sheets?'), 'bai', 'classifier: leaves, sheets & tickets, bags, hats, dishes & containers'],

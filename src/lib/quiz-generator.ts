@@ -9,7 +9,7 @@ import { ruleQuizWords } from './tone-rules';
 import { classQuizWords } from './letter-classes';
 import { nextSentence, rankKnownSentenceWords } from './seen-sentences';
 import { shuffle } from './shuffle';
-import { buildContextOptions, contextSentences, typeableIds } from './word-questions';
+import { buildContextOptions, contextSentences, tooClose, typeableIds } from './word-questions';
 
 /** Prefix for listening progress, so knowing a word by ear is scheduled apart from knowing it on sight. */
 export const LISTEN_ITEM_PREFIX = 'listen:';
@@ -97,14 +97,11 @@ export function buildMultipleChoiceOptions(
     ...byPreference(candidates.filter((w) => isKnown(reviewStates[w.id]))),
   ];
 
-  const seenText = new Set<string>([targetText(word, direction)]);
   const options: MultipleChoiceOption[] = [{ text: targetText(word, direction), word }];
   for (const candidate of distractorPool) {
     if (options.length >= 4) break;
-    const text = targetText(candidate, direction);
-    if (seenText.has(text)) continue;
-    seenText.add(text);
-    options.push({ text, word: candidate });
+    if (options.some((o) => tooClose(o.word, candidate))) continue;
+    options.push({ text: targetText(candidate, direction), word: candidate });
   }
   return shuffle(options);
 }

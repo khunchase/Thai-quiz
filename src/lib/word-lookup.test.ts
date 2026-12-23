@@ -31,6 +31,7 @@ describe('tappablePieces', () => {
     expect(meaningOf('หนู', 'หนูหิวแล้ว', "I'm hungry.")).toMatch(/^I \/ you/);
     expect(meaningOf('ก่อน', 'รอก่อนนะ', 'Stay here for now, until I call you.')).toBe('first, for now');
     expect(meaningOf('ก่อน', 'กลับก่อนมืด', 'Come home before dark.')).toBe('before');
+    expect(meaningOf('คืน', 'คืนก่อนฝนตก', 'It rained the other night.')).toBe('night');
     // The deck has a card of its own for this one.
     expect(tap('รถคันนี้แพง', 'This car is expensive.')[1].word?.id).toBe('clf-khan');
   });

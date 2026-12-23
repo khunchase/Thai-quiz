@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { ADDED_WORD_IDS } from '../data/added-words';
+import { STARTER_WORDS } from '../data/starter-words';
 import type { Word, WordLevel } from '../types/word';
 import type { ReviewState } from '../types/progress';
 import {
   currentLevel,
   isExamUnlocked,
+  isExamWord,
   knownCount,
   levelOf,
   levelToSave,
@@ -135,5 +138,41 @@ describe('exam unlock', () => {
     expect(isExamUnlocked(foundation, {}, false)).toBe(false);
     expect(isExamUnlocked(foundation, knownStates(ids(foundation)), false)).toBe(true);
     expect(isExamUnlocked([], {}, false)).toBe(false);
+  });
+});
+
+describe('words added to the app later', () => {
+  const before = STARTER_WORDS.filter((w) => !ADDED_WORD_IDS.has(w.id));
+  const added = STARTER_WORDS.filter((w) => ADDED_WORD_IDS.has(w.id));
+  const at = (list: Word[], level: WordLevel) => list.filter((w) => w.level === level && !isExamWord(w));
+  /** The first 80% of every level up to `level`. */
+  const doneTo = (level: number) =>
+    knownStates(([1, 2, 3, 4, 5] as WordLevel[]).filter((l) => l <= level).flatMap((l) => ids(at(before, l)).slice(0, Math.ceil(at(before, l).length * 0.8))));
+
+  it('move nobody down a level', () => {
+    for (const done of [0, 1, 2, 3, 4, 5]) {
+      expect([done, currentLevel(STARTER_WORDS, doneTo(done))]).toEqual([done, currentLevel(before, doneTo(done))]);
+    }
+    expect(currentLevel(STARTER_WORDS, knownStates(ids(before)))).toBe(5);
+  });
+
+  it('count toward their level once known', () => {
+    const states = doneTo(2);
+    const short = knownStates(ids(at(before, 3)).slice(0, Math.ceil(at(before, 3).length * 0.8) - 5));
+    expect(currentLevel(STARTER_WORDS, { ...states, ...short })).toBe(3);
+    expect(currentLevel(STARTER_WORDS, { ...states, ...short, ...knownStates(ids(at(added, 3)).slice(0, 5)) })).toBe(4);
+  });
+
+  it('leave the exam words open for whoever had finished levels 1-4', () => {
+    const finished = knownStates(ids(before.filter((w) => w.level && w.level <= 4 && !isExamWord(w))));
+    expect(isExamUnlocked(STARTER_WORDS, finished, false)).toBe(true);
+  });
+
+  it('come as new words once the level itself has none left', () => {
+    const fresh = (states: Record<string, ReviewState>, level: WordLevel) => newWords(STARTER_WORDS, states, level, false);
+    expect(fresh({}, 4).every((w) => w.level === 4)).toBe(true);
+    const seen = knownStates(ids(before));
+    expect(ids(fresh(seen, 4))).toEqual(ids(added.filter((w) => w.level! < 4)));
+    expect(fresh(knownStates(ids(STARTER_WORDS)), 5)).toEqual([]);
   });
 });

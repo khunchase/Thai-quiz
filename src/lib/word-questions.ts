@@ -24,11 +24,57 @@ const STOP_WORDS = new Set(
   'a an the to of in on at for be is it or and with by up out very some something someone one not formal polite informal'.split(' ')
 );
 
+/** Words that say (nearly) the same in the deck's meanings, one set per line: "summer" and "hot season" are one answer. */
+const SAME_SENSE = new Map(
+  [
+    'summer hot',
+    'winter cool',
+    'pain hurt ache achy sore',
+    'broken break shatter damaged wrecked',
+    'spoiled gone',
+    'highway expressway',
+    'always time',
+    'now nowadays present lately immediately these',
+    'soon moment',
+    'often usually tend',
+    'normal ordinary',
+    'eat consume',
+    'bargain haggle negotiate',
+    'withdraw atm',
+    'receipt slip',
+    'property estate',
+    'official staff employee servant',
+    'beach seaside',
+    'sun sunny sunshine',
+    'bathroom toilet',
+    'slowly gradually',
+    'really actually',
+    'must dont',
+    'sleep asleep',
+    'speak talk',
+    'stop quit resign',
+    'save economize',
+    'actor star',
+    'worries problem',
+    'worried worry anxious',
+    'kind helpful',
+    'relaxed relieved comfortable reassured ease',
+    'honest sincere',
+    'believe trust',
+    'same alike similar',
+    'difficult hard tough',
+    'how hows',
+    'depend depends',
+    'telephone phone smartphone',
+    'neighbor neighbours',
+  ].flatMap((line) => line.split(' ').map((token, _, set) => [token, set[0]] as const))
+);
+
 /** The words of an English meaning that carry it, e.g. "to eat (formal)" → eat. */
 function meaningTokens(english: string): string[] {
   const all = normalizeAnswer(english.replace(/[/(),-]/g, ' ')).split(' ').filter(Boolean);
   const content = all.filter((t) => !STOP_WORDS.has(t));
-  return content.length ? content : all;
+  return (content.length ? content : all).map((t) => SAME_SENSE.get(t) ?? t);
 }
 
 /** Whether two words could pass for each other, so they're never offered against each other. */

@@ -37,10 +37,13 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         // The words and their example sentences get files of their own: in one file with the code they pass the 2 MB that the
-        // service worker will save for offline use.
+        // service worker will save for offline use. Every file stays near 1 MB, which leaves room for
+        // more words. A group takes what it imports along, so the files example-sentences.ts imports go first.
         codeSplitting: {
           groups: [
-            { name: 'examples', test: /src[\\/]data[\\/](example-sentences|second-examples|more-examples)/, priority: 2 },
+            { name: 'examples', test: /src[\\/]data[\\/](example-sentences|second-examples)/, priority: 2 },
+            { name: 'more-examples', test: /src[\\/]data[\\/]more-examples/, priority: 3 },
+            { name: 'added-examples', test: /src[\\/]data[\\/]added-examples/, priority: 3 },
             { name: 'words', test: /src[\\/]data[\\/]/, priority: 1 },
           ],
         },

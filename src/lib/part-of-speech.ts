@@ -1,7 +1,8 @@
+import { ADDED_POS_BY_MEANING, ADDED_POS_GROUPS } from '../data/added-word-facts';
 import { POS_BY_MEANING, POS_GROUPS } from '../data/word-pos';
 
 const byThai = new Map<string, string>();
-for (const [pos, list] of Object.entries(POS_GROUPS)) {
+for (const [pos, list] of [...Object.entries(POS_GROUPS), ...Object.entries(ADDED_POS_GROUPS)]) {
   for (const thai of list.split(' ')) if (thai) byThai.set(thai, pos);
 }
 
@@ -24,7 +25,8 @@ export const POS_NAMES: Record<string, string> = {
 /** Short part-of-speech tag (n., v., adj. …) for a word, or null if unknown. */
 export function partOfSpeech(thai: string, english?: string): string | null {
   if (english) {
-    const exact = POS_BY_MEANING[`${thai}|${english.trim().toLowerCase()}`];
+    const key = `${thai}|${english.trim().toLowerCase()}`;
+    const exact = POS_BY_MEANING[key] ?? ADDED_POS_BY_MEANING[key];
     if (exact) return exact;
   }
   const known = byThai.get(thai);
