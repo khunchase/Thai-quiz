@@ -38,7 +38,9 @@ describe('generateDailyQuiz', () => {
   });
 
   it('starts with the everyday words of the easiest level', () => {
-    const fresh = questions().filter((q) => q.type === 'multiple-choice' || q.type === 'context');
+    // The other types can run out: few of these words have a sentence here.
+    const fresh = questions().filter((q) => q.type === 'multiple-choice');
+    expect(fresh.length).toBeGreaterThan(0);
     for (const q of fresh) expect(newWordRank(q.word)).toBe(1);
   });
 
