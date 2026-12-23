@@ -37,7 +37,7 @@ export function ToneColoredThai({ text, pronunciation }: { text: string; pronunc
   return (
     <>
       {syllables.map((s, i) => (
-        <span key={i} className={TONE_STYLE[s.tone].text} title={`${s.pronunciation} · ${TONE_LABEL[s.tone].toLowerCase()} tone`}>
+        <span key={i} className={TONE_STYLE[s.tone].text} title={`${TONE_LABEL[s.tone]} tone`}>
           {s.thai}
         </span>
       ))}

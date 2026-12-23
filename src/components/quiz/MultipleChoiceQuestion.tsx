@@ -48,14 +48,12 @@ export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, onCan
   const [pending, setPending] = useState<Pending | null>(null);
   const [reviewed, setReviewed] = useState<Record<string, ReviewStatus>>({});
   const [detailWord, setDetailWord] = useState<Word | null>(null);
-  const scriptPractice = useSettingsStore((s) => s.settings.scriptPracticeMode);
   const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
   const { word, direction, options = [] } = question;
 
   const correctText = direction === 'th-en' ? word.english : word.thai;
   const listening = question.type === 'listening';
   const answered = !!selected;
-  const showRomanization = direction === 'th-en' && (listening || !scriptPractice);
 
   useEffect(() => {
     if (listening) speakThai(word.thai);
@@ -125,9 +123,14 @@ export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, onCan
         {direction === 'en-th' ? (
           <StageMeaning text={word.english} />
         ) : (
-          (!listening || answered) && <StageWord text={word.thai} pronunciation={word.pronunciation} />
+          // What's still to come keeps its room, so nothing moves when it's shown.
+          <>
+            <div className={`w-full ${listening && !answered ? 'invisible' : ''}`}>
+              <StageWord text={word.thai} pronunciation={word.pronunciation} />
+            </div>
+            <Romanization word={word} className={answered ? '' : 'invisible'} />
+          </>
         )}
-        {showRomanization && (!listening || answered) && <Romanization word={word} />}
       </WordStage>
       <div className="flex flex-col">
         <div className="flex flex-col gap-2">

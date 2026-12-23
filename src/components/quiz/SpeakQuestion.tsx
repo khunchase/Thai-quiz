@@ -227,7 +227,8 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
     >
       <WordStage label="Say it with the right tone">
         <StageWord text={word.thai} pronunciation={word.pronunciation} />
-        <Romanization word={word} />
+        {/* Its room is kept until it's shown, so nothing moves. */}
+        <Romanization word={word} className={done ? '' : 'invisible'} />
         {/* Left out while finding the pitch, so the mic and Not now fit on a small phone. */}
         {!needsCalibration && (
           <>

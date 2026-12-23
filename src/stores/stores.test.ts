@@ -201,6 +201,7 @@ describe('settings', () => {
 
   it('keeps saved settings from before the new ones existed, and fills those in', async () => {
     const saved = {
+      // No longer a setting, but still in older copies.
       scriptPracticeMode: true,
       audioEnabled: false,
       thaiFontStyle: 'loopless',

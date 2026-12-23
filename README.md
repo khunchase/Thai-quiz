@@ -85,8 +85,8 @@ account or backend required.
   color. A question never shows the tone it asks for before you answer.
 - **Dark and light looks** — a warm dark look and a bright light one. Pick
   either in Settings, or let the app match your phone.
-- **Thai script practice mode** — hides romanization hints so you read the
-  Thai script directly.
+- **Thai script first** — a question shows only the Thai script; the
+  pronunciation appears once you answer.
 - **Progress dashboard** — level/XP bar, day streak, 7-day activity chart,
   and words known by level.
 
