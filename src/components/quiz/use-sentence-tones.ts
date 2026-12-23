@@ -1,6 +1,8 @@
 import { useCallback, useMemo } from 'react';
-import { useAllWords } from '../../stores/deck-store';
+import { oncePer, useAllWords } from '../../stores/deck-store';
 import { buildToneDictionary, sentencePieces, type SentencePiece } from '../../lib/sentence-tones';
+
+const dictionaryFor = oncePer(buildToneDictionary);
 
 /**
  * Splits a Thai sentence (written without spaces) into the words it knows, each with its tone-marked pronunciation,
@@ -8,8 +10,7 @@ import { buildToneDictionary, sentencePieces, type SentencePiece } from '../../l
  * browsers lack: guessing where words end colors them wrong, so there the sentence stays plain.
  */
 export function useSentenceTones(): (text: string) => SentencePiece[] {
-  const words = useAllWords();
-  const dict = useMemo(() => buildToneDictionary(words), [words]);
+  const dict = dictionaryFor(useAllWords());
   const segmenter = useMemo(() => {
     try {
       return new Intl.Segmenter('th', { granularity: 'word' });

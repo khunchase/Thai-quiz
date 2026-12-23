@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Word } from '../../types/word';
 import { examplesOf } from '../../data/example-sentences';
 import { TONE_SET_EXTRAS } from '../../data/tone-sets';
@@ -12,6 +12,7 @@ import { AudioButton } from './AudioButton';
 import { ExampleLine, WordDetailsRow } from './ItemSheet';
 import { SyllableRow } from './ToneExplanation';
 import { useWordLookup } from './use-word-lookup';
+import { WordPopup } from './WordBreakdown';
 
 const NOTES_SHOWN = 4;
 
@@ -30,6 +31,8 @@ export function TypedAnswerResult({ word, typed, correct }: Props) {
   const comparison = useMemo(() => (typed ? compareSpelling(typed, word) : null), [typed, word]);
   const syllables = useMemo(() => (correct ? null : explainTones(word.thai, word.pronunciation)), [correct, word]);
   const example = examplesOf(word)[0];
+  /** A word of the example, tapped to see its card. */
+  const [opened, setOpened] = useState<Word | null>(null);
 
   // Typing may have scrolled the question up, and an iPhone also moves the whole page to clear its keyboard.
   useLayoutEffect(() => {
@@ -97,7 +100,7 @@ export function TypedAnswerResult({ word, typed, correct }: Props) {
       {example && (
         <Panel title="Example">
           <div className="py-2">
-            <ExampleLine word={word} example={example} />
+            <ExampleLine word={word} example={example} onOpen={setOpened} />
           </div>
         </Panel>
       )}
@@ -105,6 +108,7 @@ export function TypedAnswerResult({ word, typed, correct }: Props) {
       <div className="pb-3">
         <WordDetailsRow word={word} />
       </div>
+      {opened && <WordPopup word={opened} onClose={() => setOpened(null)} />}
     </>
   );
 }

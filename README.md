@@ -77,6 +77,11 @@ account or backend required.
 - **Word breakdowns** — compound words list the smaller words they're made
   of under the word's details (น้ำตก → น้ำ water, ตก fall), for about 750
   words. Tap a part to open its own card.
+- **Similar words and opposites** — about 1,300 words list others close to
+  them, with how each differs, and their opposites. Tap one to open its card.
+  A question's hint leaves them out until you answer.
+- **Tappable sentences** — tap any word of an example sentence to open its
+  card. In Fill in and Sentences questions this works once you've answered.
 - **Classifiers** — the back of a noun's flashcard (and its details sheet)
   shows the classifier used to count it, with an example: หมา → ตัว
   (หมา สอง ตัว, two dogs). About 370 nouns are mapped to 38 classifiers

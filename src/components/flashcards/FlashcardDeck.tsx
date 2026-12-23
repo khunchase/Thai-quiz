@@ -178,7 +178,7 @@ function FlashcardFace({ word, flipped, onFlip, onSwipe }: FaceProps) {
         }}
         onPointerDownCapture={(e) => {
           // Noted now: by onTap the button may have redrawn, and what was tapped is no longer inside it.
-          pressedButton.current = e.target instanceof Element && e.target.closest('button') !== null;
+          pressedButton.current = e.target instanceof Element && e.target.closest('button, [role=button]') !== null;
         }}
         onTap={() => {
           if (wasDragging.current) return;
