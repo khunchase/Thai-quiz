@@ -14,6 +14,7 @@ import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX } from '../../lib/tone';
 import { isSetFinished } from '../../lib/use-daily-set';
 import { roundOptions } from '../../lib/use-learner';
 import { usePracticeClock, usePracticeSeconds } from '../../lib/use-practice-clock';
+import { buildWorkOnRound } from '../../lib/work-on';
 import { useAllWords } from '../../stores/deck-store';
 import { useQuizActive } from '../../stores/navigation-store';
 import { displayedStreak, useProgressStore, type SavedAnswer } from '../../stores/progress-store';
@@ -40,13 +41,17 @@ const ITEM_PREFIX: Partial<Record<DrillMode, string>> = {
 };
 
 interface Props {
-  /** 'continue' plays today's set first (opened by `openDailySet`), then rounds of 10. */
-  mode: 'continue' | DrillMode;
+  /**
+   * 'continue' plays today's set first (opened by `openDailySet`), then rounds of 10. 'work-on' plays rounds of the
+   * words on Progress. Any other mode asks one question type for as long as there's something to ask.
+   */
+  mode: 'continue' | 'work-on' | DrillMode;
   onExit: () => void;
 }
 
 /** Runs questions until Back, Done, or nothing is left to ask. */
 export function PracticeSession({ mode, onExit }: Props) {
+  const inRounds = mode === 'continue' || mode === 'work-on';
   const words = useAllWords();
   const recordAnswer = useProgressStore((s) => s.recordAnswer);
   const streak = useProgressStore((s) => displayedStreak(s));
@@ -73,11 +78,12 @@ export function PracticeSession({ mode, onExit }: Props) {
   const markAnswer = usePracticeClock(asking);
   useQuizActive(asking);
 
-  /** A round for Continue or a batch for a drill, picked from the latest answers. `lastIds`: the questions before it, if any. */
+  /** A round, or a batch for a drill, picked from the latest answers. `lastIds`: the questions before it, if any. */
   function nextQuestions(lastIds?: string[]): QuizQuestion[] {
     const { settings } = useSettingsStore.getState();
     const options = roundOptions(words, useProgressStore.getState().reviewStates, settings, hasThaiVoice());
     if (mode === 'continue') return buildRound({ ...options, previousWordIds: lastIds ?? options.previousWordIds });
+    if (mode === 'work-on') return buildWorkOnRound(options, useProgressStore.getState().dailyLog);
 
     const { reviewStates, level, examUnlocked, direction } = options;
     const anyLevel = mode === 'connector' || mode === 'order';
@@ -138,10 +144,10 @@ export function PracticeSession({ mode, onExit }: Props) {
       if (correct) setCorrectCount((n) => n + 1);
       else setMissedIds((ids) => [...ids, baseId(wordId)]);
     }
-    const askAgain = mode === 'continue' && !correct;
+    const askAgain = inRounds && !correct;
     if (askAgain) setQuestions([...questions, retryQuestion(questions[index])]);
     if (askAgain || index + 1 < questions.length) setIndex(index + 1);
-    else if (mode === 'continue') setStage('round-done');
+    else if (inRounds) setStage('round-done');
     else play(nextQuestions(questions.map((q) => q.word.id)));
   }
 
@@ -213,8 +219,8 @@ export function PracticeSession({ mode, onExit }: Props) {
     <QuestionRenderer
       key={question.id}
       question={question}
-      title={mode === 'continue' ? 'Practice' : drillTitle(mode)}
-      subtitle={mode === 'continue' ? position : undefined}
+      title={inRounds ? 'Practice' : drillTitle(mode)}
+      subtitle={inRounds ? position : undefined}
       onExit={onExit}
       onNext={handleNext}
       onAnswered={handleAnswered}

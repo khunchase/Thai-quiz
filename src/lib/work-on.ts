@@ -1,0 +1,112 @@
+import type { Word } from '../types/word';
+import type { DailyLogEntry, ReviewState } from '../types/progress';
+import type { QuestionType, QuizQuestion } from '../types/quiz';
+import { CONNECTOR_INFO } from '../data/conjunctions';
+import { ORDER_SENTENCES } from '../data/word-order';
+import { daysBetweenKeys, todayKey } from './date-utils';
+import { isExamWord } from './learner-level';
+import { DRILLS } from './practice-modes';
+import { ROUND_SIZE, baseId, type RoundOptions } from './practice-round';
+import { buildQuestions, listeningQuizWords, typingQuizWords, wordsToType } from './quiz-generator';
+import { shuffle } from './shuffle';
+import { isFullyLearned } from './srs';
+import { contextSentences } from './word-questions';
+
+// The "Work on these" part of Progress: what was missed lately, and a round that asks it.
+
+type DailyLog = Record<string, DailyLogEntry>;
+
+const RECENT_DAYS = 30;
+const MAX_PAIRS = 3;
+const MIN_MIX_UPS = 2;
+/** Fewer answers than this say little about a question type. */
+const MIN_ANSWERS = 20;
+
+function recentDays(dailyLog: DailyLog, now: number): DailyLogEntry[] {
+  const today = todayKey(new Date(now));
+  return Object.values(dailyLog).filter((day) => daysBetweenKeys(day.date, today) < RECENT_DAYS);
+}
+
+function recentMistakes(dailyLog: DailyLog, now: number) {
+  return recentDays(dailyLog, now).flatMap((day) => day.mistakes ?? []);
+}
+
+/** Each key with how many times it's there, the most frequent first, then the latest. */
+function countKeys(entries: { key: string; at: number }[]): { key: string; count: number }[] {
+  const byKey = new Map<string, { key: string; count: number; at: number }>();
+  for (const { key, at } of entries) {
+    const seen = byKey.get(key);
+    byKey.set(key, { key, count: (seen?.count ?? 0) + 1, at: Math.max(seen?.at ?? 0, at) });
+  }
+  return [...byKey.values()].sort((a, b) => b.count - a.count || b.at - a.at);
+}
+
+/**
+ * Up to a round of words, worst first: the ones missed most lately, on sight, by ear or typed, then the ones with the
+ * most lapses. Words now at 100% are left out. Tone and speaking mistakes don't count: the word itself may be known.
+ */
+export function wordsToWorkOn(
+  words: Word[],
+  reviewStates: Record<string, ReviewState>,
+  dailyLog: DailyLog,
+  now = Date.now()
+): Word[] {
+  const byId = new Map(words.filter((w) => !isFullyLearned(reviewStates[w.id], now)).map((w) => [w.id, w]));
+  const missed = countKeys(recentMistakes(dailyLog, now).map((m) => ({ key: baseId(m.w), at: m.at }))).flatMap(
+    ({ key }) => byId.get(key) ?? []
+  );
+  const lapses = (w: Word) => reviewStates[w.id]?.lapses ?? 0;
+  const lapsed = [...byId.values()].filter(lapses).sort((a, b) => lapses(b) - lapses(a));
+  return [...new Set([...missed, ...lapsed])].slice(0, ROUND_SIZE);
+}
+
+/** Pairs of words taken for each other at least twice lately, whichever of the two was asked. */
+export function mixedUpPairs(words: Word[], dailyLog: DailyLog, now = Date.now()): [Word, Word][] {
+  const byId = new Map(words.map((w) => [w.id, w]));
+  const mixUps = recentMistakes(dailyLog, now).flatMap(({ w, a, at }) => {
+    const pair = [baseId(w), baseId(a ?? '')];
+    // An answer that isn't a word's id is something typed, a tone or a letter class.
+    return pair.every((id) => byId.has(id)) ? [{ key: pair.sort().join(' '), at }] : [];
+  });
+  return countKeys(mixUps)
+    .filter(({ count }) => count >= MIN_MIX_UPS)
+    .slice(0, MAX_PAIRS)
+    .map(({ key }) => key.split(' ').map((id) => byId.get(id)!) as [Word, Word]);
+}
+
+/** The Practice menu's quiz with the lowest share of right first tries lately; null until two have enough answers. */
+export function weakestQuiz(dailyLog: DailyLog, now = Date.now()): { label: string; right: number; asked: number } | null {
+  const days = recentDays(dailyLog, now);
+  const sum = (type: QuestionType, i: 0 | 1) =>
+    days.reduce((total, day) => total + (day.firstTries?.[type]?.[i] ?? 0), 0);
+  const scores = DRILLS.map(({ id, label }) => ({ label, asked: sum(id, 0), right: sum(id, 1) }))
+    .filter((s) => s.asked >= MIN_ANSWERS)
+    .sort((a, b) => a.right / a.asked - b.right / b.asked);
+  return scores.length >= 2 ? scores[0] : null;
+}
+
+/** One question for each word to work on, spread over the question types that can ask it. */
+export function buildWorkOnRound(options: RoundOptions, dailyLog: DailyLog): QuizQuestion[] {
+  const { words, reviewStates, examUnlocked, direction, listening, typing, now } = options;
+  const allWords = examUnlocked ? words : words.filter((w) => !isExamWord(w));
+  const typeable = new Set(typing ? wordsToType(allWords, reviewStates, now).map((w) => baseId(w.id)) : []);
+
+  function typesFor(word: Word): QuestionType[] {
+    const types: QuestionType[] = ORDER_SENTENCES[word.id] ? ['order'] : [];
+    if (CONNECTOR_INFO[word.id]) return [...types, 'connector'];
+    types.push('multiple-choice');
+    if (contextSentences(word).length) types.push('context');
+    if (typeable.has(word.id)) types.push('typed');
+    if (listening) types.push('listening');
+    return types;
+  }
+
+  const timesUsed = new Map<QuestionType, number>();
+  const used = (type: QuestionType) => timesUsed.get(type) ?? 0;
+  return shuffle(wordsToWorkOn(words, reviewStates, dailyLog, now)).flatMap((word) => {
+    const type = shuffle(typesFor(word)).sort((a, b) => used(a) - used(b))[0];
+    timesUsed.set(type, used(type) + 1);
+    const asked = type === 'typed' ? typingQuizWords([word]) : type === 'listening' ? listeningQuizWords([word]) : [word];
+    return buildQuestions(type, asked, { allWords, reviewStates, direction });
+  });
+}

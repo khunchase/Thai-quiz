@@ -93,7 +93,9 @@ account or backend required.
 - **Thai script first** — a question shows only the Thai script; the
   pronunciation appears once you answer.
 - **Progress dashboard** — level/XP bar, day streak, 7-day activity chart,
-  and words known by level.
+  and words known by level. "Work on these" at the top lists the words missed
+  most in the last 30 days, with a button to practise them, the words often
+  mixed up with each other, and the quiz with the lowest score.
 
 ## Stack
 
