@@ -41,6 +41,12 @@ function App() {
       };
       check();
       document.addEventListener('visibilitychange', check);
+      // The callback above misses versions that come after one that failed to save, so watch who is in charge too.
+      let hadVersion = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (hadVersion) usePwaStore.setState({ updateReady: true });
+        hadVersion = true;
+      });
     },
   });
 
