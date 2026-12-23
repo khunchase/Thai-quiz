@@ -11,12 +11,11 @@ import { ProgressBar } from '../ui/ProgressBar';
 import { ChevronDownIcon, CloseIcon } from '../ui/icons';
 import { AudioButton } from './AudioButton';
 import { FontToggle } from './FontToggle';
-import { BreakdownHeadword, WordBreakdown } from './WordBreakdown';
+import { BreakdownHeadword, WordSections } from './WordBreakdown';
 import { ClassifierNote } from './ClassifierNote';
-import { classifierFor } from '../../data/classifiers';
 import { examplesOf } from '../../data/example-sentences';
-import { ToneSiblingsSection } from './ToneSiblings';
 import { PosTag } from './PosTag';
+import { WordSection } from './WordSection';
 import { Romanization } from './Romanization';
 import { TonesHidden, useHiddenToneClasses } from './tones-hidden';
 
@@ -195,12 +194,10 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
   );
 }
 
-/** Everything about a word: headword, pronunciation, meaning, parts, classifier and example. */
+/** Everything about a word: headword, pronunciation, meaning, then a section each for its parts, tones, classifier and more. */
 export function WordDetails({ word }: { word: Word }) {
-  const hasBreakdown = !!word.breakdown && word.breakdown.length >= 2;
-
   return (
-    <div className={`flex flex-col ${useHiddenToneClasses()}`}>
+    <div className={`flex flex-col pb-5 ${useHiddenToneClasses()}`}>
       <div className="flex flex-col items-center gap-3 pt-4 pb-6">
         <BreakdownHeadword word={word} className="text-5xl font-medium! leading-snug!" />
         <Romanization word={word} />
@@ -210,25 +207,10 @@ export function WordDetails({ word }: { word: Word }) {
         </div>
       </div>
 
-      {hasBreakdown && (
-        <div className="border-t border-border py-5">
-          <WordBreakdown word={word} />
-        </div>
-      )}
-
-      {classifierFor(word) && (
-        <DetailSection title="Classifier">
-          <ClassifierNote word={word} align="left" />
-        </DetailSection>
-      )}
-
-      <ToneSiblingsSection word={word} className="border-t border-border py-5" />
-
-      {word.exampleSentence && (
-        <DetailSection title="Examples">
-          <ExampleLines word={word} />
-        </DetailSection>
-      )}
+      <WordSections word={word}>
+        <ClassifierNote word={word} />
+        <ExamplesSection word={word} />
+      </WordSections>
     </div>
   );
 }
@@ -256,43 +238,37 @@ export function WordDetailsRow({ word }: { word: Word }) {
   );
 }
 
-function DetailSection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="border-t border-border py-5 first:border-t-0">
-      <div className="text-lg font-semibold mb-3">{title}</div>
-      {children}
-    </div>
-  );
-}
-
 /** How many examples show before the rest are asked for. */
 const EXAMPLES_SHOWN = 2;
 
 /** The word's example sentences, one under the other. */
-export function ExampleLines({ word }: { word: Word }) {
+export function ExamplesSection({ word }: { word: Word }) {
   const [all, setAll] = useState(false);
+  if (!word.exampleSentence) return null;
   const examples = examplesOf(word);
   const hidden = all ? 0 : Math.max(0, examples.length - EXAMPLES_SHOWN);
   return (
-    <div className="flex flex-col gap-5">
+    <WordSection title="Examples">
       {examples.slice(0, examples.length - hidden).map((example) => (
         <ExampleLine key={example.thai} word={word} example={example} />
       ))}
       {hidden > 0 && (
-        <button
-          type="button"
-          onClick={(e) => {
-            // A flashcard flips when it's tapped.
-            e.stopPropagation();
-            setAll(true);
-          }}
-          className="min-h-11 -my-2 self-start flex items-center gap-1 text-[15px] font-medium text-txt-secondary"
-        >
-          {hidden} more
-          <ChevronDownIcon className="w-5 h-5" />
-        </button>
+        <li>
+          <button
+            type="button"
+            onClick={(e) => {
+              // A flashcard flips when it's tapped.
+              e.stopPropagation();
+              setAll(true);
+            }}
+            className="w-full min-h-11 px-3 flex items-center gap-1 -outline-offset-2! text-[15px] font-medium text-txt-secondary"
+          >
+            {hidden} more
+            <ChevronDownIcon className="w-5 h-5" />
+          </button>
+        </li>
       )}
-    </div>
+    </WordSection>
   );
 }
 
@@ -302,7 +278,7 @@ function ExampleLine({ word, example }: { word: Word; example: ExampleSentence }
   const pieces = example.thai.split(word.thai);
 
   return (
-    <div className="flex items-start gap-3">
+    <li className="flex items-start gap-2 pl-3 pr-2 py-3">
       <div className="flex-1 min-w-0">
         <div className={`${singleThaiFontClass(fontStyle)} text-2xl leading-normal text-txt-secondary`}>
           {pieces.map((piece, i) => (
@@ -315,7 +291,7 @@ function ExampleLine({ word, example }: { word: Word; example: ExampleSentence }
         <div className="text-txt-secondary text-[15px] leading-5 mt-1">{example.romanization}</div>
         <div className="text-base mt-1">{example.english}</div>
       </div>
-      <AudioButton text={example.thai} className="shrink-0" />
-    </div>
+      <AudioButton text={example.thai} />
+    </li>
   );
 }
