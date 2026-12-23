@@ -116,7 +116,8 @@ function ToneReason({ s, thaiFont }: { s: SyllableTone; thaiFont: string }) {
   );
 }
 
-export function SyllableRow({ s, thaiFont }: { s: SyllableTone; thaiFont: string }) {
+/** One syllable's tone and the reason for it, with its vowel too when that's given. */
+export function SyllableRow({ s, thaiFont, vowel }: { s: SyllableTone; thaiFont: string; vowel?: string }) {
   return (
     <span className="flex items-start gap-3 py-3 border-t border-border first:border-t-0">
       <span className={`${thaiFont} shrink-0 min-w-12 text-[27px] font-medium leading-10 ${TONE_STYLE[s.tone].text}`}>
@@ -127,6 +128,7 @@ export function SyllableRow({ s, thaiFont }: { s: SyllableTone; thaiFont: string
           <span className="text-txt-primary font-medium">{s.pronunciation}</span>
           <ToneChip tone={s.tone} />
         </span>
+        {vowel && <span className="text-txt-secondary text-sm leading-relaxed">Vowel: {vowel}</span>}
         <ToneReason s={s} thaiFont={thaiFont} />
       </span>
     </span>
