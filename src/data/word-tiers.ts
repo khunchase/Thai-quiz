@@ -1,4 +1,4 @@
-import { ADDED_EVERYDAY_WORDS } from './added-word-facts';
+import { ADDED_EVERYDAY_WORDS, ADDED_LESS_COMMON_WORDS } from './added-word-facts';
 
 /** How useful each word is in daily life, so the most useful new ones come first. */
 const ids = (list: string) => list.trim().split(/\s+/);
@@ -73,8 +73,8 @@ export const EVERYDAY_WORDS = new Set([
 ]);
 
 /** Worth knowing, but not often needed. */
-export const LESS_COMMON_WORDS = new Set(
-  ids(`
+export const LESS_COMMON_WORDS = new Set([
+  ...ids(`
   greet-bye fam-olderbro fam-youngersis fam-grandpa fam-grandma food-tea color-red color-blue color-green color-yellow
   color-black color-white color-orange color-pink verb-love place-school animal-dog animal-cat animal-elephant
   animal-bird animal-snake animal-tiger animal-cow animal-monkey adj-cold pron-they body-head body-hair body-face
@@ -139,5 +139,6 @@ export const LESS_COMMON_WORDS = new Set(
   work-overtime clf-lem clf-daam clf-laŋ clf-hɛŋ clf-lam clf-kha-buuan clf-ton clf-dɔɔk clf-duuaŋ clf-sen clf-phɛn
   clf-phɯɯn clf-woŋ clf-baan clf-sii clf-cha-bap clf-ruup conj-until-past conj-as-long-as conj-unless conj-in-case
   conj-otherwise conj-so-that conj-despite conj-instead conj-as-much-as conj-as-if conj-no-matter
-`)
-);
+`),
+  ...ADDED_LESS_COMMON_WORDS,
+]);

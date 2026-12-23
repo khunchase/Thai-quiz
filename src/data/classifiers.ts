@@ -60,6 +60,8 @@ export const CLASSIFIERS: Record<string, Classifier> = {
   มวน: { thai: 'มวน', romanization: 'muuan', pronunciation: 'muuan', usedFor: 'cigarettes', example: { thai: 'บุหรี่ หนึ่ง มวน', romanization: 'bu rii nɯŋ muuan', english: 'one cigarette' } },
   งาน: { thai: 'งาน', romanization: 'ŋaan', pronunciation: 'ŋaan', usedFor: 'events: parties, weddings, festivals', example: { thai: 'งานเลี้ยง สอง งาน', romanization: 'ŋaan liiaŋ sɔɔŋ ŋaan', english: 'two parties' } },
   เรื่อง: { thai: 'เรื่อง', romanization: 'rɯɯaŋ', pronunciation: 'rɯ̂ɯaŋ', usedFor: 'stories: news, films, novels', example: { thai: 'ข่าว สาม เรื่อง', romanization: 'khaau saam rɯɯaŋ', english: 'three news stories' } },
+  องค์: { thai: 'องค์', romanization: 'oŋ', pronunciation: 'oŋ', usedFor: 'Buddha images, amulets', example: { thai: 'พระพุทธรูป สาม องค์', romanization: 'phra phut tha ruup saam oŋ', english: 'three Buddha statues' } },
+  หัว: { thai: 'หัว', romanization: 'huua', pronunciation: 'hǔua', usedFor: 'onions, garlic, cabbages', example: { thai: 'หัวหอม สอง หัว', romanization: 'huua hɔɔm sɔɔŋ huua', english: 'two onions' } },
   คำ: { thai: 'คำ', romanization: 'kham', pronunciation: 'kham', usedFor: 'words', example: { thai: 'คำศัพท์ สิบ คำ', romanization: 'kham sap sip kham', english: 'ten vocabulary words' } },
 };
 
@@ -184,7 +186,7 @@ const LEVEL_3 = new Set(['ขบวน', 'ดวง', 'ข้าง', 'สาย
 /** Already in the deck (shopping words ชิ้น and อัน, moved to this category with their ids kept). */
 const ALREADY_IN_DECK = new Set(['ชิ้น', 'อัน']);
 /** Only shown on the words they count; a card of their own would need its own example sentences. */
-const WITHOUT_CARD = new Set(['ทาง', 'ไม้', 'มวน', 'งาน', 'เรื่อง', 'คำ']);
+const WITHOUT_CARD = new Set(['ทาง', 'ไม้', 'มวน', 'งาน', 'เรื่อง', 'คำ', 'องค์', 'หัว']);
 
 /** The classifiers themselves as study words, most common first, for the Classifiers category. */
 export const CLASSIFIER_WORDS: Word[] = Object.values(CLASSIFIERS)

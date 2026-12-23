@@ -171,7 +171,7 @@ describe('words added to the app later', () => {
   it('come as new words once the level itself has none left', () => {
     const fresh = (states: Record<string, ReviewState>, level: WordLevel) => newWords(STARTER_WORDS, states, level, false);
     expect(fresh({}, 4).every((w) => w.level === 4)).toBe(true);
-    const seen = knownStates(ids(before));
+    const seen = knownStates(ids([...before, ...at(added, 4)]));
     expect(ids(fresh(seen, 4))).toEqual(ids(added.filter((w) => w.level! < 4)));
     expect(fresh(knownStates(ids(STARTER_WORDS)), 5)).toEqual([]);
   });

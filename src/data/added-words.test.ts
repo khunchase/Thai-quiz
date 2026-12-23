@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { partOfSpeech } from '../lib/part-of-speech';
-import { ADDED_EVERYDAY_WORDS, ADDED_WORD_CLASSIFIERS, OTHER_WORDS } from './added-word-facts';
+import { ADDED_EVERYDAY_WORDS, ADDED_LESS_COMMON_WORDS, ADDED_WORD_CLASSIFIERS, OTHER_WORDS } from './added-word-facts';
 import { ADDED_WORDS, ADDED_WORD_IDS } from './added-words';
 import { CLASSIFIERS, CLASSIFIER_WORDS, classifierFor } from './classifiers';
 import { EXTRA_BREAKDOWNS } from './extra-breakdowns';
@@ -10,14 +10,14 @@ import { BLOCK_GLOSSARY } from './word-order';
 const bare = (thai: string) => thai.replace(/\s+/g, '').normalize('NFC');
 
 describe('added words', () => {
-  it('are 500 more, after every first word, with ids and spellings of their own', () => {
-    expect(ADDED_WORD_IDS.size).toBe(500);
-    expect(STARTER_WORDS.slice(-500)).toEqual(ADDED_WORDS);
-    const first = STARTER_WORDS.slice(0, -500);
+  it('are 1,000 more, after every first word, with ids and spellings of their own', () => {
+    expect(ADDED_WORD_IDS.size).toBe(1000);
+    expect(STARTER_WORDS.slice(-1000)).toEqual(ADDED_WORDS);
+    const first = STARTER_WORDS.slice(0, -1000);
     expect(first.filter((w) => ADDED_WORD_IDS.has(w.id))).toEqual([]);
     const spelled = new Set(first.map((w) => bare(w.thai)));
     expect(ADDED_WORDS.filter((w) => spelled.has(bare(w.thai))).map((w) => w.id)).toEqual([]);
-    expect(new Set(ADDED_WORDS.map((w) => bare(w.thai))).size).toBe(500);
+    expect(new Set(ADDED_WORDS.map((w) => bare(w.thai))).size).toBe(1000);
   });
 
   it('have a level, a part of speech, and parts that spell them', () => {
@@ -33,7 +33,7 @@ describe('added words', () => {
 
   it('are the words the other lists name', () => {
     const counted = Object.values(ADDED_WORD_CLASSIFIERS).flat();
-    expect([...ADDED_EVERYDAY_WORDS, ...counted].filter((id) => !ADDED_WORD_IDS.has(id))).toEqual([]);
+    expect([...ADDED_EVERYDAY_WORDS, ...ADDED_LESS_COMMON_WORDS, ...counted].filter((id) => !ADDED_WORD_IDS.has(id))).toEqual([]);
     expect(Object.keys(ADDED_WORD_CLASSIFIERS).filter((c) => !CLASSIFIERS[c])).toEqual([]);
     expect(classifierFor(ADDED_WORDS.find((w) => w.thai === 'หมูปิ้ง')!)?.thai).toBe('ไม้');
   });
