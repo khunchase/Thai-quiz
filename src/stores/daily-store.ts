@@ -4,6 +4,7 @@ import type { QuizQuestion } from '../types/quiz';
 import { retryQuestion } from '../lib/daily-quiz';
 import { skipType } from '../lib/practice-round';
 import type { PausableType } from '../lib/question-pause';
+import { typingQuizWords } from '../lib/quiz-generator';
 
 /** One day's set ("Today's set"), kept on this device so it can be left and picked up again. */
 export interface DailySession {
@@ -68,6 +69,13 @@ export const useDailyStore = create<DailyStore>()(
     {
       name: 'thai-quiz-daily',
       storage: createJSONStorage(() => localStorage),
+      version: 1,
+      // Sets saved as v0 asked typed questions under the word's own id, from before typing had its own score.
+      migrate: (persisted) => {
+        const { session } = persisted as Pick<DailyStore, 'session'>;
+        const queue = session?.queue.map((q) => (q.type === 'typed' ? { ...q, word: typingQuizWords([q.word])[0] } : q));
+        return { session: session && { ...session, queue } } as DailyStore;
+      },
     }
   )
 );

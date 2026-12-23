@@ -67,6 +67,26 @@ describe('openDailySet', () => {
   });
 });
 
+describe('a set saved before typing had its own score', () => {
+  it("carries on with its typed questions counting for typing, not the word's own score", async () => {
+    const [a, b] = STARTER_WORDS;
+    const queue = [{ id: '1', type: 'typed', word: a }, { id: '2', type: 'context', word: b }, { id: '3', type: 'typed', word: b }];
+    const saved = { date: todayKey(), total: 3, queue, answered: 1, correct: 1, missedWordIds: [b.id] };
+    localStorage.setItem('thai-quiz-daily', JSON.stringify({ state: { session: saved }, version: 0 }));
+    await useDailyStore.persist.rehydrate();
+    openDailySet(STARTER_WORDS, false);
+    expect(session()).toMatchObject({ ...saved, queue: [{ id: '1' }, { id: '2' }, { id: '3' }] });
+    expect(session().queue.map((q) => q.word.id)).toEqual([`type:${a.id}`, b.id, `type:${b.id}`]);
+
+    await useDailyStore.persist.rehydrate();
+    expect(session().queue[0].word.id).toBe(`type:${a.id}`);
+
+    localStorage.setItem('thai-quiz-daily', JSON.stringify({ state: { session: null }, version: 0 }));
+    await useDailyStore.persist.rehydrate();
+    expect(session()).toBeNull();
+  });
+});
+
 describe("Can't type now", () => {
   const known = (id: string) => ({ ...createInitialReviewState(id), intervalDays: 6, dueAt: Date.now() + 86_400_000 });
   const typed = () => session().queue.filter((q) => q.type === 'typed');
