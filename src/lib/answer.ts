@@ -21,7 +21,7 @@ export function answerAlternatives(correctAnswer: string): string[] {
  * Evens out ways of typing the same Thai: spaces and invisible characters, two เ for แ, ํ + า for ำ, and a tone mark
  * typed before the vowel it sits on. Tone marks and vowels themselves always count.
  */
-function normalizeThai(text: string): string {
+export function normalizeThai(text: string): string {
   return text
     .normalize('NFC')
     .replace(/[\s\u200B-\u200D\u2060\uFEFF]/g, '')

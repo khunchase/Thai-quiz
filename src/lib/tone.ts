@@ -57,7 +57,7 @@ export function consonantClass(letter: string): ConsonantClass {
 }
 
 /** Thai letters that can start a syllable with each romanized sound. */
-const ONSET_LETTERS: Record<string, string> = {
+export const ONSET_LETTERS: Record<string, string> = {
   k: 'ก',
   kh: 'ขฃคฅฆ',
   ŋ: 'ง',

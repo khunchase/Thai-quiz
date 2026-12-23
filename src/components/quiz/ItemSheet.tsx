@@ -273,7 +273,7 @@ export function ExamplesSection({ word }: { word: Word }) {
 }
 
 /** An example sentence, with the word itself standing out from the rest. */
-function ExampleLine({ word, example }: { word: Word; example: ExampleSentence }) {
+export function ExampleLine({ word, example }: { word: Word; example: ExampleSentence }) {
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
   const pieces = example.thai.split(word.thai);
 
