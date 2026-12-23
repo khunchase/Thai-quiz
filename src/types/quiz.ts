@@ -1,7 +1,8 @@
 import type { ClozeSentence, Word } from './word';
+import type { Reply } from '../data/replies';
 import type { OrderSentence } from '../data/word-order';
 
-export type QuestionType = 'multiple-choice' | 'typed' | 'flashcard' | 'connector' | 'order' | 'tone' | 'speak' | 'rule' | 'letter-class' | 'listening' | 'context' | 'match'
+export type QuestionType = 'multiple-choice' | 'typed' | 'flashcard' | 'connector' | 'order' | 'tone' | 'speak' | 'rule' | 'letter-class' | 'listening' | 'context' | 'match' | 'reply'
   /** Not a question: the card that introduces a word before its first one. */
   | 'new-word';
 /** Which side is shown: Thai → English or English → Thai. */
@@ -26,6 +27,8 @@ export interface QuizQuestion {
   orderSentence?: OrderSentence;
   /** For 'order' questions: indexes into `orderSentence.chunks`, in the shuffled order they're offered. */
   blockOrder?: number[];
+  /** For 'reply' questions: what's said, and what to say back. `word` stands in for it, with its own progress. */
+  reply?: Reply;
   /** For 'match' questions: the words to pair with their meanings, `word` included. */
   pairs?: Word[];
 }

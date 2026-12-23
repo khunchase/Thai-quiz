@@ -16,6 +16,7 @@ import {
   wordsToType,
 } from './quiz-generator';
 import { rankKnownConnectors } from './seen-sentences';
+import { isReplyId, mixReplies } from './replies';
 import { shuffle } from './shuffle';
 import { isDue, isFullyLearned } from './srs';
 import { contextSentences } from './word-questions';
@@ -23,6 +24,8 @@ import { contextSentences } from './word-questions';
 export const ROUND_SIZE = 10;
 
 const SENTENCE_SLOTS = 2;
+/** How often one of them is a "What would you say back?" question. */
+const REPLY_SHARE = 1 / 2;
 /** One in five of the questions that aren't sentences. */
 const LISTENING_SLOTS = Math.round((ROUND_SIZE - SENTENCE_SLOTS) / 5);
 const TYPING_SLOTS = 2;
@@ -80,7 +83,7 @@ export function baseId(id: string): string {
 
 /** Whether the word was never answered, so it gets a card before its question. */
 export function isNewWord({ id }: Word, reviewStates: Record<string, ReviewState>): boolean {
-  return !reviewStates[id] && !reviewStates[baseId(id)];
+  return !isReplyId(id) && !reviewStates[id] && !reviewStates[baseId(id)];
 }
 
 /** What these questions asked, in order: the word, after the grammar point if it has one. */
@@ -246,6 +249,10 @@ export function buildRound(options: RoundOptions): QuizQuestion[] {
   const sentences = picks.sentences.flatMap((pick) =>
     pick.type === 'order' ? buildOrderQuestion(pick, `${pick.word.id}-order-${Date.now()}`) : build(pick.type, [pick.word])
   );
+  if (sentences.length) {
+    const place = Math.floor(Math.random() * Math.min(SENTENCE_SLOTS, sentences.length));
+    sentences.splice(place, 1, ...mixReplies([sentences[place]], REPLY_SHARE, previousWordIds, options));
+  }
   // A new word is met on its own first, not in a sentence.
   const fillIns = shuffle(picks.words.filter((w) => reviewStates[w.id] && contextSentences(w).length)).slice(0, FILL_IN_SLOTS);
   const isNew = (w: Word) => isNewWord(w, reviewStates);

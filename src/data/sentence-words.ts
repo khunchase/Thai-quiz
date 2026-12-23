@@ -1232,6 +1232,27 @@ export const SENTENCE_WORDS: [thai: string, pronunciation: string, english: stri
   ['ถึงจะ', 'thɯ̌ŋ cà', 'even if, even though / only then'],
   // Words of the connector comparisons.
   ['สมศักดิ์', 'sǒm sàk', "Somsak (a man's name)"],
+  // Words of the replies.
+  ['ชื่อเล่น', 'chɯ̂ɯ lêen', 'nickname'],
+  ['ก็แล้วกัน', 'kɔ̂ɔ lɛ́ɛw kan', "let's say; let's settle on"],
+  ['เดวิด', 'dee wít', 'David'],
+  ['เดี่ยว', 'dìiau', 'single (room, bed)'],
+  ['เอ็ม', 'em', 'M (size)'],
+  ['เช่นกัน', 'chên kan', 'likewise, you too'],
+  ['ไว', 'wai', 'quick'],
+  ['สุขสันต์วันเกิด', 'sùk sǎn wan kə̀ət', 'happy birthday'],
+  ['นึง', 'nɯŋ', 'one, a (casual form of หนึ่ง)'],
+  ['สิ้นเดือน', 'sîn dɯɯan', 'end of the month'],
+  ['สุขุมวิท', 'sù khǔm wít', 'Sukhumvit (Bangkok road)'],
+  ['อีกที', 'ìik thii', 'again, one more time'],
+  ['วิชัย', 'wí chai', "Wichai (man's name)"],
+  ['สักครู่', 'sàk khrûu', 'a moment'],
+  ['น่ะ', 'nâ', 'softening word when explaining'],
+  ['รับทราบ', 'ráp sâap', 'noted, understood'],
+  ['เชียว', 'chiiau', 'so, really (emphasis)'],
+  ['เปลือง', 'plɯɯaŋ', 'wasteful'],
+  ['ซะ', 'sá', 'casual particle after a verb'],
+  ['อุตส่าห์', 'ùt sàa', 'to go to the trouble of'],
 ];
 
 /** Phrases in the sentences that splitting into the fewest words gets wrong, with spaces between their words. */

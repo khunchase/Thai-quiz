@@ -108,8 +108,10 @@ describe('where Order questions are asked', () => {
     // Only words met before are asked in Order questions here.
     const met = STARTER_WORDS.filter((w) => ORDER_SENTENCES[w.id] && (levelOf(w) ?? 1) <= 2 && !isExamWord(w)).map((w) => state(w.id, { intervalDays: 1 }));
     const reviewStates = statesOf(...met, known('relative', { intervalDays: 1 }));
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 40; i++) {
       const round = buildRound({ ...options, reviewStates, previousWordIds: [] });
+      // A reply sometimes takes the Order question's place.
+      if (round.some((q) => q.type === 'reply')) continue;
       expect(orders(round).map((q) => q.orderSentence!.grammar!.tag)).toEqual(['relative']);
       const after = orders(buildRound({ ...options, reviewStates, previousWordIds: ['grammar:relative'] }));
       expect(after.map((q) => q.orderSentence!.grammar!.tag)).not.toContain('relative');

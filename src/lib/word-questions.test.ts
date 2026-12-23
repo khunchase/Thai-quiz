@@ -108,5 +108,5 @@ describe('multiple choice', () => {
 
   it('still finds four choices for every word', () => {
     for (const w of DECK) expect([w.id, buildMultipleChoiceOptions(w, 'th-en', DECK, {}).length]).toEqual([w.id, 4]);
-  }, 30_000);
+  });
 });

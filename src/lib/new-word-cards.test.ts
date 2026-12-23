@@ -91,7 +91,7 @@ describe('cards in a round and in the set', () => {
         expect(cardIds(set).length).toBeGreaterThanOrEqual(3);
       }
     }
-  }, 30_000);
+  });
 
   it("introduce the learner's own words", () => {
     const mine = { id: 'custom-1', thai: 'กขค', romanization: 'kor', english: 'my own', categoryId: 'mine', custom: true } as Word;
@@ -124,7 +124,7 @@ describe('cards in a round and in the set', () => {
         }
       }
     }
-  }, 30_000);
+  });
 });
 
 describe('"I know this"', () => {

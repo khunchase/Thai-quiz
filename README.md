@@ -19,6 +19,10 @@ account or backend required.
   connector, about one in three of its questions is a *Which one fits?*
   comparison with only the ones it's easily confused with (237 in all), and the
   answer says why. A connector's card shows how to use it.
+- **What would you say back?** — someone says something in Thai and you pick the
+  reply, from four (200 everyday situations: hotel, taxi, clinic, small talk…).
+  Mixed into the Sentences quiz and about every other Continue round, from
+  level 2. Each has its own score.
 - **Listening quiz** — hear a word with nothing written and pick its meaning
   from four choices; replay it at normal or half speed. The spelling shows
   after you answer. Words that sound the same are never offered together, and
