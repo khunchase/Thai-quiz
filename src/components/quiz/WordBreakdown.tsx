@@ -9,7 +9,7 @@ import { BackIcon, CloseIcon } from '../ui/icons';
 import { type SyllableTone } from '../../lib/tone';
 import { TONE_STYLE } from './tone-style';
 import { ToneColoredThai } from './ThaiWord';
-import { FontToggle } from './FontToggle';
+import { ReadingButtons } from './ReadingButtons';
 import { Romanization } from './Romanization';
 import { TonedRomanization } from './TonedRomanization';
 import { ToneExplanation } from './ToneExplanation';
@@ -189,7 +189,7 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
           ) : (
             <span />
           )}
-          <FontToggle className="ml-auto" />
+          <ReadingButtons className="ml-auto" />
           <button
             type="button"
             onClick={onClose}

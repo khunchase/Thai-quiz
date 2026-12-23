@@ -10,7 +10,7 @@ import { GhostButton, NextButton } from '../ui/Button';
 import { ProgressBar } from '../ui/ProgressBar';
 import { ChevronDownIcon, CloseIcon } from '../ui/icons';
 import { AudioButton } from './AudioButton';
-import { FontToggle } from './FontToggle';
+import { ReadingButtons } from './ReadingButtons';
 import { BreakdownHeadword, WordSections } from './WordBreakdown';
 import { ClassifierNote } from './ClassifierNote';
 import { examplesOf } from '../../data/example-sentences';
@@ -140,7 +140,7 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
             </div>
           )}
           {/* Peeking before answering, there's nothing to go on to, so the way out is here instead. */}
-          {peeking && <FontToggle className="ml-auto -mr-2" />}
+          {peeking && <ReadingButtons className="ml-auto -mr-2" />}
           {peeking && (
             <button
               type="button"
