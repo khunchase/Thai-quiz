@@ -4,7 +4,7 @@ import type { ReviewState, DailyLogEntry } from '../types/progress';
 import type { Grade } from '../types/quiz';
 import { createInitialReviewState, scheduleNextReview, type ScheduleOptions } from '../lib/srs';
 import { todayKey, daysBetweenKeys } from '../lib/date-utils';
-import { keepLatestMistakes, logFirstTry, type FirstTry } from '../lib/mistakes';
+import { keepLatestMistakes, logFirstTry, takeBackFirstTry, type FirstTry } from '../lib/mistakes';
 import { clearWaitingTime, type SecondsByDay } from '../lib/waiting-time';
 
 export interface RecordOptions extends ScheduleOptions {
@@ -17,6 +17,20 @@ export interface RecordOptions extends ScheduleOptions {
   /** `sentenceKey` of the sentence the word was asked in, so the next question takes another. */
   sentence?: string;
   /** The question answered, if it was asked for the first time: left out for one asked again and for swipes. */
+  firstTry?: FirstTry;
+  /** What was saved for this same question before: it's taken back first, so the question counts once. */
+  replaces?: SavedAnswer;
+}
+
+/** What one answer changed, so that it can be taken back. */
+export interface SavedAnswer {
+  wordId: string;
+  /** The word's progress before the answer, if it had any. */
+  before: ReviewState | undefined;
+  grade: Grade;
+  correct: boolean;
+  day: string;
+  at: number;
   firstTry?: FirstTry;
 }
 
@@ -58,7 +72,7 @@ interface ProgressStore {
   currentStreak: number;
   longestStreak: number;
   lastActiveDate: string | null;
-  recordAnswer: (wordId: string, grade: Grade, correct: boolean, options?: RecordOptions) => void;
+  recordAnswer: (wordId: string, grade: Grade, correct: boolean, options?: RecordOptions) => SavedAnswer;
   /** Saves a finished daily set's score in that day's log, which also syncs it. */
   recordDailyQuiz: (date: string, correct: number, total: number) => void;
   /**
@@ -77,6 +91,26 @@ interface ProgressStore {
   }) => void;
 }
 
+/** The store without this answer. The streak stays: the learner did practise that day. */
+function takeBack<S extends Pick<ProgressStore, 'reviewStates' | 'dailyLog' | 'xp'>>(state: S, saved: SavedAnswer): S {
+  const { wordId, before, grade, correct, day, at, firstTry } = saved;
+  const { [wordId]: _, ...reviewStates } = state.reviewStates;
+  if (before) reviewStates[wordId] = before;
+  const entry = state.dailyLog[day];
+  const undone = entry && {
+    ...entry,
+    reviewed: entry.reviewed - 1,
+    correct: entry.correct - (correct ? 1 : 0),
+    ...(firstTry && takeBackFirstTry(entry, wordId, correct, firstTry, at)),
+  };
+  return {
+    ...state,
+    reviewStates,
+    dailyLog: undone ? { ...state.dailyLog, [day]: undone } : state.dailyLog,
+    xp: state.xp - XP_BY_GRADE[grade],
+  };
+}
+
 export const useProgressStore = create<ProgressStore>()(
   persist(
     (set, get) => ({
@@ -89,24 +123,29 @@ export const useProgressStore = create<ProgressStore>()(
 
       recordAnswer: (wordId, grade, correct, options) => {
         const now = Date.now();
-        const state = get();
-        const prevReview = state.reviewStates[wordId] ?? createInitialReviewState(wordId, now);
+        const { replaces, firstTry } = options ?? {};
+        const state = replaces ? takeBack(get(), replaces) : get();
+        const before = state.reviewStates[wordId];
+        const prevReview = before ?? createInitialReviewState(wordId, now);
         const nextReview = scheduleNextReview(prevReview, grade, now, options);
         if (options?.sentence) nextReview.seenSentences = { ...prevReview.seenSentences, [options.sentence]: now };
 
-        if (options?.countActivity === false) {
-          set({ reviewStates: { ...state.reviewStates, [wordId]: nextReview } });
-          return;
-        }
-
         const date = new Date(now);
         const today = todayKey(date);
+        // A replaced mistake keeps its time, which is how syncing tells mistakes apart.
+        const at = replaces?.at ?? now;
+        const saved: SavedAnswer = { wordId, before, grade, correct, day: today, at, firstTry };
+        if (options?.countActivity === false) {
+          set({ reviewStates: { ...state.reviewStates, [wordId]: nextReview } });
+          return saved;
+        }
+
         const prevEntry = state.dailyLog[today] ?? { date: today, reviewed: 0, correct: 0 };
         const nextEntry: DailyLogEntry = {
           ...prevEntry,
           reviewed: prevEntry.reviewed + 1,
           correct: prevEntry.correct + (correct ? 1 : 0),
-          ...(options?.firstTry && logFirstTry(prevEntry, wordId, correct, options.firstTry, now)),
+          ...(firstTry && logFirstTry(prevEntry, wordId, correct, firstTry, at)),
           lastAnswer: { at: now, offset: date.getTimezoneOffset() },
         };
 
@@ -126,6 +165,7 @@ export const useProgressStore = create<ProgressStore>()(
           longestStreak: Math.max(state.longestStreak, currentStreak),
           lastActiveDate,
         });
+        return saved;
       },
 
       recordDailyQuiz: (date, correct, total) =>

@@ -1,11 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import type { ExampleSentence, Word } from '../../types/word';
-import type { Grade } from '../../types/quiz';
 import { useProgressStore } from '../../stores/progress-store';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { useCardFocus } from '../../lib/use-card-focus';
-import { createInitialReviewState, learnedPercent, scheduleNextReview, type ScheduleOptions } from '../../lib/srs';
+import { learnedPercent } from '../../lib/srs';
 import { GhostButton, NextButton } from '../ui/Button';
 import { ProgressBar } from '../ui/ProgressBar';
 import { ChevronDownIcon, CloseIcon } from '../ui/icons';
@@ -28,10 +27,6 @@ interface Props {
   answered: boolean;
   /** Leave out tone colors, chips and pitch lines, while the tones are the question. */
   hideTones?: boolean;
-  /** The answer's grade before it's recorded, so the bar already shows where the word will land. */
-  pendingGrade?: Grade | null;
-  /** How the pending answer is scheduled, e.g. swiped "known". */
-  pendingOptions?: ScheduleOptions;
   /** Omitted where something else moves on (e.g. swiping a flashcard). */
   onNext?: () => void;
   /** Leave out the "progress on this item" bar (e.g. Order, where the item is a sentence). */
@@ -47,7 +42,7 @@ interface Props {
 const SPRING = { type: 'spring', stiffness: 420, damping: 42 } as const;
 
 /** Bottom sheet: "progress on this item" while collapsed, the word's details when opened with Hint. Not draggable. */
-export function ItemSheet({ word, open, onOpenChange, answered, hideTones = false, pendingGrade, pendingOptions, onNext, hideProgress, details, action, secondaryAction }: Props) {
+export function ItemSheet({ word, open, onOpenChange, answered, hideTones = false, onNext, hideProgress, details, action, secondaryAction }: Props) {
   const reviewState = useProgressStore((s) => s.reviewStates[word.id]);
   const peekRef = useRef<HTMLDivElement>(null);
   const safeAreaRef = useRef<HTMLDivElement>(null);
@@ -62,13 +57,7 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
   // The details stay hidden while collapsed: the home-indicator strip below the peek row would show their top edge.
   const detailsOpacity = useTransform(y, [travel * 0.5, Math.max(travel, 1)], [1, 0]);
 
-  const percent =
-    pendingGrade == null
-      ? learnedPercent(reviewState)
-      : learnedPercent(
-          scheduleNextReview(reviewState ?? createInitialReviewState(word.id), pendingGrade, undefined, pendingOptions)
-        );
-
+  const percent = learnedPercent(reviewState);
   const main = action ?? (onNext && { label: 'Next', onClick: onNext, disabled: !answered });
 
   const peeking = open && !answered;

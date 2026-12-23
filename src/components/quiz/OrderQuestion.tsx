@@ -76,8 +76,6 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
   const allPlaced = placed.length === sentence.chunks.length;
   const target = closestOrder(sentence, built);
   const fullThai = sentence.chunks.join('');
-  const grade: Grade | null =
-    result === null ? null : result === 'gave-up' ? GRADE_GIVE_UP : gradeForMultipleChoice(result === 'right');
   const thaiFont = singleThaiFontClass(fontStyle);
 
   function tap(block: number) {
@@ -179,12 +177,14 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
 
   function check() {
     if (answered || !allPlaced || !sentence) return;
-    setResult(isCorrectOrder(sentence, built) ? 'right' : 'wrong');
+    const right = isCorrectOrder(sentence, built);
+    setResult(right ? 'right' : 'wrong');
+    onAnswered(gradeForMultipleChoice(right), right, built.join(' '));
   }
 
-  function next() {
-    if (grade === null) return;
-    onAnswered(grade, result === 'right', result === 'gave-up' ? undefined : built.join(' '));
+  function giveUp() {
+    setResult('gave-up');
+    onAnswered(GRADE_GIVE_UP, false);
   }
 
   const blockBase = `${thaiFont} text-[28px] font-medium min-h-14 min-w-12 px-3 py-1.5 rounded-lg border leading-normal select-none`;
@@ -205,12 +205,10 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
       {...frame}
       word={word}
       answered={answered}
-      pendingGrade={grade}
       spoken={result ? spokenResult(result, fullThai) : ''}
-      onNext={next}
       hideProgress
-      secondaryAction={answered ? undefined : { label: "I don't know", onClick: () => setResult('gave-up') }}
-      action={answered ? { label: 'Next', onClick: next } : { label: 'Check', onClick: check, disabled: !allPlaced }}
+      secondaryAction={answered ? undefined : { label: "I don't know", onClick: giveUp }}
+      action={answered ? undefined : { label: 'Check', onClick: check, disabled: !allPlaced }}
       sheet={{
         label: 'Hints',
         content: (

@@ -34,7 +34,6 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
 
   const done = gaveUp || pick !== null;
   const correct = pick === cls;
-  const grade: Grade | null = !done ? null : gaveUp ? GRADE_GIVE_UP : gradeForMultipleChoice(correct);
   const mnemonic = cls === 'low' ? null : CLASS_MNEMONIC[cls];
   const tip = classTip(consonant.letter);
 
@@ -46,9 +45,14 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
     english: consonant.english,
   };
 
-  function next() {
-    if (grade === null) return;
-    onAnswered(grade, correct, pick ?? undefined);
+  function choose(picked: ConsonantClass) {
+    setPick(picked);
+    onAnswered(gradeForMultipleChoice(picked === cls), picked === cls, picked);
+  }
+
+  function giveUp() {
+    setGaveUp(true);
+    onAnswered(GRADE_GIVE_UP, false);
   }
 
   return (
@@ -57,8 +61,6 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
       word={question.word}
       answered={done}
       spoken={done ? spokenResult(gaveUp ? 'gave-up' : correct ? 'right' : 'wrong', `${LABEL[cls]} class`) : ''}
-      pendingGrade={grade}
-      onNext={next}
       // Every high-class name is said with a rising tone, so its color, like its sound, would give the class away.
       hideTones={!done}
       sheet={done ? undefined : { label: 'Hint: show the letter\'s name', content: <WordDetails word={hint} /> }}
@@ -83,7 +85,7 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
               <button
                 key={c.cls}
                 type="button"
-                onClick={() => setPick(c.cls)}
+                onClick={() => choose(c.cls)}
                 disabled={done}
                 className={`h-16 rounded-lg border flex items-center justify-center gap-1.5 text-lg font-medium transition-colors active:bg-app-surface ${ANSWER_STYLE[state]}`}
               >
@@ -95,7 +97,7 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
         </div>
         {!done && (
           <UnderAnswers>
-            <GhostButton onClick={() => setGaveUp(true)}>I don't know</GhostButton>
+            <GhostButton onClick={giveUp}>I don't know</GhostButton>
           </UnderAnswers>
         )}
       </div>

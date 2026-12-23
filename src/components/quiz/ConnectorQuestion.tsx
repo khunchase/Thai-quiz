@@ -5,7 +5,6 @@ import { gradeForMultipleChoice, GRADE_GIVE_UP, GRADE_KNOWN, type ScheduleOption
 import { CONNECTOR_GROUP_LABELS, CONNECTOR_INFO, fillBlank } from '../../data/conjunctions';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
-import { CheckIcon, CloseIcon } from '../ui/icons';
 import { AnswerRow } from './AnswerRow';
 import { answerState, spokenResult } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
@@ -21,20 +20,12 @@ interface Props extends ExerciseFrame {
 
 const GAVE_UP = Symbol('gave-up');
 
-interface Pending {
-  grade: Grade;
-  correct: boolean;
-  answer?: string;
-  markedKnown?: boolean;
-}
-
 /**
  * Clause ___ clause: pick the connector that gives the sentence its meaning.
  * A 'context' question is the same, with any word blanked out of its example sentence.
  */
 export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }: Props) {
   const [selected, setSelected] = useState<string | typeof GAVE_UP | null>(null);
-  const [pending, setPending] = useState<Pending | null>(null);
   const [reviewed, setReviewed] = useState<Record<string, ReviewStatus>>({});
   const [detailWord, setDetailWord] = useState<Word | null>(null);
   const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
@@ -50,18 +41,13 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
     if (answered) return;
     setSelected(wordId);
     const isRight = wordId === word.id;
-    setPending({ grade: gradeForMultipleChoice(isRight), correct: isRight, answer: wordId });
+    onAnswered(gradeForMultipleChoice(isRight), isRight, wordId);
   }
 
   function giveUp() {
     if (answered) return;
     setSelected(GAVE_UP);
-    setPending({ grade: GRADE_GIVE_UP, correct: false });
-  }
-
-  function next() {
-    if (!pending) return;
-    onAnswered(pending.grade, pending.correct, pending.answer, { markedKnown: pending.markedKnown });
+    onAnswered(GRADE_GIVE_UP, false);
   }
 
   // Same as the Words quiz: swiping the question word replaces its grade; other words are recorded straight away.
@@ -69,18 +55,13 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
     if (reviewed[wordId]) return;
     setReviewed((r) => ({ ...r, [wordId]: status }));
     if (wordId === word.id) {
-      setPending(
-        (p) => p && { ...p, grade: status === 'known' ? GRADE_KNOWN : GRADE_GIVE_UP, markedKnown: status === 'known' }
-      );
+      const known = status === 'known';
+      const picked = typeof selected === 'string' ? selected : undefined;
+      onAnswered(known ? GRADE_KNOWN : GRADE_GIVE_UP, correct, picked, { markedKnown: known });
     } else if (status === 'known') onMarkWord?.(wordId, GRADE_KNOWN, true);
     else onMarkWord?.(wordId, GRADE_GIVE_UP, false);
     setDetailWord(null);
   }
-
-  // The blank isn't filled in; it just gets a ✓ or a ✕.
-  let blankStyle = 'border-dashed border-edge text-txt-secondary';
-  if (answered) blankStyle = correct ? 'border-right bg-right text-on-right' : 'border-edge text-txt-secondary';
-  const BlankIcon = correct ? CheckIcon : CloseIcon;
 
   return (
     <ExerciseLayout
@@ -88,9 +69,6 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
       word={word}
       answered={answered}
       spoken={answered ? spokenResult(selected === GAVE_UP ? 'gave-up' : correct ? 'right' : 'wrong', word.thai) : ''}
-      pendingGrade={pending?.grade}
-      pendingOptions={{ markedKnown: pending?.markedKnown }}
-      onNext={next}
       playText={fillBlank(sentence, word)}
       // Hearing the sentence would give the answer away.
       playDisabled={!answered}
@@ -98,11 +76,14 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
       <WordStage label="Which word fits?">
         <div className={`${thaiFont} pt-1 text-[28px] font-medium leading-normal`}>
           <ToneColoredSentence text={before} />
-          <span
-            className={`inline-flex align-middle items-center justify-center w-14 h-9 mx-1 rounded-[10px] border-2 text-xl font-semibold ${blankStyle}`}
-          >
-            {answered ? <BlankIcon className="w-5 h-5 [stroke-width:2.6]" /> : '?'}
-          </span>
+          {answered ? (
+            // A block of its own, so the word stays in one piece when it doesn't fit on the line; tall enough for its tone marks.
+            <span className="inline-block max-w-full mx-1 px-1.5 pt-1 rounded-[10px] bg-right text-on-right leading-normal">{word.thai}</span>
+          ) : (
+            <span className="inline-flex align-middle items-center justify-center w-14 h-9 mx-1 rounded-[10px] border-2 border-dashed border-edge text-txt-secondary text-xl font-semibold">
+              ?
+            </span>
+          )}
           <ToneColoredSentence text={after ?? ''} />
         </div>
         <div className="mt-1 text-[17px] leading-6 text-txt-secondary text-balance">
@@ -118,6 +99,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
               state={answerState(answered, option.word.id === word.id, option.word.id === selected)}
               marked={reviewed[option.word.id]}
               audio={option.text}
+              meaning={option.word.english}
               // Before answering a tap picks it; after, a tap opens its card.
               onClick={() => (answered ? setDetailWord(option.word) : choose(option.word.id))}
             >

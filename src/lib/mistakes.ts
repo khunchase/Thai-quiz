@@ -25,6 +25,20 @@ export function logFirstTry(
   return { ...counts, mistakes: [...mistakes, { w: wordId, t: type, ...(answer && { a: answer }), at: now }] };
 }
 
+/** The day's fields as they were before `logFirstTry` added this answer. */
+export function takeBackFirstTry(
+  { firstTries, mistakes = [] }: DailyLogEntry,
+  wordId: string,
+  correct: boolean,
+  { type }: FirstTry,
+  at: number
+): Pick<DailyLogEntry, 'firstTries' | 'mistakes'> {
+  const [asked, right] = firstTries?.[type] ?? [1, correct ? 1 : 0];
+  const counts = { firstTries: { ...firstTries, [type]: [asked - 1, right - (correct ? 1 : 0)] } };
+  if (correct) return counts;
+  return { ...counts, mistakes: mistakes.filter((m) => m.at !== at || m.w !== wordId) };
+}
+
 /** Both lists' mistakes, each once, oldest first. */
 export function joinMistakes(a: Mistake[] = [], b: Mistake[] = []): Mistake[] {
   return [...new Map([...a, ...b].map((m) => [`${m.at} ${m.w}`, m])).values()].sort((x, y) => x.at - y.at);

@@ -172,12 +172,6 @@ export function SettingsPage() {
                 </div>
               )}
             </div>
-            <Toggle
-              label="Thai script practice"
-              caption="Hide romanization hints — read the script directly"
-              checked={settings.scriptPracticeMode}
-              onChange={(scriptPracticeMode) => updateSettings({ scriptPracticeMode })}
-            />
           </Rows>
         </Section>
 

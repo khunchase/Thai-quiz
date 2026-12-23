@@ -8,7 +8,6 @@ import type { Look } from '../lib/look';
 export type ThaiFontStyle = 'looped' | 'loopless';
 
 export interface QuizSettings {
-  scriptPracticeMode: boolean;
   audioEnabled: boolean;
   thaiFontStyle: ThaiFontStyle;
   /** Color each Thai syllable by its tone (mid, low, falling, high, rising). */
@@ -32,7 +31,6 @@ export interface QuizSettings {
 }
 
 const DEFAULT_SETTINGS: QuizSettings = {
-  scriptPracticeMode: false,
   audioEnabled: true,
   thaiFontStyle: 'looped',
   toneColors: true,

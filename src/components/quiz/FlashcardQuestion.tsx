@@ -29,11 +29,9 @@ export function FlashcardQuestion({ question, onAnswered, ...frame }: Props) {
   const { word, direction } = question;
 
   function rate(rating: FlashcardRating) {
-    setGrade(gradeForFlashcard(rating));
-  }
-
-  function next() {
-    if (grade !== null) onAnswered(grade, grade >= 3);
+    const rated = gradeForFlashcard(rating);
+    setGrade(rated);
+    onAnswered(rated, rated >= 3);
   }
 
   return (
@@ -41,8 +39,6 @@ export function FlashcardQuestion({ question, onAnswered, ...frame }: Props) {
       {...frame}
       word={word}
       answered={grade !== null}
-      pendingGrade={grade}
-      onNext={next}
       playText={word.thai}
       playDisabled={direction === 'en-th' && !flipped}
     >

@@ -15,17 +15,10 @@ interface Props extends ExerciseFrame {
 
 type Result = 'correct' | 'incorrect' | 'gave-up';
 
-interface Pending {
-  grade: Grade;
-  correct: boolean;
-  answer?: string;
-}
-
 /** An English word to type in Thai. Sets saved before typing was Thai-only may hold the other direction; it's ignored. */
 export function TypedAnswerQuestion({ question, onAnswered, ...frame }: Props) {
   const [value, setValue] = useState('');
   const [result, setResult] = useState<Result | null>(null);
-  const [pending, setPending] = useState<Pending | null>(null);
   const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
   const { word } = question;
 
@@ -33,18 +26,13 @@ export function TypedAnswerQuestion({ question, onAnswered, ...frame }: Props) {
     if (result || !value.trim()) return;
     const correct = isThaiAnswerCorrect(value, word.thai);
     setResult(correct ? 'correct' : 'incorrect');
-    setPending({ grade: gradeForTyped(correct), correct, answer: value.trim() });
+    onAnswered(gradeForTyped(correct), correct, value.trim());
   }
 
   function giveUp() {
     if (result) return;
     setResult('gave-up');
-    setPending({ grade: GRADE_GIVE_UP, correct: false });
-  }
-
-  function next() {
-    if (!pending) return;
-    onAnswered(pending.grade, pending.correct, pending.answer);
+    onAnswered(GRADE_GIVE_UP, false);
   }
 
   return (
@@ -53,8 +41,6 @@ export function TypedAnswerQuestion({ question, onAnswered, ...frame }: Props) {
       word={word}
       answered={!!result}
       spoken={result ? spokenResult(result === 'correct' ? 'right' : result === 'incorrect' ? 'wrong' : 'gave-up', word.thai) : ''}
-      pendingGrade={pending?.grade}
-      onNext={next}
       action={result ? undefined : { label: 'Check', onClick: submit, disabled: !value.trim() }}
       playText={word.thai}
       // Hearing the Thai would give away the spelling.
