@@ -4,6 +4,7 @@ import type { ReviewState, DailyLogEntry } from '../types/progress';
 import type { Grade } from '../types/quiz';
 import { createInitialReviewState, scheduleNextReview, type ScheduleOptions } from '../lib/srs';
 import { todayKey, daysBetweenKeys } from '../lib/date-utils';
+import { keepLatestMistakes, logFirstTry, type FirstTry } from '../lib/mistakes';
 import { clearWaitingTime, type SecondsByDay } from '../lib/waiting-time';
 
 export interface RecordOptions extends ScheduleOptions {
@@ -15,6 +16,8 @@ export interface RecordOptions extends ScheduleOptions {
   countActivity?: boolean;
   /** `sentenceKey` of the sentence the word was asked in, so the next question takes another. */
   sentence?: string;
+  /** The question answered, if it was asked for the first time: left out for one asked again and for swipes. */
+  firstTry?: FirstTry;
 }
 
 /** The streak as of today: a streak whose last active day is before yesterday has lapsed. */
@@ -79,6 +82,7 @@ export const useProgressStore = create<ProgressStore>()(
           ...prevEntry,
           reviewed: prevEntry.reviewed + 1,
           correct: prevEntry.correct + (correct ? 1 : 0),
+          ...(options?.firstTry && logFirstTry(prevEntry, wordId, correct, options.firstTry, now)),
         };
 
         let currentStreak = state.currentStreak;
@@ -93,7 +97,7 @@ export const useProgressStore = create<ProgressStore>()(
 
         set({
           reviewStates: { ...state.reviewStates, [wordId]: nextReview },
-          dailyLog: { ...state.dailyLog, [today]: nextEntry },
+          dailyLog: keepLatestMistakes({ ...state.dailyLog, [today]: nextEntry }),
           xp: state.xp + XP_BY_GRADE[grade],
           currentStreak,
           longestStreak,

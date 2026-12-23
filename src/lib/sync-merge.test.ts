@@ -53,6 +53,34 @@ describe('mergeProgress', () => {
     expect(mergeProgress(old, old).dailyLog['2026-01-01']).toStrictEqual({ date: '2026-01-01', reviewed: 3, correct: 2 });
   });
 
+  it("joins both sides' mistakes once each, and takes the larger counts of each question type", () => {
+    const [shared, pair, mine, theirs] = [
+      { w: 'a', t: 'typed' as const, a: 'ก', at: 1 },
+      { w: 'b', t: 'match' as const, a: 'c', at: 1 },
+      { w: 'a', t: 'typed' as const, at: 3 },
+      { w: 'd', t: 'tone' as const, a: 'mid low', at: 2 },
+    ];
+    const row = progress({ dailyLog: day('2026-12-22', 9, 5, { mistakes: [shared, pair, theirs], firstTries: { typed: [2, 1], match: [5, 4], tone: [2, 1] } }) });
+    const local = progress({ dailyLog: day('2026-12-22', 8, 5, { mistakes: [shared, pair, mine], firstTries: { typed: [3, 1], match: [5, 4] } }) });
+    const both = progress({
+      dailyLog: day('2026-12-22', 9, 5, { mistakes: [shared, pair, theirs, mine], firstTries: { typed: [3, 1], match: [5, 4], tone: [2, 1] } }),
+    });
+    expect(mergeProgress(row, local)).toEqual(both);
+    expect(mergeProgress(local, row)).toEqual(both);
+    expect(mergeProgress(both, local)).toEqual(both);
+  });
+
+  it('keeps the latest 500 mistakes of both sides, and the same ones when merged again', () => {
+    // All at one time, as after a matching question: which ones go must not depend on the order they come in.
+    const list = (prefix: string) => Array.from({ length: 300 }, (_, i) => ({ w: prefix + i, t: 'match' as const, at: 1 }));
+    const row = progress({ dailyLog: day('2026-12-21', 300, 0, { mistakes: list('r') }) });
+    const local = progress({ dailyLog: day('2026-12-22', 300, 0, { mistakes: list('l') }) });
+    const once = mergeProgress(row, local);
+    expect(Object.values(once.dailyLog).flatMap((d) => d.mistakes)).toHaveLength(500);
+    expect(mergeProgress(once, local)).toEqual(once);
+    expect(mergeProgress(row, once)).toEqual(once);
+  });
+
   it('takes the larger xp and longest streak, and the streak of the later day', () => {
     const row = progress({ xp: 50, currentStreak: 9, longestStreak: 9, lastActiveDate: '2026-12-20' });
     const local = progress({ xp: 80, currentStreak: 2, longestStreak: 4, lastActiveDate: '2026-12-22' });

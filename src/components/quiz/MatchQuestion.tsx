@@ -11,10 +11,12 @@ import { ToneColoredThai } from './ThaiWord';
 import { fitThai } from './thai-size';
 import { WordPopup } from './WordBreakdown';
 
+/** The words that were paired wrong or given up on, each with the word it was first paired with, if any. */
+export type MissedPairs = Record<string, string | undefined>;
+
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
-  /** Gets the ids of the words that were paired wrong or given up on. */
-  onPairsAnswered?: (missedWordIds: string[]) => void;
+  onPairsAnswered?: (missed: MissedPairs) => void;
 }
 
 type Side = 'thai' | 'english';
@@ -32,7 +34,7 @@ export function MatchQuestion({ question, onPairsAnswered, ...frame }: Props) {
   /** The two tiles of the last wrong try, marked until the next tap. */
   const [wrong, setWrong] = useState<Tile[]>([]);
   const [matched, setMatched] = useState<string[]>([]);
-  const [missed, setMissed] = useState<string[]>([]);
+  const [missed, setMissed] = useState<MissedPairs>({});
   const [peek, setPeek] = useState<Word | null>(null);
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
   const done = matched.length === pairs.length;
@@ -54,11 +56,11 @@ export function MatchQuestion({ question, onPairsAnswered, ...frame }: Props) {
     }
     setWrong([picked, tile]);
     // The word tapped first is the one being asked about, so it takes the miss.
-    setMissed((m) => (m.includes(picked.id) ? m : [...m, picked.id]));
+    setMissed((m) => (picked.id in m ? m : { ...m, [picked.id]: tile.id }));
   }
 
   function giveUp() {
-    setMissed((m) => [...new Set([...m, ...pairs.filter((w) => !matched.includes(w.id)).map((w) => w.id)])]);
+    setMissed((m) => ({ ...Object.fromEntries(pairs.filter((w) => !matched.includes(w.id)).map((w) => [w.id, undefined])), ...m }));
     setMatched(pairs.map((w) => w.id));
     setPicked(null);
     setWrong([]);
@@ -68,11 +70,11 @@ export function MatchQuestion({ question, onPairsAnswered, ...frame }: Props) {
     const is = (t: Tile | null) => t?.side === side && t.id === word.id;
     const paired = matched.includes(word.id);
     let state: AnswerState = 'open';
-    if (paired) state = done && missed.includes(word.id) ? 'wrong' : done ? 'right' : 'other';
+    if (paired) state = done && word.id in missed ? 'wrong' : done ? 'right' : 'other';
     else if (wrong.some(is)) state = 'wrong';
     const Icon = state === 'wrong' ? CloseIcon : CheckIcon;
     const marked = paired || state === 'wrong';
-    const markLabel = !paired ? 'Not a pair' : missed.includes(word.id) ? 'Missed' : 'Matched';
+    const markLabel = !paired ? 'Not a pair' : word.id in missed ? 'Missed' : 'Matched';
 
     return (
       <button

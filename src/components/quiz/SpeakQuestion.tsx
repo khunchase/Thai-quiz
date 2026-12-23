@@ -170,7 +170,7 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
 
   function next() {
     if (grade === null) return;
-    onAnswered(grade, gotIt, guesses.map((g) => TONE_LABEL[g.tone]).join(', '));
+    onAnswered(grade, gotIt, guesses.map((g) => g.tone).join(' '));
   }
 
   function resetPitch() {

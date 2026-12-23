@@ -1,6 +1,7 @@
 import type { DailyLogEntry, ReviewState } from '../types/progress';
 import type { Category, Word } from '../types/word';
 import { daysBetweenKeys, todayKey } from './date-utils';
+import { joinFirstTries, joinMistakes, keepLatestMistakes } from './mistakes';
 
 export interface ProgressData {
   reviewStates: Record<string, ReviewState>;
@@ -33,6 +34,8 @@ function mergeDay(row: DailyLogEntry, local: DailyLogEntry): DailyLogEntry {
   if (row.seconds !== undefined || local.seconds !== undefined) {
     merged.seconds = Math.max(row.seconds ?? 0, local.seconds ?? 0);
   }
+  if (row.mistakes || local.mistakes) merged.mistakes = joinMistakes(row.mistakes, local.mistakes);
+  if (row.firstTries || local.firstTries) merged.firstTries = joinFirstTries(row.firstTries, local.firstTries);
   return merged;
 }
 
@@ -83,7 +86,7 @@ export function mergeProgress(row: ProgressData, local: ProgressData, resetAt?: 
 
   return {
     reviewStates,
-    dailyLog,
+    dailyLog: keepLatestMistakes(dailyLog),
     xp: Math.max(row.xp, local.xp),
     currentStreak,
     longestStreak: Math.max(row.longestStreak, local.longestStreak),

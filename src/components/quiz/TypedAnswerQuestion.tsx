@@ -34,7 +34,7 @@ export function TypedAnswerQuestion({ question, onAnswered, ...frame }: Props) {
     if (result || !value.trim()) return;
     const correct = isThaiAnswerCorrect(value, word.thai);
     setResult(correct ? 'correct' : 'incorrect');
-    setPending({ grade: gradeForTyped(correct), correct, answer: value });
+    setPending({ grade: gradeForTyped(correct), correct, answer: value.trim() });
   }
 
   function giveUp() {

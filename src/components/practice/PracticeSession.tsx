@@ -119,10 +119,16 @@ export function PracticeSession({ mode, onExit }: Props) {
     play(nextQuestions(stage === 'daily-set' ? undefined : questions.map((q) => q.word.id)));
   }
 
-  function handleAnswered(grade: Grade, correct: boolean, _userAnswer?: string, options?: ScheduleOptions) {
+  function handleAnswered(grade: Grade, correct: boolean, answer?: string, options?: ScheduleOptions) {
     const question = questions[index];
     const wordId = question.word.id;
-    recordAnswer(wordId, grade, correct, { ...options, sentence: askedSentenceKey(question) });
+    // "Can't speak now" is no mistake, though it does bring the word back sooner.
+    const cantSpeak = question.type === 'speak' && !answer;
+    recordAnswer(wordId, grade, correct, {
+      ...options,
+      sentence: askedSentenceKey(question),
+      firstTry: retrying || cantSpeak ? undefined : { type: question.type, answer },
+    });
     markAnswer();
     if (!retrying) {
       setAnswered((n) => n + 1);

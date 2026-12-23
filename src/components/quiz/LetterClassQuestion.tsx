@@ -48,7 +48,7 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
 
   function next() {
     if (grade === null) return;
-    onAnswered(grade, correct, pick ? LABEL[pick] : undefined);
+    onAnswered(grade, correct, pick ?? undefined);
   }
 
   return (
