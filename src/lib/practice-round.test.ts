@@ -5,6 +5,7 @@ import type { QuizQuestion } from '../types/quiz';
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { STARTER_WORDS } from '../data/starter-words';
 import { ORDER_SENTENCES } from '../data/word-order';
+import { EVERYDAY_WORDS } from '../data/word-tiers';
 import { isExamWord, levelOf } from './learner-level';
 import { generateDailyQuiz } from './daily-quiz';
 import { baseId, buildRound, practiceCounts, recentWordIds, skipListening, type RoundOptions } from './practice-round';
@@ -137,6 +138,14 @@ describe('buildRound', () => {
     };
     eachRound(options({}, { words: [...STARTER_WORDS, mine], level: 2 }), (round) => {
       expect(choices(round).map((q) => q.word.id)).toContain('custom-1');
+    });
+  });
+
+  it('introduces everyday words before the rest of the level', () => {
+    const firstNew = idsAt(3).filter((id) => EVERYDAY_WORDS.has(id));
+    expect(firstNew.length).toBeGreaterThan(10);
+    eachRound(options({}, { words: STARTER_WORDS, level: 3 }), (round) => {
+      for (const q of choices(round)) expect(EVERYDAY_WORDS.has(q.word.id)).toBe(true);
     });
   });
 

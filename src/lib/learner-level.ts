@@ -1,6 +1,7 @@
 import type { Word, WordLevel } from '../types/word';
 import type { ReviewState } from '../types/progress';
 import { LOCKED_CATEGORY_IDS } from '../data/categories';
+import { EVERYDAY_WORDS, LESS_COMMON_WORDS } from '../data/word-tiers';
 import { ALL_LEVELS } from './levels';
 import { isKnown } from './srs';
 import { foundationProgress } from './unlocks';
@@ -14,6 +15,12 @@ export const LEVEL_DONE_SHARE = 0.8;
 export function levelOf(word: Word): WordLevel | undefined {
   if (word.level !== undefined) return word.level;
   return word.custom ? 1 : undefined;
+}
+
+/** Which new words come first within a level: your own, then everyday, common and less common ones. */
+export function newWordRank(word: Word): number {
+  if (word.custom) return 0;
+  return EVERYDAY_WORDS.has(word.id) ? 1 : LESS_COMMON_WORDS.has(word.id) ? 3 : 2;
 }
 
 /** The level to save for an edited word: one saved without a level stays that way unless the learner picks another. */

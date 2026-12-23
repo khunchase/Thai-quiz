@@ -9,6 +9,7 @@ import {
   classifyWords,
   shuffleBlocks,
 } from './quiz-generator';
+import { newWordRank } from './learner-level';
 import { nextSentence } from './seen-sentences';
 import { shuffle } from './shuffle';
 import { buildContextOptions, contextSentences, tooClose, typeableIds } from './word-questions';
@@ -76,8 +77,9 @@ export function generateDailyQuiz(
   const buckets: Record<Bucket, Word[]> = {
     due: shuffle(reviews),
     learning: shuffle(learning),
-    // New words come from a pinned level first, then easiest first; your own unrated words count as easy.
-    new: shuffle(unseen).sort((a, b) => newRank(a) - newRank(b)),
+    // New words come from a pinned level first, then easiest first, the most useful of a level before the rest.
+    // Your own unrated words count as easy.
+    new: shuffle(unseen).sort((a, b) => newRank(a) - newRank(b) || newWordRank(a) - newWordRank(b)),
     ahead: words
       .filter((w) => !elsewhere.has(w.id))
       .sort((a, b) => (reviewStates[a.id]?.dueAt ?? 0) - (reviewStates[b.id]?.dueAt ?? 0)),
