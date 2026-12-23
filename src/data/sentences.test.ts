@@ -31,12 +31,12 @@ describe('added examples', () => {
 });
 
 describe('connector sentences', () => {
-  it('has twelve different ones per connector, each with one blank and one bracketed answer', () => {
+  it('has eighteen different ones per connector, each with one blank and one bracketed answer', () => {
     expect(CONJUNCTION_WORDS).toHaveLength(37);
     const all = CONJUNCTION_WORDS.flatMap((w) => CONNECTOR_INFO[w.id].sentences.map((s) => bare(fillBlank(s, w))));
-    expect(new Set(all).size).toBe(37 * 12);
+    expect(new Set(all).size).toBe(37 * 18);
     for (const { sentences } of Object.values(CONNECTOR_INFO)) {
-      expect(sentences).toHaveLength(12);
+      expect(sentences).toHaveLength(18);
       for (const s of sentences) {
         expect(s.thai.split('___')).toHaveLength(2);
         expect(s.english.match(/\[[^\]]+\]/g)).toHaveLength(1);
@@ -49,8 +49,8 @@ describe('connector sentences', () => {
 describe('word-order sentences', () => {
   const all = Object.values(ORDER_SENTENCES).flat();
 
-  it('has 354 different ones, each on a real word', () => {
-    expect(new Set(all.map((s) => s.chunks.join(''))).size).toBe(354);
+  it('has 546 different ones, each on a real word', () => {
+    expect(new Set(all.map((s) => s.chunks.join(''))).size).toBe(546);
     const ids = new Set(STARTER_WORDS.map((w) => w.id));
     expect(Object.keys(ORDER_SENTENCES).filter((id) => !ids.has(id))).toEqual([]);
   });
