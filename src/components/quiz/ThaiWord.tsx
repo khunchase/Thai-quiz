@@ -103,16 +103,19 @@ export function TappableSentence({ text, english, colored = false, headword, onO
   );
   return (
     <>
-      {pieces.map(({ thai, pronunciation, word, repeated }, i) =>
-        word ? (
-          <SentenceWord key={i} onOpen={() => onOpen(word)} className={word === headword ? 'text-txt-primary font-semibold' : ''}>
-            {colored ? <ToneColoredThai text={thai} pronunciation={pronunciation} /> : thai}
-            {repeated && 'ๆ'}
-          </SentenceWord>
-        ) : (
-          <span key={i}>{thai}</span>
-        )
-      )}
+      {pieces.map(({ thai, pronunciation, word, repeated }, i) => (
+        <Fragment key={i}>
+          {i > 0 && thai !== 'ๆ' && <wbr />}
+          {word ? (
+            <SentenceWord onOpen={() => onOpen(word)} className={word === headword ? 'text-txt-primary font-semibold' : ''}>
+              {colored ? <ToneColoredThai text={thai} pronunciation={pronunciation} /> : thai}
+              {repeated && 'ๆ'}
+            </SentenceWord>
+          ) : (
+            <span>{thai}</span>
+          )}
+        </Fragment>
+      ))}
     </>
   );
 }
