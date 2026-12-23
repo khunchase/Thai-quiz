@@ -130,7 +130,7 @@ export const LESS_COMMON_WORDS = new Set([
   numeral-5 numeral-6 numeral-7 numeral-8 numeral-9 story-piglet-goat-piglet story-piglet-goat-goat
   story-piglet-goat-herd story-piglet-goat-pen story-piglet-goat-farmer story-piglet-goat-chase
   story-piglet-goat-confine story-piglet-goat-milk story-piglet-goat-slaughter story-piglet-goat-for-dear-life
-  maimuan-yai maimuan-mai maimuan-fai maimuan-khrai maimuan-khrai-wish maimuan-sai-clear maimuan-tai maimuan-klai
+  maimuan-fai maimuan-khrai-wish maimuan-sai-clear maimuan-tai
   maimuan-bai-mute maimuan-yai-fiber maimuan-lai greet-congrats fam-grandchild fam-baby fam-divorce fam-twins
   time-calendar verb-stand verb-swim verb-dance verb-sing verb-ride verb-throw adj-cute adj-short-height adj-thin
   adj-light adj-handsome adj-old-person adj-lazy adj-smart adj-ugly adj-weak adj-shallow place-thailand place-cinema

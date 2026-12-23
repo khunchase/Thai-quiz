@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import type { ReviewState, DailyLogEntry } from '../types/progress';
 import type { Grade } from '../types/quiz';
 import { createInitialReviewState, scheduleNextReview, type ScheduleOptions } from '../lib/srs';
+import { foldMergedWords } from '../lib/merged-words';
 import { todayKey, daysBetweenKeys } from '../lib/date-utils';
 import { keepLatestMistakes, logFirstTry, takeBackFirstTry, type FirstTry } from '../lib/mistakes';
 import { clearWaitingTime, type SecondsByDay } from '../lib/waiting-time';
@@ -196,11 +197,15 @@ export const useProgressStore = create<ProgressStore>()(
         set({ reviewStates: {}, dailyLog: {}, xp: 0, currentStreak: 0, longestStreak: 0, lastActiveDate: null });
       },
 
-      hydrate: (data) => set(data),
+      hydrate: (data) => set({ ...data, reviewStates: foldMergedWords(data.reviewStates) }),
     }),
     {
       name: 'thai-quiz-progress',
       storage: createJSONStorage(() => localStorage),
+      merge: (persisted, current) => {
+        const saved = { ...current, ...(persisted as Partial<ProgressStore> | undefined) };
+        return { ...saved, reviewStates: foldMergedWords(saved.reviewStates) };
+      },
     }
   )
 );
