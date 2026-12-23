@@ -14,6 +14,9 @@ interface NavigationStore {
   /** Hides the bottom tab bar while reading a story. */
   isStoryActive: boolean;
   setStoryActive: (active: boolean) => void;
+  /** Something is open that loading a new version would lose: a session or its results, a word card, a half-typed word. */
+  isBusy: boolean;
+  setBusy: (busy: boolean) => void;
 }
 
 export const useNavigationStore = create<NavigationStore>((set) => ({
@@ -25,4 +28,6 @@ export const useNavigationStore = create<NavigationStore>((set) => ({
   setFlashcardActive: (active) => set({ isFlashcardActive: active }),
   isStoryActive: false,
   setStoryActive: (active) => set({ isStoryActive: active }),
+  isBusy: false,
+  setBusy: (busy) => set({ isBusy: busy }),
 }));

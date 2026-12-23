@@ -53,6 +53,12 @@ export function PracticePage() {
   const [view, setView] = useState<View>('start');
   const today = useToday();
   const toStart = () => setView('start');
+  const setBusy = useNavigationStore((s) => s.setBusy);
+  const busy = view !== 'start';
+  useEffect(() => {
+    setBusy(busy);
+    return () => setBusy(false);
+  }, [busy, setBusy]);
 
   const words = useAllWords();
   const reviewStates = useProgressStore((s) => s.reviewStates);
@@ -95,7 +101,7 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
   const { level, examUnlocked, due, fresh } = useLearner();
   const { result, session } = useDailySet(today);
   const seconds = usePracticeSeconds(today);
-  const streak = useProgressStore((s) => displayedStreak(s.currentStreak, s.lastActiveDate));
+  const streak = useProgressStore((s) => displayedStreak(s));
   const goal = useSettingsStore((s) => s.settings.dailyGoalMinutes);
   const audioEnabled = useSettingsStore((s) => s.settings.audioEnabled);
   const updateSettings = useSettingsStore((s) => s.updateSettings);

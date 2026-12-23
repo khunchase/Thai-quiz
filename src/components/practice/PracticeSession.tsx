@@ -49,7 +49,7 @@ interface Props {
 export function PracticeSession({ mode, onExit }: Props) {
   const words = useAllWords();
   const recordAnswer = useProgressStore((s) => s.recordAnswer);
-  const streak = useProgressStore((s) => displayedStreak(s.currentStreak, s.lastActiveDate));
+  const streak = useProgressStore((s) => displayedStreak(s));
   const minutesToday = Math.floor(usePracticeSeconds(todayKey()) / 60);
   const setUnfinished = useDailyStore((s) => !!s.session?.queue.length);
   const setQuizActive = useNavigationStore((s) => s.setQuizActive);

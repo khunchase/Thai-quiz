@@ -40,4 +40,6 @@ export interface DailyLogEntry {
   mistakes?: Mistake[];
   /** Unlike `reviewed`, leaves out missed questions asked again and swiped words. */
   firstTries?: FirstTryCounts;
+  /** The day's last counted answer: when it was, and `getTimezoneOffset()` there. Tells a flight from a skipped day. */
+  lastAnswer?: { at: number; offset: number };
 }

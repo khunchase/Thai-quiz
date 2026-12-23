@@ -203,6 +203,7 @@ export function WordsPage() {
   const reviewStates = useProgressStore((s) => s.reviewStates);
   const { level } = useLearner();
   const setFlashcardActive = useNavigationStore((s) => s.setFlashcardActive);
+  const setBusy = useNavigationStore((s) => s.setBusy);
 
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [activeBook, setActiveBook] = useState<WordBook | null>(null);
@@ -221,6 +222,12 @@ export function WordsPage() {
     setFlashcardActive(activeBook !== null);
     return () => setFlashcardActive(false);
   }, [activeBook, setFlashcardActive]);
+
+  const busy = showAddWord || openWordId !== null || query !== '';
+  useEffect(() => {
+    setBusy(busy);
+    return () => setBusy(false);
+  }, [busy, setBusy]);
 
   useEffect(() => {
     if (activeBook || !leftBook.current) return;

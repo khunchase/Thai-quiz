@@ -32,9 +32,13 @@ export function AppVersionCard() {
     }
   };
 
-  const update = () => {
+  const update = async () => {
     setState({ kind: 'updating' });
-    void reloadLatest();
+    try {
+      await reloadLatest();
+    } catch {
+      setState({ kind: 'error' });
+    }
   };
 
   return (
@@ -82,7 +86,7 @@ export function AppVersionCard() {
           </div>
         )}
         <p className="mt-3 text-txt-secondary text-sm">
-          Updating only reloads the app's files — your progress and words are kept.
+          New versions load by themselves, never in the middle of a round. Your progress and words are kept.
         </p>
       </Card>
     </section>

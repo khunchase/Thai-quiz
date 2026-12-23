@@ -15,7 +15,7 @@ export function ProgressPage() {
   const words = useAllWords();
   const reviewStates = useProgressStore((s) => s.reviewStates);
   const xp = useProgressStore((s) => s.xp);
-  const currentStreak = useProgressStore((s) => displayedStreak(s.currentStreak, s.lastActiveDate));
+  const currentStreak = useProgressStore((s) => displayedStreak(s));
   const longestStreak = useProgressStore((s) => s.longestStreak);
   const dailyLog = useProgressStore((s) => s.dailyLog);
 

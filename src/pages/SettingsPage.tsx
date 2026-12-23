@@ -102,8 +102,6 @@ export function SettingsPage() {
   const { level, automaticLevel } = useLearner();
   const [reset, setReset] = useState<'untouched' | 'asking' | 'closed'>('untouched');
   const offlineReady = usePwaStore((s) => s.offlineReady);
-  const needRefresh = usePwaStore((s) => s.needRefresh);
-  const updateServiceWorker = usePwaStore((s) => s.updateServiceWorker);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
@@ -235,12 +233,6 @@ export function SettingsPage() {
               <div className="text-txt-secondary text-[15px]">
                 Studying works offline once the app has been cached. Keep this screen open on wifi for a moment to finish
                 caching.
-              </div>
-            )}
-            {needRefresh && (
-              <div className="mt-3 flex items-center justify-between gap-3">
-                <div className="text-[15px]">An update is ready.</div>
-                <SecondaryButton onClick={() => updateServiceWorker?.(true)}>Update now</SecondaryButton>
               </div>
             )}
           </Card>

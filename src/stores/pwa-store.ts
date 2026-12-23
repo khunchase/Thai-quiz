@@ -1,21 +1,11 @@
 import { create } from 'zustand';
 
 interface PwaStore {
+  /** The app's files are saved on this device. */
   offlineReady: boolean;
-  needRefresh: boolean;
-  updateServiceWorker: ((reloadPage?: boolean) => Promise<void>) | null;
-  setStatus: (
-    offlineReady: boolean,
-    needRefresh: boolean,
-    updateServiceWorker: (reloadPage?: boolean) => Promise<void>
-  ) => void;
+  /** A newer version is saved and in charge; this page still runs the old one until it reloads. */
+  updateReady: boolean;
 }
 
-/** Populated once from the App-level useRegisterSW() call so any screen (e.g. Settings) can read offline status. */
-export const usePwaStore = create<PwaStore>((set) => ({
-  offlineReady: false,
-  needRefresh: false,
-  updateServiceWorker: null,
-  setStatus: (offlineReady, needRefresh, updateServiceWorker) =>
-    set({ offlineReady, needRefresh, updateServiceWorker }),
-}));
+/** Set by the App-level useRegisterSW() call. */
+export const usePwaStore = create<PwaStore>(() => ({ offlineReady: false, updateReady: false }));

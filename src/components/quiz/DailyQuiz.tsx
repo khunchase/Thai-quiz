@@ -84,7 +84,7 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
 function DailySummary({ onExit, onKeepGoing }: Props) {
   const session = useDailyStore((s) => s.session)!;
   const words = useAllWords();
-  const streak = useProgressStore((s) => displayedStreak(s.currentStreak, s.lastActiveDate));
+  const streak = useProgressStore((s) => displayedStreak(s));
   const missed = words.filter((w) => session.missedWordIds.includes(w.id));
 
   return (
