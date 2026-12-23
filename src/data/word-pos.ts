@@ -128,6 +128,12 @@ export const POS_BY_MEANING: Record<string, string> = {
   // Other meanings a word has in a sentence (OTHER_MEANINGS in sentence-words.ts).
   "จน|until / so (much) that": "conj.",
   "หลัง|after / behind / (counts houses)": "prep.",
+  "หลอด|tube / light bulb": "n.",
+  "เกิด|to happen, to arise": "v.",
+  "ชม|to see, to visit (a sight)": "v.",
+  "หอม|to kiss (the cheek)": "v.",
+  "สนิท|completely, tightly": "adv.",
+  "ตกลง|to fall down": "v.",
   "หนู|i / you (for a child or young woman)": "pron.",
   "สาย|line, route / strap, wire / phone call": "n.",
   "ตรง|at, right at (a place) / to match": "prep.",

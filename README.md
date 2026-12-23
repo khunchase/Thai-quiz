@@ -66,7 +66,7 @@ account or backend required.
   in Thai.
 - **Spaced repetition** — an SM-2 scheduler tracks per-word ease/interval so
   words you struggle with resurface sooner.
-- **1,600+ word starter deck**, levels 1–5 on every word except the connectors, covering everyday topics (greetings, numbers, family,
+- **2,100 word starter deck**, levels 1–5 on every word except the connectors, covering everyday topics (greetings, numbers, family,
   food, colors, time, verbs, places, animals, adjectives, pronouns, body
   parts, health, clothing, weather & nature, transportation, technology,
   shopping, work, school, emotions, household items, directions/question
