@@ -1,10 +1,9 @@
 import type { Word, WordLevel } from '../types/word';
 import type { ReviewState } from '../types/progress';
 import type { Direction, QuestionType, QuizQuestion } from '../types/quiz';
-import { CONNECTOR_INFO } from '../data/conjunctions';
-import { ORDER_SENTENCES } from '../data/word-order';
 import { isExamWord, levelOf, newWords, practicePool } from './learner-level';
 import { LISTEN_ITEM_PREFIX, buildQuestions, classifyWords, listeningQuizWords } from './quiz-generator';
+import { rankKnownSentenceWords, sentencesOf, type SentenceType } from './seen-sentences';
 import { shuffle } from './shuffle';
 import { isDue, isFullyLearned } from './srs';
 import { contextSentences } from './word-questions';
@@ -39,8 +38,6 @@ export interface RoundOptions {
   previousWordIds?: string[];
   now?: number;
 }
-
-type SentenceType = 'connector' | 'order';
 
 interface RoundPicks {
   sentences: { type: SentenceType; word: Word }[];
@@ -99,20 +96,23 @@ function pickRound(options: RoundOptions): RoundPicks {
   const unseen = shuffle(newWords(words, reviewStates, level, examUnlocked));
   const fresh = previousLast([...unseen.filter((w) => w.custom), ...unseen.filter((w) => !w.custom)]);
 
-  /** Sentence words at any level: due or learning, then unseen, then known ones, longest-unpractised first. */
-  function rankSentenceWords(hasSentence: (id: string) => boolean): Word[] {
-    const candidates = words.filter(
-      (w) => hasSentence(w.id) && (examUnlocked || !isExamWord(w)) && !isFullyLearned(reviewStates[w.id], now)
-    );
+  /** Sentence words at any level: due or learning, then unseen, then known, then fully learned ones. */
+  function rankSentenceWords(type: SentenceType): Word[] {
+    const candidates = words.filter((w) => sentencesOf(type, w.id) && (examUnlocked || !isExamWord(w)));
     const groups = classifyWords(candidates, reviewStates, now);
     const grouped = new Set([...groups.reviews, ...groups.learning, ...groups.unseen]);
-    const lastSeen = (w: Word) => reviewStates[w.id].lastReviewedAt ?? 0;
-    const known = candidates.filter((w) => !grouped.has(w)).sort((a, b) => lastSeen(a) - lastSeen(b));
-    return previousLast([...shuffle([...groups.reviews, ...groups.learning]), ...shuffle(groups.unseen), ...known]);
+    const rest = rankKnownSentenceWords(type, candidates.filter((w) => !grouped.has(w)), reviewStates);
+    const learned = (w: Word) => isFullyLearned(reviewStates[w.id], now);
+    return previousLast([
+      ...shuffle([...groups.reviews, ...groups.learning]),
+      ...shuffle(groups.unseen),
+      ...rest.filter((w) => !learned(w)),
+      ...rest.filter(learned),
+    ]);
   }
   const sentenceWords: Record<SentenceType, Word[]> = {
-    connector: rankSentenceWords((id) => !!CONNECTOR_INFO[id]),
-    order: rankSentenceWords((id) => !!ORDER_SENTENCES[id]),
+    connector: rankSentenceWords('connector'),
+    order: rankSentenceWords('order'),
   };
   const sentences: RoundPicks['sentences'] = [];
   /** Alternates the two types; when one runs out, the other takes its place. */

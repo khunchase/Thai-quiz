@@ -7,7 +7,7 @@ import { ORDER_SENTENCES, isCorrectOrder, type OrderSentence } from '../data/wor
 import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX, toneQuizSyllables } from './tone';
 import { ruleQuizWords } from './tone-rules';
 import { classQuizWords } from './letter-classes';
-import { nextSentence } from './seen-sentences';
+import { nextSentence, rankKnownSentenceWords } from './seen-sentences';
 import { shuffle } from './shuffle';
 import { buildContextOptions, contextSentences, typeableIds } from './word-questions';
 
@@ -51,15 +51,22 @@ export function classifyWords(words: Word[], reviewStates: Record<string, Review
 /**
  * Learned words due on their review date first (capped at a third of the
  * session), then never-seen words, then words still being learned. Learned
- * words that aren't due don't appear at all.
+ * words that aren't due don't appear at all, except in connector and order
+ * quizzes, which go on with them so there's always another sentence.
  */
 export function selectSessionWords(options: GenerateQuizOptions): Word[] {
-  const { words, reviewStates, sessionLength, excludeWordIds = [] } = options;
+  const { words, reviewStates, sessionLength, excludeWordIds = [], forceType } = options;
   const pool = words.filter((w) => !excludeWordIds.includes(w.id));
   const { reviews, unseen, learning } = classifyWords(pool, reviewStates);
 
   const reviewSlots = Math.ceil(sessionLength * MAX_REVIEW_SHARE);
-  const ranked = [...shuffle(reviews).slice(0, reviewSlots), ...shuffle(unseen), ...shuffle(learning)];
+  const due = shuffle(reviews);
+  const ranked = [...due.slice(0, reviewSlots), ...shuffle(unseen), ...shuffle(learning)];
+  if (forceType === 'connector' || forceType === 'order') {
+    ranked.push(...due.slice(reviewSlots));
+    const rest = pool.filter((w) => !ranked.includes(w));
+    ranked.push(...rankKnownSentenceWords(forceType, rest, reviewStates));
+  }
   return ranked.slice(0, Math.min(sessionLength, ranked.length));
 }
 

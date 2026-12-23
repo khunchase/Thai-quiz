@@ -8,6 +8,7 @@ import { ORDER_SENTENCES } from '../data/word-order';
 import { isExamWord, levelOf } from './learner-level';
 import { generateDailyQuiz } from './daily-quiz';
 import { baseId, buildRound, practiceCounts, recentWordIds, skipListening, type RoundOptions } from './practice-round';
+import { sentenceKey } from './seen-sentences';
 import { createInitialReviewState, scheduleNextReview } from './srs';
 
 type States = Record<string, ReviewState>;
@@ -287,18 +288,30 @@ describe('buildRound', () => {
     });
   });
 
-  it('asks two order questions once every connector is learned', () => {
-    eachRound(options(statesOf(learned, CONNECTORS)), (round) => {
-      expect(round).toHaveLength(10);
-      expect(ofType(round, 'connector')).toEqual([]);
-      expect(ofType(round, 'order')).toHaveLength(2);
-    });
+  it('asks fully learned sentence words last, the ones with a sentence not seen yet first', () => {
+    const [allSeen, known] = CONNECTORS;
+    const seenSentences = Object.fromEntries(CONNECTOR_INFO[allSeen].sentences.map((s) => [sentenceKey(s), 1]));
+    const states = { ...statesOf(learned, CONNECTORS), [allSeen]: { ...learned(allSeen), seenSentences } };
+    const words = STARTER_WORDS.filter((w) => CONNECTOR_INFO[w.id]);
+    const connectors = (reviewStates: States) =>
+      ofType(buildRound(options(reviewStates, { words })), 'connector').map((q) => q.word.id);
+    for (let i = 0; i < 30; i++) {
+      const asked = connectors(states);
+      expect(asked.length).toBeGreaterThan(0);
+      expect(asked).not.toContain(allSeen);
+      expect(connectors({ ...states, [known]: resting(known) })).toContain(known);
+    }
   });
 
-  it('returns [] when every word and sentence is fully learned', () => {
+  it('goes on with sentences when every word is fully learned, and returns [] when there are none', () => {
     const states = statesOf(learned, STARTER_WORDS.map((w) => w.id));
-    eachRound(options(states, { level: 5 }), (round) => expect(round).toEqual([]));
-    eachRound(options(states, { level: 5, listening: true }), (round) => {
+    eachRound(options(states, { level: 5 }), (round) => {
+      expect(ofType(round, 'connector')).toHaveLength(5);
+      expect(ofType(round, 'order')).toHaveLength(5);
+    });
+    const words = STARTER_WORDS.filter((w) => L1.includes(w.id));
+    eachRound(options(states, { words }), (round) => expect(round).toEqual([]));
+    eachRound(options(states, { words, listening: true }), (round) => {
       expect(round.map((q) => q.type)).toEqual(['listening', 'listening']);
     });
   });
