@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { explainTones } from '../../lib/tone';
 import { TONE_LABEL, TONE_STYLE } from './tone-style';
@@ -66,7 +66,13 @@ export function ToneColoredSentence({ text }: { text: string }) {
   if (!pieces) return <>{text}</>;
   return (
     <>
-      {pieces.map((p, i) => (p.pronunciation ? <ToneColoredThai key={i} text={p.thai} pronunciation={p.pronunciation} /> : <span key={i}>{p.thai}</span>))}
+      {pieces.map((p, i) => (
+        <Fragment key={i}>
+          {/* Safari doesn't always wrap Thai between two elements by itself. A ๆ stays with its word. */}
+          {i > 0 && p.thai !== 'ๆ' && <wbr />}
+          {p.pronunciation ? <ToneColoredThai text={p.thai} pronunciation={p.pronunciation} /> : <span>{p.thai}</span>}
+        </Fragment>
+      ))}
     </>
   );
 }

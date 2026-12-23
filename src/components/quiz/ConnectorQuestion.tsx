@@ -76,6 +76,8 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
       <WordStage label="Which word fits?">
         <div className={`${thaiFont} pt-1 text-[28px] font-medium leading-normal`}>
           <ToneColoredSentence text={before} />
+          {/* Safari doesn't wrap Thai beside a block without these. */}
+          <wbr />
           {answered ? (
             // A block of its own, so the word stays in one piece when it doesn't fit on the line; tall enough for its tone marks.
             <span className="inline-block max-w-full mx-1 px-1.5 pt-1 rounded-[10px] bg-right text-on-right leading-normal">{word.thai}</span>
@@ -84,6 +86,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
               ?
             </span>
           )}
+          <wbr />
           <ToneColoredSentence text={after ?? ''} />
         </div>
         <div className="mt-1 text-[17px] leading-6 text-txt-secondary text-balance">
