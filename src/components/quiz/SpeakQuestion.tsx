@@ -32,7 +32,7 @@ const HOW_TO: Record<Tone, string> = {
 };
 
 /** The calibration word: มา, a plain mid tone. */
-const CALIBRATION = { thai: 'มา', pronunciation: 'maa' };
+const CALIBRATION = 'มา';
 
 /** The sound check: not run, listening, didn't work, or what it heard. */
 type HeardState = null | 'listening' | 'failed' | Heard;
@@ -253,8 +253,8 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
         <div className="rounded-lg border border-edge px-4 pt-4 pb-1 flex flex-col items-center gap-2 text-center">
           <div className="text-lg font-semibold">Find your normal pitch</div>
           <div className="text-txt-secondary text-base leading-snug">
-            Tap the mic and say <span className={`${thaiFont} text-txt-primary text-xl font-medium`}>{CALIBRATION.thai}</span> (
-            {CALIBRATION.pronunciation}) once, in your relaxed everyday voice.
+            Tap the mic and say <span className={`${thaiFont} text-txt-primary text-xl font-medium`}>{CALIBRATION}</span> once,
+            in your relaxed everyday voice.
           </div>
           <MicButton recording={busy} main={!done} live={recorder.live} onClick={() => void calibrate()} />
           {recorder.state === 'recording' && <LevelMeter live={recorder.live} />}
