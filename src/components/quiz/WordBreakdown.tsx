@@ -10,7 +10,7 @@ import { useCardFocus } from '../../lib/use-card-focus';
 import { BackIcon, CloseIcon } from '../ui/icons';
 import { type SyllableTone } from '../../lib/tone';
 import { TONE_STYLE } from './tone-style';
-import { ToneColoredThai } from './ThaiWord';
+import { ToneColoredThai, WithThai } from './ThaiWord';
 import { ReadingButtons } from './ReadingButtons';
 import { Romanization } from './Romanization';
 import { TonedRomanization } from './TonedRomanization';
@@ -144,13 +144,14 @@ const STYLES = { neutral: 'Neutral: fine anywhere', formal: 'Formal: mostly writ
 /** A connector's style, place and closest matches. Hidden before answering, since it says which sentence it fits. */
 function UsageSection({ word }: { word: Word }) {
   const unanswered = useContext(Unanswered);
+  const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
   const note = CONNECTOR_NOTES[word.id];
   if (!note || unanswered) return null;
   return (
     <WordSection title="How to use it">
       {[STYLES[note.style], note.place, note.differs].map((text) => (
         <li key={text} className="px-3 py-2.5 text-[15px] leading-6">
-          {text}
+          <WithThai text={text} thaiFont={thaiFont} />
         </li>
       ))}
     </WordSection>

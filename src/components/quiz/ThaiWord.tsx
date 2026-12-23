@@ -174,3 +174,20 @@ function SentenceWord({ onOpen, className = '', children }: { onOpen: () => void
     </span>
   );
 }
+
+/** Thai runs (with the spaces between them) in the Thai font, a shade stronger; the rest as plain text. */
+export function WithThai({ text, thaiFont }: { text: string; thaiFont: string }) {
+  return (
+    <>
+      {text.split(/([\u0E00-\u0E7F]+(?:\s+[\u0E00-\u0E7F]+)*)/).map((part, i) =>
+        i % 2 ? (
+          <span key={i} className={`${thaiFont} text-txt-primary font-medium`}>
+            {part}
+          </span>
+        ) : (
+          part
+        )
+      )}
+    </>
+  );
+}

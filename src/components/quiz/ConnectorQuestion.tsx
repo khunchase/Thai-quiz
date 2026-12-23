@@ -10,7 +10,7 @@ import { AnswerRow } from './AnswerRow';
 import { answerState, spokenResult } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { WordDetailPopup, type ReviewStatus } from './MultipleChoiceQuestion';
-import { TappableSentence, ToneColoredSentence } from './ThaiWord';
+import { TappableSentence, ToneColoredSentence, WithThai } from './ThaiWord';
 import { WordPopup } from './WordBreakdown';
 import { fitThai } from './thai-size';
 
@@ -148,7 +148,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
             <GhostButton onClick={giveUp}>I don't know</GhostButton>
           )}
         </UnderAnswers>
-        {answered && note && <p className="mt-1 rounded-lg bg-app-card px-4 py-3 text-[15px] leading-6">{note}</p>}
+        {answered && note && <p className="mt-1 rounded-lg bg-app-card px-4 py-3 text-[15px] leading-6"><WithThai text={note} thaiFont={thaiFont} /></p>}
       </div>
 
       {detailWord && (

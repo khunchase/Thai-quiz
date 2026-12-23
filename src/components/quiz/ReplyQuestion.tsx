@@ -7,7 +7,7 @@ import { GhostButton } from '../ui/Button';
 import { AnswerRow } from './AnswerRow';
 import { answerState, spokenResult } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
-import { TappableSentence, ToneColoredSentence } from './ThaiWord';
+import { TappableSentence, ToneColoredSentence, WithThai } from './ThaiWord';
 import { WordPopup } from './WordBreakdown';
 
 interface Props extends ExerciseFrame {
@@ -100,7 +100,7 @@ export function ReplyQuestion({ question, onAnswered, ...frame }: Props) {
           })}
         </div>
         <UnderAnswers>{answered ? 'Tap a word they said to see its card' : <GhostButton onClick={giveUp}>I don't know</GhostButton>}</UnderAnswers>
-        {answered && <p className="rounded-lg bg-app-card px-4 py-3 text-[15px] leading-6">{why}</p>}
+        {answered && <p className="rounded-lg bg-app-card px-4 py-3 text-[15px] leading-6"><WithThai text={why} thaiFont={thaiFont} /></p>}
       </div>
       {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
     </ExerciseLayout>

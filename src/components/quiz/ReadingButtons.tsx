@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
-import { singleThaiFontClass, useSettingsStore } from '../../stores/settings-store';
+import { singleThaiFontClass, THAI_FONT_STYLES, useSettingsStore, type ThaiFontStyle } from '../../stores/settings-store';
 import { SpaceIcon } from '../ui/icons';
 
-/** How Thai is shown everywhere: its tone colors and the spaces between words on or off, and looped or modern letters. */
+const FONT_LABEL: Record<ThaiFontStyle, string> = { looped: 'traditional', book: 'old book', loopless: 'modern' };
+
+/** How Thai is shown everywhere: its tone colors and the spaces between words on or off, and the font. */
 export function ReadingButtons({ className = '' }: { className?: string }) {
   const { toneColors, wordSpaces, thaiFontStyle } = useSettingsStore((s) => s.settings);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
-  const other = thaiFontStyle === 'looped' ? 'loopless' : 'looped';
+  const next = THAI_FONT_STYLES[(THAI_FONT_STYLES.indexOf(thaiFontStyle) + 1) % THAI_FONT_STYLES.length];
   return (
     <div className={`shrink-0 flex ${className}`}>
       <ReadingButton label="Tone colors" pressed={toneColors} onClick={() => updateSettings({ toneColors: !toneColors })}>
@@ -18,9 +20,9 @@ export function ReadingButtons({ className = '' }: { className?: string }) {
       <ReadingButton label="Spaces between words" pressed={wordSpaces} onClick={() => updateSettings({ wordSpaces: !wordSpaces })}>
         <SpaceIcon className={`w-[18px] h-[18px] ${wordSpaces ? 'text-txt-primary [stroke-width:2.8]' : ''}`} />
       </ReadingButton>
-      {/* พ changes a lot between the two, and is drawn the way a tap would draw it. */}
-      <ReadingButton label={`Show Thai in ${other} letters`} onClick={() => updateSettings({ thaiFontStyle: other })}>
-        <span className={`text-lg font-medium ${singleThaiFontClass(other)}`}>พ</span>
+      {/* Drawn the way a tap would draw it. */}
+      <ReadingButton label={`Show Thai in ${FONT_LABEL[next]} letters`} onClick={() => updateSettings({ thaiFontStyle: next })}>
+        <span className={`text-lg font-medium ${singleThaiFontClass(next)}`}>พ</span>
       </ReadingButton>
     </div>
   );

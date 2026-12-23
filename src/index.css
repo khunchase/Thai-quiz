@@ -10,6 +10,26 @@
   font-display: swap;
 }
 
+/* Kanit is drawn heavier than the other Thai fonts, so each weight uses the next lighter one. */
+@font-face {
+  font-family: 'Kanit';
+  src: url('@fontsource/kanit/files/kanit-thai-300-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Kanit';
+  src: url('@fontsource/kanit/files/kanit-thai-400-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Kanit';
+  src: url('@fontsource/kanit/files/kanit-thai-500-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
 /*
  * The letters the romanization needs beyond plain Latin: ŋ ɔ ɛ ə ɯ, vowels with a caron, and the four tone accents,
  * plus → ← ✓. Cut from Onest (licence in src/fonts), because the npm package has no combining caron and splits the
@@ -63,8 +83,9 @@
   --radius-lg: 16px;
 
   --font-sans: 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
-  --font-thai: 'IBM Plex Sans Thai', 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
-  --font-thai-looped: 'IBM Plex Sans Thai Looped', 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
+  --font-thai: 'Kanit', 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
+  --font-thai-looped: 'Sarabun', 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
+  --font-thai-book: 'Taviraj', 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
 }
 
 :root {
@@ -179,12 +200,20 @@ body {
   }
 }
 
+/* --thai-line: how far down a 1.5em line the practice-book line goes, just under the letters' feet. */
 .font-thai {
+  --thai-line: 1.13em;
   font-family: var(--font-thai);
 }
 
 .font-thai-looped {
+  --thai-line: 1.21em;
   font-family: var(--font-thai-looped);
+}
+
+.font-thai-book {
+  --thai-line: 1.1em;
+  font-family: var(--font-thai-book);
 }
 
 ::-webkit-scrollbar {

@@ -1,6 +1,6 @@
 /** Marks that sit above or below a letter and take no width of their own. */
 const STACKED = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g;
-/** A usual letter width, in ems, for both Thai fonts at the weights used. */
+/** A usual letter width, in ems, for the three Thai fonts at the weights used. */
 const LETTER_WIDTH = 0.66;
 
 /**

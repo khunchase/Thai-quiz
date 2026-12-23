@@ -11,7 +11,7 @@ import { ANSWER_STYLE, spokenResult } from './answer-style';
 import { ExerciseLayout, ExerciseTools, type ExerciseFrame } from './ExerciseLayout';
 import { WordPopup } from './WordBreakdown';
 import { useWordLookup } from './use-word-lookup';
-import { ToneColoredThai } from './ThaiWord';
+import { ToneColoredThai, WithThai } from './ThaiWord';
 import type { Word } from '../../types/word';
 import type { OrderSentence } from '../../data/word-order';
 import { PosTag } from './PosTag';
@@ -363,23 +363,6 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
           document.body
         )}
     </ExerciseLayout>
-  );
-}
-
-/** Thai runs (with the spaces between them) in the Thai font, a shade stronger; the rest as plain text. */
-function WithThai({ text, thaiFont }: { text: string; thaiFont: string }) {
-  return (
-    <>
-      {text.split(/([\u0E00-\u0E7F]+(?:\s+[\u0E00-\u0E7F]+)*)/).map((part, i) =>
-        i % 2 ? (
-          <span key={i} className={`${thaiFont} text-txt-primary font-medium`}>
-            {part}
-          </span>
-        ) : (
-          part
-        )
-      )}
-    </>
   );
 }
 

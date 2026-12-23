@@ -120,7 +120,7 @@ export function StageWord({ text, pronunciation }: { text: string; pronunciation
           {[0, 1, 2].map((row) => (
             <div key={row} className="relative h-[1.5em]">
               <div className="absolute inset-x-0 top-[0.2em] border-t border-dashed border-border" />
-              <div className="absolute inset-x-0 top-[1.095em] border-t-[1.5px] border-edge/60" />
+              <div className="absolute inset-x-0 top-(--thai-line) border-t-[1.5px] border-edge/60" />
               <div className="absolute inset-x-0 top-[1.42em] border-t border-dashed border-border" />
             </div>
           ))}
