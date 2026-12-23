@@ -50,6 +50,33 @@ describe('practice time', () => {
   });
 });
 
+describe('first tries and mistakes', () => {
+  it('counts first tries by type and saves the wrong ones, but not retries or swipes', () => {
+    progress().recordAnswer('a', 4, true, { firstTry: { type: 'typed', answer: 'ก' } });
+    progress().recordAnswer('b', 1, false, { firstTry: { type: 'typed', answer: 'ข' } });
+    progress().recordAnswer('c', 0, false, { firstTry: { type: 'tone' } });
+    progress().recordAnswer('b', 1, false);
+    progress().recordAnswer('d', 0, false, { countActivity: false, markedKnown: false });
+    expect(today()).toMatchObject({ reviewed: 4, correct: 1, firstTries: { typed: [2, 1], tone: [1, 0] } });
+    expect(today().mistakes).toEqual([
+      { w: 'b', t: 'typed', a: 'ข', at: expect.any(Number) },
+      { w: 'c', t: 'tone', at: expect.any(Number) },
+    ]);
+  });
+
+  it('keeps the latest 500 mistakes across days', () => {
+    const old = { date: '2026-01-01', reviewed: 9, correct: 0 };
+    const mistakes = (from: number, count: number) => Array.from({ length: count }, (_, i) => ({ w: 'w', t: 'typed' as const, at: from + i }));
+    useProgressStore.setState({
+      dailyLog: { '2026-01-01': { ...old, mistakes: mistakes(1, 1) }, '2026-01-02': { ...old, date: '2026-01-02', mistakes: mistakes(100, 499) } },
+    });
+    progress().recordAnswer('new', 1, false, { firstTry: { type: 'typed' } });
+    expect(progress().dailyLog['2026-01-01']).toStrictEqual(old);
+    expect(progress().dailyLog['2026-01-02'].mistakes).toHaveLength(499);
+    expect(today().mistakes).toHaveLength(1);
+  });
+});
+
 describe('My words', () => {
   it('files a new word under My words, creating that category once', () => {
     const a = deck().addWord({ thai: 'ก', romanization: 'k', english: 'a', level: 1 });

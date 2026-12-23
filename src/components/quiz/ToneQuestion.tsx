@@ -50,7 +50,7 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
 
   function next() {
     if (grade === null) return;
-    onAnswered(grade, allRight, picks.map((t) => LABEL[t]).join(' '));
+    onAnswered(grade, allRight, gaveUp ? undefined : picks.join(' '));
   }
 
   return (

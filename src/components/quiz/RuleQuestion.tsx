@@ -55,7 +55,7 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
 
   function next() {
     if (grade === null) return;
-    onAnswered(grade, correct, pick ? TONE_LABEL[pick] : undefined);
+    onAnswered(grade, correct, pick ?? undefined);
   }
 
   const allExamples = [{ ...rule.example, fromWord: undefined as string | undefined }, ...examples];

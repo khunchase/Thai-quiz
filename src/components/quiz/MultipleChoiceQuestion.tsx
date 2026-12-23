@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
-import type { QuizQuestion, Grade } from '../../types/quiz';
+import type { MultipleChoiceOption, QuizQuestion, Grade } from '../../types/quiz';
 import type { Word } from '../../types/word';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, GRADE_KNOWN, type ScheduleOptions } from '../../lib/srs';
 import { useCardFocus } from '../../lib/use-card-focus';
@@ -63,11 +63,11 @@ export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, onCan
     if (listening) speakThai(word.thai);
   }, [listening, word.thai]);
 
-  function choose(option: string) {
+  function choose(option: MultipleChoiceOption) {
     if (selected) return;
-    setSelected(option);
-    const correct = option === correctText;
-    setPending({ grade: gradeForMultipleChoice(correct), correct, answer: option });
+    setSelected(option.text);
+    const correct = option.text === correctText;
+    setPending({ grade: gradeForMultipleChoice(correct), correct, answer: option.word.id });
   }
 
   function giveUp() {
@@ -140,7 +140,7 @@ export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, onCan
               marked={reviewed[option.word.id]}
               audio={direction === 'en-th' ? option.text : undefined}
               // Before answering a tap picks it; after, a tap opens its card.
-              onClick={() => (answered ? setDetailWord(option.word) : choose(option.text))}
+              onClick={() => (answered ? setDetailWord(option.word) : choose(option))}
             >
               {direction === 'en-th' ? (
                 <span className={`${thaiFont} block leading-normal`} style={{ fontSize: fitThai(option.text, '28px', 20) }}>

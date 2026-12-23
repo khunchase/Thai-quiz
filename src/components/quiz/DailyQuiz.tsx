@@ -9,6 +9,7 @@ import { Results } from '../practice/Results';
 import { StreakNote } from '../practice/StreakNote';
 import { AccentButton, GhostButton } from '../ui/Button';
 import { ProgressBar } from '../ui/ProgressBar';
+import type { MissedPairs } from './MatchQuestion';
 import { QuestionRenderer } from './QuestionRenderer';
 
 interface Props {
@@ -38,17 +39,24 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
     }
   }
 
-  function handleAnswered(grade: Grade, correct: boolean, _userAnswer?: string, options?: ScheduleOptions) {
-    recordAnswer(question.word.id, grade, correct, { ...options, sentence: askedSentenceKey(question) });
+  function handleAnswered(grade: Grade, correct: boolean, answer?: string, options?: ScheduleOptions) {
+    recordAnswer(question.word.id, grade, correct, {
+      ...options,
+      sentence: askedSentenceKey(question),
+      firstTry: retrying ? undefined : { type: question.type, answer },
+    });
     advance(correct, correct ? [] : [question.word.id]);
   }
 
-  function handlePairs(missedWordIds: string[]) {
+  function handlePairs(missed: MissedPairs) {
+    const missedWordIds = Object.keys(missed);
     for (const word of question.pairs ?? []) {
       // On a retry, words that were right the first time aren't counted again.
       if (retrying && !session!.missedWordIds.includes(word.id) && !missedWordIds.includes(word.id)) continue;
       const correct = !missedWordIds.includes(word.id);
-      recordAnswer(word.id, gradeForMultipleChoice(correct), correct);
+      recordAnswer(word.id, gradeForMultipleChoice(correct), correct, {
+        firstTry: retrying ? undefined : { type: question.type, answer: missed[word.id] },
+      });
     }
     advance(missedWordIds.length === 0, missedWordIds);
   }

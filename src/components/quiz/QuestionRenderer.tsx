@@ -9,7 +9,7 @@ import { OrderQuestion } from './OrderQuestion';
 import { ToneQuestion } from './ToneQuestion';
 import { SpeakQuestion } from './SpeakQuestion';
 import { RuleQuestion } from './RuleQuestion';
-import { MatchQuestion } from './MatchQuestion';
+import { MatchQuestion, type MissedPairs } from './MatchQuestion';
 import { LetterClassQuestion } from './LetterClassQuestion';
 
 interface Props extends ExerciseFrame {
@@ -19,7 +19,7 @@ interface Props extends ExerciseFrame {
   /** Listening questions: the learner can't listen now. */
   onCantListen?: () => void;
   /** 'match' questions cover several words, so they report every word paired wrong instead of one grade. */
-  onPairsAnswered?: (missedWordIds: string[]) => void;
+  onPairsAnswered?: (missed: MissedPairs) => void;
 }
 
 export function QuestionRenderer({ question, onMarkWord, onCantListen, onPairsAnswered, ...props }: Props) {

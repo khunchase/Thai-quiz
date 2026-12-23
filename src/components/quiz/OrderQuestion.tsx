@@ -184,7 +184,7 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
 
   function next() {
     if (grade === null) return;
-    onAnswered(grade, result === 'right', built.join(' '));
+    onAnswered(grade, result === 'right', result === 'gave-up' ? undefined : built.join(' '));
   }
 
   const blockBase = `${thaiFont} text-[28px] font-medium min-h-14 min-w-12 px-3 py-1.5 rounded-lg border leading-normal select-none`;

@@ -1,3 +1,5 @@
+import type { QuestionType } from './quiz';
+
 export interface ReviewState {
   wordId: string;
   easeFactor: number;
@@ -10,6 +12,22 @@ export interface ReviewState {
   seenSentences?: Record<string, number>;
 }
 
+/** A question answered wrong the first time it was asked. The names are short because hundreds are saved. */
+export interface Mistake {
+  /** The word, by the id its progress is saved under. */
+  w: string;
+  t: QuestionType;
+  /**
+   * What was answered: the id of the word picked or paired, the Thai typed or put in order, the tones picked
+   * or heard, or the letter class. Left out after "I don't know".
+   */
+  a?: string;
+  at: number;
+}
+
+/** How many questions of each type were asked, and how many of those were right. */
+export type FirstTryCounts = Partial<Record<QuestionType, [asked: number, right: number]>>;
+
 export interface DailyLogEntry {
   date: string;
   reviewed: number;
@@ -18,4 +36,8 @@ export interface DailyLogEntry {
   dailyQuiz?: { correct: number; total: number };
   /** Seconds spent practising that day; entries saved before this existed read as 0. */
   seconds?: number;
+  /** Oldest first; only the latest 500 across all days are kept. */
+  mistakes?: Mistake[];
+  /** Unlike `reviewed`, leaves out missed questions asked again and swiped words. */
+  firstTries?: FirstTryCounts;
 }
