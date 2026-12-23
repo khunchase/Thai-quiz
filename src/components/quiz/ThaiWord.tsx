@@ -1,8 +1,11 @@
-import { Fragment, useMemo } from 'react';
+import { Fragment, useMemo, type ReactNode } from 'react';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { explainTones } from '../../lib/tone';
+import { tappablePieces } from '../../lib/word-lookup';
+import type { Word } from '../../types/word';
 import { TONE_LABEL, TONE_STYLE } from './tone-style';
 import { useSentenceTones } from './use-sentence-tones';
+import { useWordLookup } from './use-word-lookup';
 
 interface ThaiWordProps {
   text: string;
@@ -76,5 +79,51 @@ export function ToneColoredSentence({ text }: { text: string }) {
         </Fragment>
       ))}
     </>
+  );
+}
+
+/** A Thai sentence whose words open their cards. `colored` is for one that shows tone colors, when they're on. */
+export function TappableSentence({ text, colored = false, onOpen }: { text: string; colored?: boolean; onOpen: (word: Word) => void }) {
+  const split = useSentenceTones();
+  const lookup = useWordLookup();
+  const pieces = useMemo(() => tappablePieces(split(text), lookup), [split, lookup, text]);
+  return (
+    <>
+      {pieces.map(({ thai, pronunciation, word, repeated }, i) =>
+        word ? (
+          <SentenceWord key={i} onOpen={() => onOpen(word)}>
+            {colored ? <ToneColoredThai text={thai} pronunciation={pronunciation} /> : thai}
+            {repeated && 'ๆ'}
+          </SentenceWord>
+        ) : (
+          <span key={i}>{thai}</span>
+        )
+      )}
+    </>
+  );
+}
+
+/**
+ * One word of a sentence, as a button. Not a <button>: that's a box, which would change where the Thai wraps.
+ * It needs no padding: the Thai fonts already make it as tall as the line.
+ */
+export function SentenceWord({ onOpen, className = '', children }: { onOpen: () => void; className?: string; children: ReactNode }) {
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen();
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        onOpen();
+      }}
+      className={`cursor-pointer rounded-md box-decoration-clone active:bg-txt-primary/15 ${className}`}
+    >
+      {children}
+    </span>
   );
 }

@@ -9,7 +9,8 @@ import { AnswerRow } from './AnswerRow';
 import { answerState, spokenResult } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { WordDetailPopup, type ReviewStatus } from './MultipleChoiceQuestion';
-import { ToneColoredSentence } from './ThaiWord';
+import { TappableSentence, ToneColoredSentence } from './ThaiWord';
+import { WordPopup } from './WordBreakdown';
 import { fitThai } from './thai-size';
 
 interface Props extends ExerciseFrame {
@@ -28,6 +29,8 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
   const [selected, setSelected] = useState<string | typeof GAVE_UP | null>(null);
   const [reviewed, setReviewed] = useState<Record<string, ReviewStatus>>({});
   const [detailWord, setDetailWord] = useState<Word | null>(null);
+  /** A word of the sentence that isn't one of the choices. */
+  const [peek, setPeek] = useState<Word | null>(null);
   const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
   const { word, sentence, options = [] } = question;
   if (!sentence) return null;
@@ -63,6 +66,16 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
     setDetailWord(null);
   }
 
+  // One of the choices opens the card its row does, where swiping grades this question.
+  function openWord(tapped: Word) {
+    const option = options.find((o) => o.word.thai === tapped.thai);
+    if (option) setDetailWord(option.word);
+    else setPeek(tapped);
+  }
+
+  const clause = (text: string) =>
+    answered ? <TappableSentence colored text={text} onOpen={openWord} /> : <ToneColoredSentence text={text} />;
+
   return (
     <ExerciseLayout
       {...frame}
@@ -75,19 +88,25 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
     >
       <WordStage label="Which word fits?">
         <div className={`${thaiFont} pt-1 text-[28px] font-medium leading-normal`}>
-          <ToneColoredSentence text={before} />
+          {clause(before)}
           {/* Safari doesn't wrap Thai beside a block without these. */}
           <wbr />
           {answered ? (
             // A block of its own, so the word stays in one piece when it doesn't fit on the line; tall enough for its tone marks.
-            <span className="inline-block max-w-full mx-1 px-1.5 pt-1 rounded-[10px] bg-right text-on-right leading-normal">{word.thai}</span>
+            <button
+              type="button"
+              onClick={() => setDetailWord(word)}
+              className="relative after:absolute after:inset-x-0 after:-inset-y-1 inline-block max-w-full mx-1 px-1.5 pt-1 rounded-[10px] bg-right text-on-right leading-normal active:scale-95 transition-transform"
+            >
+              {word.thai}
+            </button>
           ) : (
             <span className="inline-flex align-middle items-center justify-center w-14 h-9 mx-1 rounded-[10px] border-2 border-dashed border-edge text-txt-secondary text-xl font-semibold">
               ?
             </span>
           )}
           <wbr />
-          <ToneColoredSentence text={after ?? ''} />
+          {clause(after ?? '')}
         </div>
         <div className="mt-1 text-[17px] leading-6 text-txt-secondary text-balance">
           <Highlighted text={sentence.english} />
@@ -136,6 +155,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
           onReview={(status) => reviewWord(detailWord.id, status)}
         />
       )}
+      {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
     </ExerciseLayout>
   );
 }

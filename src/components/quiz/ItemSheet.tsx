@@ -10,7 +10,8 @@ import { ProgressBar } from '../ui/ProgressBar';
 import { ChevronDownIcon, CloseIcon } from '../ui/icons';
 import { AudioButton } from './AudioButton';
 import { ReadingButtons } from './ReadingButtons';
-import { BreakdownHeadword, WordSections } from './WordBreakdown';
+import { BreakdownHeadword, WordPopup, WordSections } from './WordBreakdown';
+import { SentenceWord, TappableSentence } from './ThaiWord';
 import { ClassifierNote } from './ClassifierNote';
 import { examplesOf } from '../../data/example-sentences';
 import { PosTag } from './PosTag';
@@ -236,13 +237,14 @@ const EXAMPLES_SHOWN = 2;
 /** The word's example sentences, one under the other. */
 export function ExamplesSection({ word }: { word: Word }) {
   const [all, setAll] = useState(false);
+  const [opened, setOpened] = useState<Word | null>(null);
   if (!word.exampleSentence) return null;
   const examples = examplesOf(word);
   const hidden = all ? 0 : Math.max(0, examples.length - EXAMPLES_SHOWN);
   return (
     <WordSection title="Examples">
       {examples.slice(0, examples.length - hidden).map((example) => (
-        <ExampleLine key={example.thai} word={word} example={example} />
+        <ExampleLine key={example.thai} word={word} example={example} onOpen={setOpened} />
       ))}
       {hidden > 0 && (
         <li>
@@ -260,12 +262,13 @@ export function ExamplesSection({ word }: { word: Word }) {
           </button>
         </li>
       )}
+      {opened && <WordPopup word={opened} onClose={() => setOpened(null)} />}
     </WordSection>
   );
 }
 
-/** An example sentence, with the word itself standing out from the rest. */
-export function ExampleLine({ word, example }: { word: Word; example: ExampleSentence }) {
+/** An example sentence, with the word itself standing out from the rest. Tapping a word opens its card. */
+export function ExampleLine({ word, example, onOpen }: { word: Word; example: ExampleSentence; onOpen: (word: Word) => void }) {
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
   const pieces = example.thai.split(word.thai);
 
@@ -275,8 +278,12 @@ export function ExampleLine({ word, example }: { word: Word; example: ExampleSen
         <div className={`${singleThaiFontClass(fontStyle)} text-2xl leading-normal text-txt-secondary`}>
           {pieces.map((piece, i) => (
             <span key={i}>
-              {i > 0 && <span className="text-txt-primary font-semibold">{word.thai}</span>}
-              {piece}
+              {i > 0 && (
+                <SentenceWord onOpen={() => onOpen(word)} className="text-txt-primary font-semibold">
+                  {word.thai}
+                </SentenceWord>
+              )}
+              <TappableSentence text={piece} onOpen={onOpen} />
             </span>
           ))}
         </div>
