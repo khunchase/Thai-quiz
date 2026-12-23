@@ -74,6 +74,9 @@ describe('first tries and mistakes', () => {
     expect(progress().dailyLog['2026-01-01']).toStrictEqual(old);
     expect(progress().dailyLog['2026-01-02'].mistakes).toHaveLength(499);
     expect(today().mistakes).toHaveLength(1);
+  });
+});
+
 describe('streak', () => {
   const BANGKOK = 'Asia/Bangkok';
   const LONDON = 'Europe/London';
