@@ -68,18 +68,11 @@ describe('weakestQuiz', () => {
 });
 
 describe('buildWorkOnRound', () => {
+  const base = { words: STARTER_WORDS, level: 1, examUnlocked: false, direction: 'both', listening: true, typing: true, now } as const;
+
   it('asks each word once, in types that suit it', () => {
     const states = statesOf(...[A, B, C, D, E, CONNECTOR].map((id) => state(id, 3, 1)));
-    const options: RoundOptions = {
-      words: STARTER_WORDS,
-      reviewStates: states,
-      level: 1,
-      examUnlocked: false,
-      direction: 'both',
-      listening: true,
-      typing: true,
-      now,
-    };
+    const options: RoundOptions = { ...base, reviewStates: states };
     for (let i = 0; i < 30; i++) {
       const round = buildWorkOnRound(options, {});
       expect(round.map((q) => baseId(q.word.id)).sort()).toEqual([A, B, C, D, E, CONNECTOR].sort());
@@ -87,5 +80,14 @@ describe('buildWorkOnRound', () => {
       expect(['connector', 'order']).toContain(round.find((q) => q.word.id === CONNECTOR)!.type);
       expect(buildWorkOnRound({ ...options, listening: false, typing: false }, {}).some((q) => q.type === 'listening' || q.type === 'typed')).toBe(false);
     }
+  });
+
+  it('does not open a round with the word that closed the last one, unless it is the only one', () => {
+    const round = (ids: string[], last: string) =>
+      buildWorkOnRound({ ...base, reviewStates: statesOf(...ids.map((id) => state(id, 3, 1))), previousWordIds: [B, last] }, {});
+    for (let i = 0; i < 30; i++) {
+      for (const last of [A, `type:${A}`]) expect(round([A, B], last).map((q) => baseId(q.word.id))).toEqual([B, A]);
+    }
+    expect(round([A], A)).toHaveLength(1);
   });
 });

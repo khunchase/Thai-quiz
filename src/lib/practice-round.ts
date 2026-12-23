@@ -190,6 +190,13 @@ function pickRound(options: RoundOptions): RoundPicks {
   return { sentences, listening: heard, typed, words: picked };
 }
 
+/** The round, not opening with the word asked just before it if there's another to ask. */
+export function openWithAnother(round: QuizQuestion[], previousWordIds: string[]): QuizQuestion[] {
+  const [first, second, ...rest] = round;
+  const lastAsked = previousWordIds.at(-1);
+  return lastAsked && second && baseId(first.word.id) === baseId(lastAsked) ? [second, first, ...rest] : round;
+}
+
 /** The next questions for Continue; empty only when there's nothing to ask. */
 export function buildRound(options: RoundOptions): QuizQuestion[] {
   const { words, reviewStates, examUnlocked, direction, previousWordIds = [] } = options;
@@ -217,11 +224,7 @@ export function buildRound(options: RoundOptions): QuizQuestion[] {
     round.splice(((i + 1) * ROUND_SIZE) / SENTENCE_SLOTS - 1, 0, question);
   });
 
-  const lastAsked = previousWordIds.at(-1);
-  if (lastAsked && round.length > 1 && baseId(round[0].word.id) === baseId(lastAsked)) {
-    [round[0], round[1]] = [round[1], round[0]];
-  }
-  return round;
+  return openWithAnother(round, previousWordIds);
 }
 
 /** Takes out the questions of this type still to come, retries included. The first `total` questions are first tries. */

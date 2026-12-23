@@ -6,7 +6,7 @@ import { ORDER_SENTENCES } from '../data/word-order';
 import { daysBetweenKeys, todayKey } from './date-utils';
 import { isExamWord } from './learner-level';
 import { DRILLS } from './practice-modes';
-import { ROUND_SIZE, baseId, type RoundOptions } from './practice-round';
+import { ROUND_SIZE, baseId, openWithAnother, type RoundOptions } from './practice-round';
 import { buildQuestions, listeningQuizWords, typingQuizWords, wordsToType } from './quiz-generator';
 import { shuffle } from './shuffle';
 import { isFullyLearned } from './srs';
@@ -87,7 +87,7 @@ export function weakestQuiz(dailyLog: DailyLog, now = Date.now()): { label: stri
 
 /** One question for each word to work on, spread over the question types that can ask it. */
 export function buildWorkOnRound(options: RoundOptions, dailyLog: DailyLog): QuizQuestion[] {
-  const { words, reviewStates, examUnlocked, direction, listening, typing, now } = options;
+  const { words, reviewStates, examUnlocked, direction, listening, typing, previousWordIds = [], now } = options;
   const allWords = examUnlocked ? words : words.filter((w) => !isExamWord(w));
   const typeable = new Set(typing ? wordsToType(allWords, reviewStates, now).map((w) => baseId(w.id)) : []);
 
@@ -103,10 +103,11 @@ export function buildWorkOnRound(options: RoundOptions, dailyLog: DailyLog): Qui
 
   const timesUsed = new Map<QuestionType, number>();
   const used = (type: QuestionType) => timesUsed.get(type) ?? 0;
-  return shuffle(wordsToWorkOn(words, reviewStates, dailyLog, now)).flatMap((word) => {
+  const round = shuffle(wordsToWorkOn(words, reviewStates, dailyLog, now)).flatMap((word) => {
     const type = shuffle(typesFor(word)).sort((a, b) => used(a) - used(b))[0];
     timesUsed.set(type, used(type) + 1);
     const asked = type === 'typed' ? typingQuizWords([word]) : type === 'listening' ? listeningQuizWords([word]) : [word];
     return buildQuestions(type, asked, { allWords, reviewStates, direction });
   });
+  return openWithAnother(round, previousWordIds);
 }

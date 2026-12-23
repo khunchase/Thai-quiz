@@ -82,7 +82,8 @@ export function PracticeSession({ mode, onExit }: Props) {
   function nextQuestions(lastIds?: string[]): QuizQuestion[] {
     const { settings } = useSettingsStore.getState();
     const options = roundOptions(words, useProgressStore.getState().reviewStates, settings, hasThaiVoice());
-    if (mode === 'continue') return buildRound({ ...options, previousWordIds: lastIds ?? options.previousWordIds });
+    if (lastIds) options.previousWordIds = lastIds;
+    if (mode === 'continue') return buildRound(options);
     if (mode === 'work-on') return buildWorkOnRound(options, useProgressStore.getState().dailyLog);
 
     const { reviewStates, level, examUnlocked, direction } = options;
