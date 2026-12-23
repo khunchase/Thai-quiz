@@ -1,4 +1,5 @@
 import type { Grade } from '../../types/quiz';
+import { askedSentenceKey } from '../../lib/seen-sentences';
 import { gradeForMultipleChoice, type ScheduleOptions } from '../../lib/srs';
 import { usePracticeClock } from '../../lib/use-practice-clock';
 import { useDailyStore } from '../../stores/daily-store';
@@ -38,7 +39,7 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
   }
 
   function handleAnswered(grade: Grade, correct: boolean, _userAnswer?: string, options?: ScheduleOptions) {
-    recordAnswer(question.word.id, grade, correct, options);
+    recordAnswer(question.word.id, grade, correct, { ...options, sentence: askedSentenceKey(question) });
     advance(correct, correct ? [] : [question.word.id]);
   }
 

@@ -6,6 +6,8 @@ export interface ReviewState {
   dueAt: number;
   lastReviewedAt: number | null;
   lapses: number;
+  /** When each of the word's connector and order sentences was last answered, by `sentenceKey`. */
+  seenSentences?: Record<string, number>;
 }
 
 export interface DailyLogEntry {

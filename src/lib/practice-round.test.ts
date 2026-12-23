@@ -7,7 +7,7 @@ import { STARTER_WORDS } from '../data/starter-words';
 import { ORDER_SENTENCES } from '../data/word-order';
 import { isExamWord, levelOf } from './learner-level';
 import { generateDailyQuiz } from './daily-quiz';
-import { baseId, buildRound, practiceCounts, recentWordIds, type RoundOptions } from './practice-round';
+import { baseId, buildRound, practiceCounts, recentWordIds, skipListening, type RoundOptions } from './practice-round';
 import { createInitialReviewState, scheduleNextReview } from './srs';
 
 type States = Record<string, ReviewState>;
@@ -301,6 +301,23 @@ describe('buildRound', () => {
     eachRound(options(states, { level: 5, listening: true }), (round) => {
       expect(round.map((q) => q.type)).toEqual(['listening', 'listening']);
     });
+  });
+});
+
+describe('skipListening', () => {
+  const queue = (types: string) =>
+    [...types].map((t, i) => ({ id: `${t}${i}`, type: t === 'L' ? 'listening' : 'multiple-choice' }) as QuizQuestion);
+  const skip = (types: string, index: number, total: number) => {
+    const left = skipListening(queue(types), index, total);
+    return { ids: left.questions.map((q) => q.id), total: left.total };
+  };
+
+  it('drops the listening questions ahead, retries too, and keeps count of the first tries', () => {
+    // Five first tries, then a listening retry and a word retry.
+    expect(skip('LwLwLLw', 2, 5)).toEqual({ ids: ['L0', 'w1', 'w3', 'w6'], total: 3 });
+    // Pressed on a retry: every first try has been answered already.
+    expect(skip('LwLLw', 3, 3)).toEqual({ ids: ['L0', 'w1', 'L2', 'w4'], total: 3 });
+    expect(skip('wLL', 2, 2)).toEqual({ ids: ['w0', 'L1'], total: 2 });
   });
 });
 

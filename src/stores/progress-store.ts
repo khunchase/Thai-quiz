@@ -13,6 +13,8 @@ export interface RecordOptions extends ScheduleOptions {
    * a multiple-choice distractor) rather than answered as a question.
    */
   countActivity?: boolean;
+  /** `sentenceKey` of the sentence the word was asked in, so the next question takes another. */
+  sentence?: string;
 }
 
 /** The streak as of today: a streak whose last active day is before yesterday has lapsed. */
@@ -64,6 +66,7 @@ export const useProgressStore = create<ProgressStore>()(
         const state = get();
         const prevReview = state.reviewStates[wordId] ?? createInitialReviewState(wordId, now);
         const nextReview = scheduleNextReview(prevReview, grade, now, options);
+        if (options?.sentence) nextReview.seenSentences = { ...prevReview.seenSentences, [options.sentence]: now };
 
         if (options?.countActivity === false) {
           set({ reviewStates: { ...state.reviewStates, [wordId]: nextReview } });

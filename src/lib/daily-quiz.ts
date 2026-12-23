@@ -9,6 +9,7 @@ import {
   classifyWords,
   shuffleBlocks,
 } from './quiz-generator';
+import { nextSentence } from './seen-sentences';
 import { shuffle } from './shuffle';
 import { buildContextOptions, contextSentences, tooClose, typeableIds } from './word-questions';
 
@@ -108,14 +109,14 @@ export function generateDailyQuiz(
       case 'connector': {
         const word = draw(isConnector);
         if (!word) return null;
-        const sentence = shuffle(CONNECTOR_INFO[word.id].sentences)[0];
+        const sentence = nextSentence(CONNECTOR_INFO[word.id].sentences, reviewStates[word.id]);
         const options = buildConnectorOptions(word, sentence, words, reviewStates);
         return { id: questionId(word), word, type, direction: 'en-th', sentence, options };
       }
       case 'order': {
         const word = draw((w) => !!ORDER_SENTENCES[w.id]);
         if (!word) return null;
-        const orderSentence = shuffle(ORDER_SENTENCES[word.id])[0];
+        const orderSentence = nextSentence(ORDER_SENTENCES[word.id], reviewStates[word.id]);
         return { id: questionId(word), word, type, direction: 'en-th', orderSentence, blockOrder: shuffleBlocks(orderSentence) };
       }
       case 'typed': {

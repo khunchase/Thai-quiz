@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import type { Grade, QuizQuestion } from '../../types/quiz';
 import type { ScheduleOptions } from '../../lib/srs';
+import { retryQuestion } from '../../lib/daily-quiz';
 import { todayKey } from '../../lib/date-utils';
 import { isExamWord, practicePool } from '../../lib/learner-level';
 import { pauseListening } from '../../lib/listening-pause';
 import { drillTitle, type DrillMode } from '../../lib/practice-modes';
-import { baseId, buildRound } from '../../lib/practice-round';
+import { baseId, buildRound, skipListening } from '../../lib/practice-round';
 import { LISTEN_ITEM_PREFIX, generateQuiz } from '../../lib/quiz-generator';
+import { askedSentenceKey } from '../../lib/seen-sentences';
 import { hasThaiVoice, stopSpeaking } from '../../lib/speech';
 import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX } from '../../lib/tone';
 import { isSetFinished } from '../../lib/use-daily-set';
@@ -60,11 +62,14 @@ export function PracticeSession({ mode, onExit }: Props) {
     return questions.length ? 'asking' : 'caught-up';
   });
   const [index, setIndex] = useState(0);
+  /** How many of `questions` are first tries; a round's missed ones are queued again behind them. */
+  const [total, setTotal] = useState(questions.length);
   const [answered, setAnswered] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [missedIds, setMissedIds] = useState<string[]>([]);
 
   const asking = stage === 'asking';
+  const retrying = index >= total;
   const markAnswer = usePracticeClock(asking);
   const questionShowing = asking || (stage === 'daily-set' && setUnfinished);
   useEffect(() => {
@@ -101,6 +106,7 @@ export function PracticeSession({ mode, onExit }: Props) {
 
   function play(next: QuizQuestion[]) {
     setQuestions(next);
+    setTotal(next.length);
     setIndex(0);
     setStage(next.length ? 'asking' : 'caught-up');
   }
@@ -114,13 +120,18 @@ export function PracticeSession({ mode, onExit }: Props) {
   }
 
   function handleAnswered(grade: Grade, correct: boolean, _userAnswer?: string, options?: ScheduleOptions) {
-    const wordId = questions[index].word.id;
-    recordAnswer(wordId, grade, correct, options);
+    const question = questions[index];
+    const wordId = question.word.id;
+    recordAnswer(wordId, grade, correct, { ...options, sentence: askedSentenceKey(question) });
     markAnswer();
-    setAnswered((n) => n + 1);
-    if (correct) setCorrectCount((n) => n + 1);
-    else setMissedIds((ids) => [...ids, baseId(wordId)]);
-    if (index + 1 < questions.length) setIndex(index + 1);
+    if (!retrying) {
+      setAnswered((n) => n + 1);
+      if (correct) setCorrectCount((n) => n + 1);
+      else setMissedIds((ids) => [...ids, baseId(wordId)]);
+    }
+    const askAgain = mode === 'continue' && !correct;
+    if (askAgain) setQuestions([...questions, retryQuestion(question)]);
+    if (askAgain || index + 1 < questions.length) setIndex(index + 1);
     else if (mode === 'continue') setStage('round-done');
     else play(nextQuestions(questions.map((q) => q.word.id)));
   }
@@ -133,9 +144,11 @@ export function PracticeSession({ mode, onExit }: Props) {
       onExit();
       return;
     }
-    const left = questions.filter((q, i) => i < index || q.type !== 'listening');
-    if (index < left.length) setQuestions(left);
-    else if (answered > 0) setStage('round-done');
+    const left = skipListening(questions, index, total);
+    if (index < left.questions.length) {
+      setQuestions(left.questions);
+      setTotal(left.total);
+    } else if (answered > 0) setStage('round-done');
     else playRound();
   }
 
@@ -186,12 +199,13 @@ export function PracticeSession({ mode, onExit }: Props) {
   }
 
   const question = questions[index];
+  const position = retrying ? `Try again · ${questions.length - index} left` : `${index + 1} / ${total}`;
   return (
     <QuestionRenderer
       key={question.id}
       question={question}
       title={mode === 'continue' ? 'Practice' : drillTitle(mode)}
-      subtitle={mode === 'continue' ? `${index + 1} / ${questions.length}` : undefined}
+      subtitle={mode === 'continue' ? position : undefined}
       onExit={onExit}
       onAnswered={handleAnswered}
       onCantListen={handleCantListen}
