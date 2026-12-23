@@ -95,7 +95,7 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
   const { level, examUnlocked, due, fresh } = useLearner();
   const { result, session } = useDailySet(today);
   const seconds = usePracticeSeconds(today);
-  const streak = useProgressStore((s) => displayedStreak(s.currentStreak, s.lastActiveDate));
+  const streak = useProgressStore((s) => displayedStreak(s));
   const goal = useSettingsStore((s) => s.settings.dailyGoalMinutes);
   const audioEnabled = useSettingsStore((s) => s.settings.audioEnabled);
   const updateSettings = useSettingsStore((s) => s.updateSettings);

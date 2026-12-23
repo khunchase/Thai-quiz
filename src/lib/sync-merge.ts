@@ -36,6 +36,7 @@ function mergeDay(row: DailyLogEntry, local: DailyLogEntry): DailyLogEntry {
   }
   if (row.mistakes || local.mistakes) merged.mistakes = joinMistakes(row.mistakes, local.mistakes);
   if (row.firstTries || local.firstTries) merged.firstTries = joinFirstTries(row.firstTries, local.firstTries);
+  if (less.lastAnswer && less.lastAnswer.at > (more.lastAnswer?.at ?? 0)) merged.lastAnswer = less.lastAnswer;
   return merged;
 }
 

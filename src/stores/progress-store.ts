@@ -20,10 +20,33 @@ export interface RecordOptions extends ScheduleOptions {
   firstTry?: FirstTry;
 }
 
-/** The streak as of today: a streak whose last active day is before yesterday has lapsed. */
-export function displayedStreak(currentStreak: number, lastActiveDate: string | null, now = new Date()): number {
-  if (!lastActiveDate) return 0;
-  return daysBetweenKeys(lastActiveDate, todayKey(now)) <= 1 ? currentStreak : 0;
+/** More than the hour daylight saving moves the clock. */
+const TRAVEL_MINUTES = 90;
+const TRAVEL_GRACE_MS = 36 * 60 * 60 * 1000;
+
+type StreakState = Pick<ProgressStore, 'dailyLog' | 'currentStreak' | 'lastActiveDate'>;
+
+/**
+ * Whether the streak is still alive: the last active day was yesterday or today, or the calendar
+ * jumped because the learner flew to another time zone and less than 36 hours really passed.
+ */
+function isStreakAlive({ dailyLog, lastActiveDate }: StreakState, now: Date): boolean {
+  if (!lastActiveDate) return false;
+  // Flying west can also put today a day before the last active one.
+  if (Math.abs(daysBetweenKeys(lastActiveDate, todayKey(now))) <= 1) return true;
+  // Not always the last active day's own: after flying west, answers go in the day before it.
+  const last = Object.values(dailyLog).reduce<DailyLogEntry['lastAnswer']>(
+    (latest, { lastAnswer }) => (lastAnswer && lastAnswer.at > (latest?.at ?? 0) ? lastAnswer : latest),
+    undefined
+  );
+  if (!last) return false;
+  const travelled = Math.abs(now.getTimezoneOffset() - last.offset) >= TRAVEL_MINUTES;
+  return travelled && Math.abs(now.getTime() - last.at) < TRAVEL_GRACE_MS;
+}
+
+/** The streak as of today: 0 once it has lapsed. */
+export function displayedStreak(state: StreakState, now = new Date()): number {
+  return isStreakAlive(state, now) ? state.currentStreak : 0;
 }
 
 const XP_BY_GRADE: Record<Grade, number> = { 0: 0, 1: 2, 2: 4, 3: 6, 4: 10, 5: 12 };
@@ -76,22 +99,22 @@ export const useProgressStore = create<ProgressStore>()(
           return;
         }
 
-        const today = todayKey(new Date(now));
+        const date = new Date(now);
+        const today = todayKey(date);
         const prevEntry = state.dailyLog[today] ?? { date: today, reviewed: 0, correct: 0 };
         const nextEntry: DailyLogEntry = {
           ...prevEntry,
           reviewed: prevEntry.reviewed + 1,
           correct: prevEntry.correct + (correct ? 1 : 0),
           ...(options?.firstTry && logFirstTry(prevEntry, wordId, correct, options.firstTry, now)),
+          lastAnswer: { at: now, offset: date.getTimezoneOffset() },
         };
 
-        let currentStreak = state.currentStreak;
-        let longestStreak = state.longestStreak;
-        let lastActiveDate = state.lastActiveDate;
-        if (lastActiveDate !== today) {
-          const gap = lastActiveDate ? daysBetweenKeys(lastActiveDate, today) : null;
-          currentStreak = gap === 1 ? currentStreak + 1 : 1;
-          longestStreak = Math.max(longestStreak, currentStreak);
+        let { currentStreak, lastActiveDate } = state;
+        // Date keys sort as text. A day that comes round again after flying west is already counted.
+        const alive = isStreakAlive(state, date);
+        if (!alive || today > lastActiveDate!) {
+          currentStreak = alive ? currentStreak + 1 : 1;
           lastActiveDate = today;
         }
 
@@ -100,7 +123,7 @@ export const useProgressStore = create<ProgressStore>()(
           dailyLog: keepLatestMistakes({ ...state.dailyLog, [today]: nextEntry }),
           xp: state.xp + XP_BY_GRADE[grade],
           currentStreak,
-          longestStreak,
+          longestStreak: Math.max(state.longestStreak, currentStreak),
           lastActiveDate,
         });
       },

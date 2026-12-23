@@ -48,6 +48,16 @@ describe('mergeProgress', () => {
     expect(mergeProgress(less, more).dailyLog).toEqual(both);
   });
 
+  it('takes the later last answer, whichever side it is on', () => {
+    const more = progress({ dailyLog: day('2026-12-22', 9, 9, { lastAnswer: { at: 10, offset: -420 } }) });
+    const less = progress({ dailyLog: day('2026-12-22', 2, 1, { lastAnswer: { at: 20, offset: 480 } }) });
+    const old = progress({ dailyLog: day('2026-12-22', 12, 9) });
+    const both = day('2026-12-22', 9, 9, { lastAnswer: { at: 20, offset: 480 } });
+    expect(mergeProgress(more, less).dailyLog).toEqual(both);
+    expect(mergeProgress(less, more).dailyLog).toEqual(both);
+    expect(mergeProgress(less, old).dailyLog).toEqual(day('2026-12-22', 12, 9, { lastAnswer: { at: 20, offset: 480 } }));
+  });
+
   it('adds no seconds or set to days saved before those existed', () => {
     const old = progress({ dailyLog: day('2026-01-01', 3, 2) });
     expect(mergeProgress(old, old).dailyLog['2026-01-01']).toStrictEqual({ date: '2026-01-01', reviewed: 3, correct: 2 });

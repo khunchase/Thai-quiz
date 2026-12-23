@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { useProgressStore } from './progress-store';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { displayedStreak, useProgressStore } from './progress-store';
 import { useSettingsStore } from './settings-store';
 import { useDeckStore } from './deck-store';
 import { todayKey } from '../lib/date-utils';
@@ -74,6 +74,105 @@ describe('first tries and mistakes', () => {
     expect(progress().dailyLog['2026-01-01']).toStrictEqual(old);
     expect(progress().dailyLog['2026-01-02'].mistakes).toHaveLength(499);
     expect(today().mistakes).toHaveLength(1);
+describe('streak', () => {
+  const BANGKOK = 'Asia/Bangkok';
+  const LONDON = 'Europe/London';
+  const LA = 'America/Los_Angeles';
+
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  /** Moves the phone to that zone and local time; returns the streak on screen there. */
+  function at(zone: string, local: string): number {
+    vi.stubEnv('TZ', zone);
+    vi.setSystemTime(new Date(local));
+    return displayedStreak(progress());
+  }
+  /** The streak on screen before and after an answer given there. */
+  function practise(zone: string, local: string): [number, number] {
+    const before = at(zone, local);
+    progress().recordAnswer('w', 4, true);
+    return [before, displayedStreak(progress())];
+  }
+
+  it('grows once a day at home and ends with a skipped day', () => {
+    expect(practise(BANGKOK, '2026-12-01T23:50')).toEqual([0, 1]);
+    expect(practise(BANGKOK, '2026-12-02T00:10')).toEqual([1, 2]);
+    expect(practise(BANGKOK, '2026-12-02T20:00')).toEqual([2, 2]);
+    expect(practise(BANGKOK, '2026-12-03T23:00')).toEqual([2, 3]);
+    // Under 36 hours later, but nobody flew anywhere.
+    expect(practise(BANGKOK, '2026-12-05T01:00')).toEqual([0, 1]);
+    expect(progress().longestStreak).toBe(3);
+  });
+
+  it('goes on from Bangkok to London, on the same day and the next', () => {
+    practise(BANGKOK, '2026-12-01T09:00');
+    practise(BANGKOK, '2026-12-02T09:00');
+    expect(practise(LONDON, '2026-12-02T20:00')).toEqual([2, 2]);
+    expect(practise(LONDON, '2026-12-03T20:00')).toEqual([2, 3]);
+  });
+
+  it('goes on from Bangkok to London when the date goes back', () => {
+    practise(BANGKOK, '2026-12-01T09:00');
+    practise(BANGKOK, '2026-12-02T01:00');
+    expect(practise(LONDON, '2026-12-01T21:00')).toEqual([2, 2]);
+    expect(practise(LONDON, '2026-12-01T21:01')).toEqual([2, 2]);
+    // This date was already counted in Bangkok.
+    expect(practise(LONDON, '2026-12-02T20:00')).toEqual([2, 2]);
+    expect(practise(LONDON, '2026-12-03T20:00')).toEqual([2, 3]);
+  });
+
+  it('goes on from London to Bangkok, though a date is missed in the air', () => {
+    practise(LONDON, '2026-12-01T21:00');
+    expect(practise(BANGKOK, '2026-12-03T08:00')).toEqual([1, 2]);
+    expect(practise(BANGKOK, '2026-12-04T08:00')).toEqual([2, 3]);
+  });
+
+  it('goes on from LA to Bangkok, though a date is missed in the air', () => {
+    practise(LA, '2026-12-01T20:00');
+    expect(practise(BANGKOK, '2026-12-03T22:00')).toEqual([1, 2]);
+  });
+
+  it('ends from LA to Bangkok after 36 hours', () => {
+    practise(LA, '2026-12-01T20:00');
+    expect(at(BANGKOK, '2026-12-03T22:59')).toBe(1);
+    expect(practise(BANGKOK, '2026-12-03T23:00')).toEqual([0, 1]);
+  });
+
+  it('goes on from Bangkok to LA, counting the repeated date once, and straight back', () => {
+    practise(BANGKOK, '2026-12-01T10:00');
+    practise(BANGKOK, '2026-12-02T10:00');
+    expect(practise(LA, '2026-12-01T22:00')).toEqual([2, 2]);
+    expect(practise(LA, '2026-12-01T22:01')).toEqual([2, 2]);
+    expect(progress().lastActiveDate).toBe('2026-12-02');
+    expect(practise(BANGKOK, '2026-12-04T00:30')).toEqual([2, 3]);
+  });
+
+  it('ends with a skipped day abroad', () => {
+    practise(BANGKOK, '2026-12-01T10:00');
+    practise(LA, '2026-12-01T23:00');
+    practise(LA, '2026-12-02T23:00');
+    expect(practise(LA, '2026-12-04T01:00')).toEqual([0, 1]);
+  });
+
+  it('does not take daylight saving for a flight', () => {
+    // London's clocks go back on 25 October.
+    practise(LONDON, '2026-10-24T23:00');
+    expect(practise(LONDON, '2026-10-26T01:00')).toEqual([0, 1]);
+  });
+
+  it('goes by the calendar for data saved by the old version', () => {
+    const old = { dailyLog: { '2026-12-01': { date: '2026-12-01', reviewed: 3, correct: 2 } }, currentStreak: 5, longestStreak: 7, lastActiveDate: '2026-12-01' };
+    useProgressStore.setState(old);
+    expect(practise(BANGKOK, '2026-12-02T10:00')).toEqual([5, 6]);
+    useProgressStore.setState(old);
+    expect(practise(LA, '2026-11-30T20:00')).toEqual([5, 5]);
+    useProgressStore.setState(old);
+    expect(practise(BANGKOK, '2026-12-03T10:00')).toEqual([0, 1]);
+    expect(progress().longestStreak).toBe(7);
   });
 });
 
