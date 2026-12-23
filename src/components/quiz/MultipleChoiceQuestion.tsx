@@ -24,8 +24,8 @@ interface Props extends ExerciseFrame {
   question: QuizQuestion;
   onAnswered: (grade: Grade, correct: boolean, userAnswer?: string, options?: ScheduleOptions) => void;
   onMarkWord?: (wordId: string, grade: Grade, correct: boolean) => void;
-  /** Skips a listening question without an answer; without it there's no such button. */
-  onCantListen?: () => void;
+  /** Skips a listening question without an answer. */
+  onCantListen: () => void;
 }
 
 const GAVE_UP = Symbol('gave-up');
@@ -146,7 +146,7 @@ export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, onCan
           ) : (
             <div className="flex flex-wrap justify-center gap-x-2">
               <GhostButton onClick={giveUp}>I don't know</GhostButton>
-              {listening && onCantListen && <GhostButton onClick={onCantListen}>Can't listen now</GhostButton>}
+              {listening && <GhostButton onClick={onCantListen}>Can't listen now</GhostButton>}
             </div>
           )}
         </UnderAnswers>

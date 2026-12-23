@@ -5,8 +5,8 @@ import { useAllWords } from '../stores/deck-store';
 import { useProgressStore } from '../stores/progress-store';
 import { useSettingsStore, type QuizSettings } from '../stores/settings-store';
 import { currentLevel, isExamUnlocked } from './learner-level';
-import { isListeningPaused } from './listening-pause';
 import { practiceCounts, recentWordIds, type RoundOptions } from './practice-round';
+import { isPaused } from './question-pause';
 import { hasThaiVoice, isSpeechSupported } from './speech';
 
 /** What Continue builds the first round of a session from. The Continue card counts with the same options. */
@@ -28,7 +28,9 @@ export function roundOptions(
       settings.audioEnabled &&
       isSpeechSupported() &&
       thaiVoice === true &&
-      !isListeningPaused(settings.listeningPausedUntil),
+      !isPaused(settings.listeningPausedUntil),
+    // Thai to English leaves out typing, which is in Thai.
+    typing: settings.quizDirection !== 'th-en' && !isPaused(settings.typingPausedUntil),
     previousWordIds: recentWordIds(words, reviewStates),
   };
 }

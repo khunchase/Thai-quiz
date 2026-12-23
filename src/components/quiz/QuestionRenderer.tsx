@@ -1,5 +1,6 @@
 import type { QuizQuestion, Grade } from '../../types/quiz';
 import type { ExerciseFrame } from './ExerciseLayout';
+import type { PausableType } from '../../lib/question-pause';
 import type { ScheduleOptions } from '../../lib/srs';
 import { MultipleChoiceQuestion } from './MultipleChoiceQuestion';
 import { TypedAnswerQuestion } from './TypedAnswerQuestion';
@@ -17,19 +18,19 @@ interface Props extends ExerciseFrame {
   /** Called as soon as it's answered, and again when a swipe or another try replaces that result. */
   onAnswered: (grade: Grade, correct: boolean, userAnswer?: string, options?: ScheduleOptions) => void;
   onMarkWord?: (wordId: string, grade: Grade, correct: boolean) => void;
-  /** Listening questions: the learner can't listen now. */
-  onCantListen?: () => void;
+  /** The learner can't listen, or type, now. */
+  onCantNow: (type: PausableType) => void;
   /** 'match' questions cover several words, so they report every word paired wrong instead of one grade. */
   onPairsAnswered?: (missed: MissedPairs) => void;
 }
 
-export function QuestionRenderer({ question, onMarkWord, onCantListen, onPairsAnswered, ...props }: Props) {
+export function QuestionRenderer({ question, onMarkWord, onCantNow, onPairsAnswered, ...props }: Props) {
   switch (question.type) {
     case 'multiple-choice':
     case 'listening':
-      return <MultipleChoiceQuestion question={question} onMarkWord={onMarkWord} onCantListen={onCantListen} {...props} />;
+      return <MultipleChoiceQuestion question={question} onMarkWord={onMarkWord} onCantListen={() => onCantNow('listening')} {...props} />;
     case 'typed':
-      return <TypedAnswerQuestion question={question} {...props} />;
+      return <TypedAnswerQuestion question={question} onCantType={() => onCantNow('typed')} {...props} />;
     case 'flashcard':
       return <FlashcardQuestion question={question} {...props} />;
     case 'connector':

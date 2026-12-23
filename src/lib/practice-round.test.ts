@@ -8,9 +8,10 @@ import { ORDER_SENTENCES } from '../data/word-order';
 import { EVERYDAY_WORDS } from '../data/word-tiers';
 import { isExamWord, levelOf } from './learner-level';
 import { generateDailyQuiz } from './daily-quiz';
-import { baseId, buildRound, practiceCounts, recentWordIds, skipListening, type RoundOptions } from './practice-round';
+import { baseId, buildRound, practiceCounts, recentWordIds, skipType, type RoundOptions } from './practice-round';
 import { sentenceKey } from './seen-sentences';
 import { createInitialReviewState, scheduleNextReview } from './srs';
+import { typeableIds } from './word-questions';
 
 type States = Record<string, ReviewState>;
 
@@ -34,6 +35,8 @@ const statesOf = (make: (id: string) => ReviewState, ids: string[]): States =>
 const idsAt = (level: number) => STARTER_WORDS.filter((w) => w.level === level && !isExamWord(w)).map((w) => w.id);
 /** Level-1 words without a sentence question, so the counts below are exact. */
 const L1 = idsAt(1).filter((id) => !CONNECTOR_INFO[id] && !ORDER_SENTENCES[id]);
+/** Level-1 words that can be typed; none of them has a sentence question. */
+const TYPEABLE = L1.filter((id) => typeableIds(STARTER_WORDS.filter((w) => !isExamWord(w))).has(id));
 const CONNECTORS = Object.keys(CONNECTOR_INFO);
 /** All a level-1 round can ask: the same picks as the full deck, but faster over many rounds. */
 const ASKABLE = STARTER_WORDS.filter((w) => L1.includes(w.id) || CONNECTOR_INFO[w.id] || ORDER_SENTENCES[w.id]);
@@ -47,6 +50,7 @@ function options(reviewStates: States, over: Partial<RoundOptions> = {}): RoundO
     examUnlocked: false,
     direction: 'both',
     listening: false,
+    typing: false,
     now,
     ...over,
   };
@@ -233,6 +237,45 @@ describe('buildRound', () => {
     });
   });
 
+  it('has 2 typed questions, for words known on sight, the ones due for typing first', () => {
+    const [knownIds, learningIds, dueIds] = [TYPEABLE.slice(0, 6), TYPEABLE.slice(6, 12), TYPEABLE.slice(12, 18)];
+    const states = { ...statesOf(resting, knownIds), ...statesOf(learning, learningIds), ...statesOf(due, dueIds) };
+    const typedIds = (reviewStates: States) =>
+      ofType(buildRound(options(reviewStates, { typing: true })), 'typed').map((q) => q.word.id);
+    // Being learned by typing: a miss, so it comes before words never typed. Not known on sight: isn't typed at all.
+    const missed = `type:${knownIds[0]}`;
+    const [dueTyping, unknown] = [knownIds[1], learningIds[0]].map((id) => `type:${id}`);
+    for (let i = 0; i < 30; i++) {
+      const ids = typedIds(states);
+      expect(ids).toHaveLength(2);
+      expect(knownIds.map((id) => `type:${id}`)).toEqual(expect.arrayContaining(ids));
+      const first = typedIds({ ...states, [missed]: learning(missed), ...statesOf(due, [dueTyping, unknown]) });
+      expect(first.sort()).toEqual([missed, dueTyping].sort());
+    }
+    expect(ofType(buildRound(options(states)), 'typed')).toEqual([]);
+  });
+
+  it('keeps room for 2 new words and a review beside typed and listening questions, and for reviews when many are due', () => {
+    const round = (dueCount: number) => {
+      const states = {
+        ...statesOf(learning, L1.slice(0, 14)),
+        ...statesOf(due, L1.slice(14, 14 + dueCount)),
+        ...statesOf(resting, TYPEABLE.filter((id) => !L1.slice(0, 14 + dueCount).includes(id)).slice(0, 20)),
+      };
+      const questions = buildRound(options(states, { listening: true, typing: true }));
+      expect(questions).toHaveLength(10);
+      expect(ofType(questions, 'typed')).toHaveLength(2);
+      expect(ofType(questions, 'listening')).toHaveLength(2);
+      const { fresh } = mix(questions, states);
+      const onSight = questions.filter((q) => ['multiple-choice', 'context'].includes(q.type));
+      return { fresh, due: onSight.filter((q) => states[q.word.id]?.dueAt < now).length };
+    };
+    for (let i = 0; i < 30; i++) {
+      expect(round(10)).toEqual({ fresh: 2, due: 1 });
+      expect(round(40)).toEqual({ fresh: 0, due: 4 });
+    }
+  });
+
   it('rotates connectors', () => {
     for (let run = 0; run < 30; run++) {
       let states: States = {};
@@ -326,11 +369,11 @@ describe('buildRound', () => {
   });
 });
 
-describe('skipListening', () => {
+describe('skipType', () => {
   const queue = (types: string) =>
     [...types].map((t, i) => ({ id: `${t}${i}`, type: t === 'L' ? 'listening' : 'multiple-choice' }) as QuizQuestion);
   const skip = (types: string, index: number, total: number) => {
-    const left = skipListening(queue(types), index, total);
+    const left = skipType('listening', queue(types), index, total);
     return { ids: left.questions.map((q) => q.id), total: left.total };
   };
 
@@ -357,19 +400,20 @@ describe('recentWordIds', () => {
   const at = (id: string, lastReviewedAt: number | null) => ({ ...createInitialReviewState(id), lastReviewedAt });
   const wordsOf = (ids: string[]) => STARTER_WORDS.filter((w) => ids.includes(w.id));
 
-  it('lists words by when they were last answered, on sight or by ear, oldest first', () => {
-    const [sight, ear, both, never, drilled] = L1;
+  it('lists words by when they were last answered, on sight, by ear or typed, oldest first', () => {
+    const [sight, ear, both, never, drilled, typed] = L1;
     const states: States = {
       [sight]: at(sight, minutesAgo(20)),
       [`listen:${ear}`]: at(`listen:${ear}`, minutesAgo(30)),
       [both]: at(both, minutesAgo(40)),
       [`listen:${both}`]: at(`listen:${both}`, minutesAgo(10)),
+      [`type:${typed}`]: at(`type:${typed}`, minutesAgo(5)),
       [never]: at(never, null),
       // Continue doesn't ask tones, so a tone drill doesn't make a word recent.
       [`tone:${drilled}`]: at(`tone:${drilled}`, minutesAgo(1)),
       deleted: at('deleted', minutesAgo(1)),
     };
-    expect(recentWordIds(wordsOf([sight, ear, both, never, drilled]), states)).toEqual([ear, sight, both]);
+    expect(recentWordIds(wordsOf([sight, ear, both, never, drilled, typed]), states)).toEqual([ear, sight, both, typed]);
   });
 
   it("leaves out answers from more than 12 hours ago, so yesterday's words come up as usual", () => {
@@ -407,7 +451,7 @@ describe('recentWordIds', () => {
         after[id] = scheduleNextReview(after[id] ?? createInitialReviewState(id, now), n % 2 ? 1 : 4, now);
       });
       const previousWordIds = recentWordIds(STARTER_WORDS, after);
-      const setIds = asked.map((w) => w.id);
+      const setIds = asked.map((w) => baseId(w.id));
       expect(previousWordIds).toEqual(expect.arrayContaining(setIds));
       const round = buildRound(options(after, { level: 2, previousWordIds }));
       expect(round).toHaveLength(10);

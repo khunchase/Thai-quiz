@@ -4,16 +4,17 @@ import type { ScheduleOptions } from '../../lib/srs';
 import { retryQuestion } from '../../lib/daily-quiz';
 import { todayKey } from '../../lib/date-utils';
 import { isExamWord, practicePool } from '../../lib/learner-level';
-import { pauseListening } from '../../lib/listening-pause';
 import { drillTitle, type DrillMode } from '../../lib/practice-modes';
-import { baseId, buildRound, skipListening } from '../../lib/practice-round';
-import { LISTEN_ITEM_PREFIX, generateQuiz } from '../../lib/quiz-generator';
+import { baseId, buildRound, skipType } from '../../lib/practice-round';
+import { pauseQuestions, type PausableType } from '../../lib/question-pause';
+import { LISTEN_ITEM_PREFIX, TYPE_ITEM_PREFIX, generateQuiz } from '../../lib/quiz-generator';
 import { askedSentenceKey } from '../../lib/seen-sentences';
 import { hasThaiVoice, stopSpeaking } from '../../lib/speech';
 import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX } from '../../lib/tone';
 import { isSetFinished } from '../../lib/use-daily-set';
 import { roundOptions } from '../../lib/use-learner';
 import { usePracticeClock, usePracticeSeconds } from '../../lib/use-practice-clock';
+import { buildWorkOnRound } from '../../lib/work-on';
 import { useAllWords } from '../../stores/deck-store';
 import { useQuizActive } from '../../stores/navigation-store';
 import { displayedStreak, useProgressStore, type SavedAnswer } from '../../stores/progress-store';
@@ -34,18 +35,23 @@ const RECENT_GAP = 3;
 /** Drills that keep their progress apart from the word's own. */
 const ITEM_PREFIX: Partial<Record<DrillMode, string>> = {
   listening: LISTEN_ITEM_PREFIX,
+  typed: TYPE_ITEM_PREFIX,
   tone: TONE_ITEM_PREFIX,
   speak: SPEAK_ITEM_PREFIX,
 };
 
 interface Props {
-  /** 'continue' plays today's set first (opened by `openDailySet`), then rounds of 10. */
-  mode: 'continue' | DrillMode;
+  /**
+   * 'continue' plays today's set first (opened by `openDailySet`), then rounds of 10. 'work-on' plays rounds of the
+   * words on Progress. Any other mode asks one question type for as long as there's something to ask.
+   */
+  mode: 'continue' | 'work-on' | DrillMode;
   onExit: () => void;
 }
 
 /** Runs questions until Back, Done, or nothing is left to ask. */
 export function PracticeSession({ mode, onExit }: Props) {
+  const inRounds = mode === 'continue' || mode === 'work-on';
   const words = useAllWords();
   const recordAnswer = useProgressStore((s) => s.recordAnswer);
   const streak = useProgressStore((s) => displayedStreak(s));
@@ -72,11 +78,13 @@ export function PracticeSession({ mode, onExit }: Props) {
   const markAnswer = usePracticeClock(asking);
   useQuizActive(asking);
 
-  /** A round for Continue or a batch for a drill, picked from the latest answers. `lastIds`: the questions before it, if any. */
+  /** A round, or a batch for a drill, picked from the latest answers. `lastIds`: the questions before it, if any. */
   function nextQuestions(lastIds?: string[]): QuizQuestion[] {
     const { settings } = useSettingsStore.getState();
     const options = roundOptions(words, useProgressStore.getState().reviewStates, settings, hasThaiVoice());
-    if (mode === 'continue') return buildRound({ ...options, previousWordIds: lastIds ?? options.previousWordIds });
+    if (lastIds) options.previousWordIds = lastIds;
+    if (mode === 'continue') return buildRound(options);
+    if (mode === 'work-on') return buildWorkOnRound(options, useProgressStore.getState().dailyLog);
 
     const { reviewStates, level, examUnlocked, direction } = options;
     const anyLevel = mode === 'connector' || mode === 'order';
@@ -137,22 +145,22 @@ export function PracticeSession({ mode, onExit }: Props) {
       if (correct) setCorrectCount((n) => n + 1);
       else setMissedIds((ids) => [...ids, baseId(wordId)]);
     }
-    const askAgain = mode === 'continue' && !correct;
+    const askAgain = inRounds && !correct;
     if (askAgain) setQuestions([...questions, retryQuestion(questions[index])]);
     if (askAgain || index + 1 < questions.length) setIndex(index + 1);
-    else if (mode === 'continue') setStage('round-done');
+    else if (inRounds) setStage('round-done');
     else play(nextQuestions(questions.map((q) => q.word.id)));
   }
 
-  /** Leaves this question and the round's other listening questions unanswered; nothing is recorded for them. */
-  function handleCantListen() {
+  /** Leaves this question and the round's others of its type unanswered; nothing is recorded for them. */
+  function handleCantNow(type: PausableType) {
     stopSpeaking();
-    pauseListening();
-    if (mode === 'listening') {
+    pauseQuestions(type);
+    if (mode === type) {
       onExit();
       return;
     }
-    const left = skipListening(questions, index, total);
+    const left = skipType(type, questions, index, total);
     if (index < left.questions.length) {
       setQuestions(left.questions);
       setTotal(left.total);
@@ -212,12 +220,12 @@ export function PracticeSession({ mode, onExit }: Props) {
     <QuestionRenderer
       key={question.id}
       question={question}
-      title={mode === 'continue' ? 'Practice' : drillTitle(mode)}
-      subtitle={mode === 'continue' ? position : undefined}
+      title={inRounds ? 'Practice' : drillTitle(mode)}
+      subtitle={inRounds ? position : undefined}
       onExit={onExit}
       onNext={handleNext}
       onAnswered={handleAnswered}
-      onCantListen={handleCantListen}
+      onCantNow={handleCantNow}
       // Only swipes mark other words, so a correct one is a "known" swipe.
       onMarkWord={(wordId, grade, correct) =>
         recordAnswer(wordId, grade, correct, { countActivity: false, markedKnown: correct })

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { Grade } from '../../types/quiz';
+import { baseId } from '../../lib/practice-round';
+import { pauseQuestions, type PausableType } from '../../lib/question-pause';
 import { askedSentenceKey } from '../../lib/seen-sentences';
 import { gradeForMultipleChoice, type ScheduleOptions } from '../../lib/srs';
 import { usePracticeClock } from '../../lib/use-practice-clock';
@@ -40,10 +42,21 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
   function countInSet(correct: boolean, missedWordIds: string[]) {
     markAnswer();
     useDailyStore.getState().answer(correct, missedWordIds);
+    saveIfFinished();
+  }
+
+  function saveIfFinished() {
     const after = useDailyStore.getState().session;
     if (after && !after.queue.length) {
       useProgressStore.getState().recordDailyQuiz(after.date, after.correct, after.total);
     }
+  }
+
+  /** Leaves this question and the set's others of its type unanswered; nothing is recorded for them. */
+  function handleCantNow(type: PausableType) {
+    pauseQuestions(type);
+    useDailyStore.getState().skip(type);
+    saveIfFinished();
   }
 
   function handleAnswered(grade: Grade, correct: boolean, answer?: string, options?: ScheduleOptions) {
@@ -54,7 +67,7 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
       replaces: given?.saved,
     });
     // A swipe replaces the word's grade only: right or wrong, the set has already counted it.
-    if (!given) countInSet(correct, correct ? [] : [question.word.id]);
+    if (!given) countInSet(correct, correct ? [] : [baseId(question.word.id)]);
     setGiven({ session: session!, saved });
   }
 
@@ -84,6 +97,7 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
         onNext={() => setGiven(null)}
         onAnswered={handleAnswered}
         onPairsAnswered={handlePairs}
+        onCantNow={handleCantNow}
         onMarkWord={(wordId, grade, correct) =>
           recordAnswer(wordId, grade, correct, { countActivity: false, markedKnown: correct })
         }

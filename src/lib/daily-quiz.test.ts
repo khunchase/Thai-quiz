@@ -6,9 +6,14 @@ import { STARTER_WORDS } from '../data/starter-words';
 import { isThaiAnswerCorrect } from './answer';
 import { generateDailyQuiz, type DailyQuizOptions } from './daily-quiz';
 import { isExamWord, newWordRank } from './learner-level';
+import { baseId } from './practice-round';
 import { createInitialReviewState } from './srs';
+import { typeableIds } from './word-questions';
 
 const OPEN = STARTER_WORDS.filter((w) => !isExamWord(w));
+const NOW = Date.now();
+/** Known, and not due yet. */
+const known = (id: string) => ({ ...createInitialReviewState(id), intervalDays: 6, dueAt: NOW + 3 * 24 * 60 * 60 * 1000 });
 
 /** The questions of 8 new learners' sets, since the picks are random. */
 function questions(options?: DailyQuizOptions, words: Word[] = OPEN): QuizQuestion[] {
@@ -22,10 +27,10 @@ const levelsOf = (list: QuizQuestion[]) =>
 
 describe('generateDailyQuiz', () => {
   it('asks for typed answers in Thai, and leaves them out when questions go Thai to English', () => {
-    // Only words seen before are typed, so every word here is still being learned.
-    const states = Object.fromEntries(OPEN.map((w) => [w.id, { ...createInitialReviewState(w.id), intervalDays: 1 }]));
-    const typed = (direction?: DailyQuizOptions['direction']) => {
-      const sets = Array.from({ length: 8 }, () => generateDailyQuiz(OPEN, states, { direction }));
+    // Only known words are typed.
+    const states = Object.fromEntries(OPEN.map((w) => [w.id, known(w.id)]));
+    const typed = (direction?: DailyQuizOptions['direction'], typing?: boolean) => {
+      const sets = Array.from({ length: 8 }, () => generateDailyQuiz(OPEN, states, { direction, typing }));
       expect(sets.map((s) => s.length)).toEqual(Array(8).fill(20));
       return sets.flat().filter((q) => q.type === 'typed');
     };
@@ -35,6 +40,28 @@ describe('generateDailyQuiz', () => {
       for (const q of questions) expect(isThaiAnswerCorrect(q.word.thai, q.word.thai)).toBe(true);
     }
     expect(typed('th-en')).toEqual([]);
+    expect(typed('both', false)).toEqual([]);
+  });
+
+  it('types known words under their own score, ones due for typing first, never ones due for review or still being learned', () => {
+    const typeable = [...typeableIds(OPEN)];
+    const [toType, ...others] = typeable.slice(0, 40);
+    const resting = [toType, ...others.slice(0, 5)];
+    const states = Object.fromEntries([
+      ...resting.map((id) => [id, known(id)]),
+      ...others.slice(5, 20).map((id) => [id, { ...known(id), dueAt: NOW - 1 }]),
+      ...others.slice(20).map((id) => [id, { ...known(id), intervalDays: 1 }]),
+      [`type:${toType}`, { ...known(`type:${toType}`), dueAt: NOW - 1 }],
+    ]);
+    for (let i = 0; i < 20; i++) {
+      const set = generateDailyQuiz(OPEN, states, { now: NOW });
+      const typed = set.filter((q) => q.type === 'typed').map((q) => q.word.id);
+      expect(typed).toHaveLength(3);
+      expect(typed).toContain(`type:${toType}`);
+      expect(resting.map((id) => `type:${id}`)).toEqual(expect.arrayContaining(typed));
+      const asked = set.flatMap((q) => q.pairs ?? [q.word]).map((w) => baseId(w.id));
+      expect(new Set(asked).size).toBe(asked.length);
+    }
   });
 
   it('starts with the everyday words of the easiest level', () => {

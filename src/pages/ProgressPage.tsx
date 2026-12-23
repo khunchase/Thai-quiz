@@ -1,13 +1,23 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { BarChart, Bar, Rectangle, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
+import type { Word } from '../types/word';
 import { useAllWords } from '../stores/deck-store';
 import { useProgressStore, displayedStreak } from '../stores/progress-store';
 import { knownCount } from '../lib/learner-level';
 import { groupWords } from '../lib/word-groups';
 import { xpProgress } from '../lib/level';
 import { dateKey } from '../lib/date-utils';
+import { mixedUpPairs, weakestQuiz, wordsToWorkOn } from '../lib/work-on';
+import { PracticeSession } from '../components/practice/PracticeSession';
+import { MissedWords } from '../components/practice/MissedWords';
+import { ThaiWord } from '../components/quiz/ThaiWord';
+import { AccentButton } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { FlameIcon } from '../components/ui/icons';
+import { WordSheet } from '../components/WordSheet';
+
+/** The button practises more of them, up to a round. */
+const MAX_WORDS_SHOWN = 5;
 
 const HEADING = 'mt-7 mb-3 text-base leading-5 font-semibold';
 
@@ -18,6 +28,9 @@ export function ProgressPage() {
   const currentStreak = useProgressStore((s) => displayedStreak(s));
   const longestStreak = useProgressStore((s) => s.longestStreak);
   const dailyLog = useProgressStore((s) => s.dailyLog);
+
+  const [practising, setPractising] = useState(false);
+  const [openWord, setOpenWord] = useState<Word | null>(null);
 
   const { level, into, span } = xpProgress(xp);
 
@@ -49,6 +62,8 @@ export function ProgressPage() {
   const wordsSeen = words.filter((w) => reviewStates[w.id]).length;
   const totalWords = words.length;
 
+  if (practising) return <PracticeSession mode="work-on" onExit={() => setPractising(false)} />;
+
   return (
     <div className="flex-1 min-h-0 flex flex-col">
       <header className="h-13 shrink-0 px-5 flex items-center">
@@ -56,6 +71,8 @@ export function ProgressPage() {
       </header>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-1 pb-6">
+        <WorkOnThese onOpenWord={setOpenWord} onPractise={() => setPractising(true)} />
+
         <div className="flex gap-11">
           <Stat value={currentStreak}>
             <FlameIcon className="w-[17px] h-[17px]" />
@@ -109,7 +126,64 @@ export function ProgressPage() {
           </div>
         </div>
       </div>
+      {openWord && <WordSheet word={openWord} onClose={() => setOpenWord(null)} />}
     </div>
+  );
+}
+
+/** What was missed lately. Parts with nothing to show are left out, and so is the section when that's all of them. */
+function WorkOnThese({ onOpenWord, onPractise }: { onOpenWord: (word: Word) => void; onPractise: () => void }) {
+  const words = useAllWords();
+  const reviewStates = useProgressStore((s) => s.reviewStates);
+  const dailyLog = useProgressStore((s) => s.dailyLog);
+  const missed = useMemo(() => wordsToWorkOn(words, reviewStates, dailyLog), [words, reviewStates, dailyLog]);
+  const pairs = useMemo(() => mixedUpPairs(words, dailyLog), [words, dailyLog]);
+  const weakest = useMemo(() => weakestQuiz(dailyLog), [dailyLog]);
+  if (!missed.length && !pairs.length && !weakest) return null;
+
+  return (
+    <section className="mb-7 pb-6 border-b border-border">
+      <h2 className="mb-3 text-base leading-5 font-semibold">Work on these</h2>
+      <div className="flex flex-col gap-5">
+        {missed.length > 0 && (
+          <div>
+            <MissedWords words={missed.slice(0, MAX_WORDS_SHOWN)} onOpen={onOpenWord} />
+            <AccentButton size="medium" className="mt-3" onClick={onPractise}>
+              Practise these
+            </AccentButton>
+          </div>
+        )}
+        {pairs.length > 0 && (
+          <div>
+            <h3 className="mb-2 text-[15px] leading-5 text-txt-secondary">Often mixed up</h3>
+            <ul className="rounded-lg bg-app-card border border-transparent light:border-border divide-y divide-border">
+              {pairs.map((pair) => (
+                <li key={pair.map((w) => w.id).join()} className="px-4 pt-2 pb-2.5 grid grid-cols-2 gap-4">
+                  {pair.map((w) => (
+                    <div key={w.id} className="min-w-0">
+                      <ThaiWord
+                        text={w.thai}
+                        pronunciation={w.pronunciation}
+                        size="sm"
+                        align="left"
+                        className="text-2xl! leading-9! wrap-anywhere"
+                      />
+                      <span className="block text-txt-secondary text-[15px] leading-5 wrap-anywhere">{w.english}</span>
+                    </div>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {weakest && (
+          <div>
+            <h3 className="mb-2 text-[15px] leading-5 text-txt-secondary">Weakest quiz, last 30 days</h3>
+            <LabelledBar label={weakest.label} value={weakest.right} outOf={weakest.asked} unit="right" />
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 

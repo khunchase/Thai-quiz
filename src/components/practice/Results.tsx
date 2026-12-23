@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Word } from '../../types/word';
-import { ThaiWord } from '../quiz/ThaiWord';
 import { WordPopup } from '../quiz/WordBreakdown';
-import { ChevronDownIcon } from '../ui/icons';
+import { MissedWords } from './MissedWords';
 
 interface Props {
   title: ReactNode;
@@ -34,29 +33,7 @@ export function Results({ title, correct, total, detail, missed, children }: Pro
         {missed.length > 0 && (
           <section className="mt-8">
             <h2 className="mb-3 text-base leading-5 font-semibold">Words to remember</h2>
-            <ul className="rounded-lg bg-app-card border border-transparent light:border-border divide-y divide-border">
-              {missed.map((w) => (
-                <li key={w.id}>
-                  <button
-                    type="button"
-                    onClick={() => setPeek(w)}
-                    className="w-full px-4 pt-2 pb-2.5 flex items-center gap-3 text-left -outline-offset-2! active:opacity-70"
-                  >
-                    <span className="flex-1 min-w-0">
-                      <ThaiWord
-                        text={w.thai}
-                        pronunciation={w.pronunciation}
-                        size="sm"
-                        align="left"
-                        className="text-[27px]! leading-10! wrap-anywhere"
-                      />
-                      <span className="block text-txt-secondary text-[15px] leading-5">{w.english}</span>
-                    </span>
-                    <ChevronDownIcon className="w-5 h-5 shrink-0 -rotate-90 text-txt-secondary" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <MissedWords words={missed} onOpen={setPeek} />
           </section>
         )}
       </div>

@@ -27,7 +27,12 @@ account or backend required.
   you pick it from four of the same kind. Two of the words in each Continue
   round are asked this way.
 - **Typing quiz** — see the English, type the Thai. It only asks words you've
-  met before.
+  met before. Each Continue round also has two typed questions, for words you
+  already know on sight. Typing has its own score, so a typed answer never
+  changes the word's own percentage.
+  **Can't type now** skips it and leaves typed questions out of Continue and
+  new daily sets for 30 minutes. They're also left out when the question
+  direction is Thai → English.
 - **Order quiz** — rebuild a Thai sentence from its shuffled word blocks to
   match the English ("What do you like to eat?" → คุณ ชอบ กิน อะไร). Tap a
   block to add it, or drag it to exactly where it goes (and back out); used
@@ -88,7 +93,9 @@ account or backend required.
 - **Thai script first** — a question shows only the Thai script; the
   pronunciation appears once you answer.
 - **Progress dashboard** — level/XP bar, day streak, 7-day activity chart,
-  and words known by level.
+  and words known by level. "Work on these" at the top lists the words missed
+  most in the last 30 days, with a button to practise them, the words often
+  mixed up with each other, and the quiz with the lowest score.
 
 ## Stack
 

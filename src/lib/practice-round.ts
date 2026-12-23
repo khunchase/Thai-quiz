@@ -2,7 +2,15 @@ import type { Word, WordLevel } from '../types/word';
 import type { ReviewState } from '../types/progress';
 import type { Direction, QuestionType, QuizQuestion } from '../types/quiz';
 import { isExamWord, levelOf, newWordRank, newWords, practicePool } from './learner-level';
-import { LISTEN_ITEM_PREFIX, buildQuestions, classifyWords, listeningQuizWords } from './quiz-generator';
+import type { PausableType } from './question-pause';
+import {
+  LISTEN_ITEM_PREFIX,
+  TYPE_ITEM_PREFIX,
+  buildQuestions,
+  classifyWords,
+  listeningQuizWords,
+  wordsToType,
+} from './quiz-generator';
 import { rankKnownSentenceWords, sentencesOf, type SentenceType } from './seen-sentences';
 import { shuffle } from './shuffle';
 import { isDue, isFullyLearned } from './srs';
@@ -13,11 +21,17 @@ export const ROUND_SIZE = 10;
 const SENTENCE_SLOTS = 2;
 /** One in five of the questions that aren't sentences. */
 const LISTENING_SLOTS = Math.round((ROUND_SIZE - SENTENCE_SLOTS) / 5);
+const TYPING_SLOTS = 2;
 /** How many of the words picked to be asked on sight are asked in a sentence instead. */
 const FILL_IN_SLOTS = 2;
 const LEARNING_SLOTS = 4;
 const DUE_SLOTS = 3;
 const NEW_SLOTS = 3;
+/** Typed questions leave few places for the rest, so in those rounds new words and reviews are sure of this many... */
+const NEW_WITH_TYPING = 2;
+const DUE_WITH_TYPING = 1;
+/** ...and reviews of this many while they hold new words back. */
+const DUE_WITH_TYPING_BEHIND = 4;
 /** New words pause while this many are still being learned... */
 const MAX_LEARNING = 15;
 /** ...or this many are due, so reviews don't pile up faster than they clear. */
@@ -34,6 +48,7 @@ export interface RoundOptions {
   examUnlocked: boolean;
   direction: Direction | 'both';
   listening: boolean;
+  typing: boolean;
   /** Words asked lately, oldest first: `question.word.id` of the last round, or `recentWordIds` when a session starts. */
   previousWordIds?: string[];
   now?: number;
@@ -42,22 +57,27 @@ export interface RoundOptions {
 interface RoundPicks {
   sentences: { type: SentenceType; word: Word }[];
   listening: Word[];
+  typed: Word[];
   words: Word[];
 }
 
-/** The word's own id, whether it was asked by ear or on sight. */
+/** What Continue asks with a score apart from the word's own. */
+const OWN_SCORE_PREFIXES = [LISTEN_ITEM_PREFIX, TYPE_ITEM_PREFIX];
+
+/** The word's own id, whether it was asked by ear, typed or on sight. */
 export function baseId(id: string): string {
-  return id.startsWith(LISTEN_ITEM_PREFIX) ? id.slice(LISTEN_ITEM_PREFIX.length) : id;
+  const prefix = OWN_SCORE_PREFIXES.find((p) => id.startsWith(p)) ?? '';
+  return id.slice(prefix.length);
 }
 
 /**
- * The words answered most recently, on sight or by ear, oldest first. The first round of a session has no round
+ * The words answered most recently, on sight, by ear or typed, oldest first. The first round of a session has no round
  * before it to go by, so this is how it knows what today's set, or a round that was left, has just asked.
  */
 export function recentWordIds(words: Word[], reviewStates: Record<string, ReviewState>, now = Date.now()): string[] {
   const answeredAt = (id: string) => reviewStates[id]?.lastReviewedAt ?? 0;
   return words
-    .map(({ id }) => ({ id, at: Math.max(answeredAt(id), answeredAt(LISTEN_ITEM_PREFIX + id)) }))
+    .map(({ id }) => ({ id, at: Math.max(...['', ...OWN_SCORE_PREFIXES].map((prefix) => answeredAt(prefix + id))) }))
     .filter((w) => w.at >= now - RECENT_MS)
     .sort((a, b) => a.at - b.at)
     .slice(-RECENT_WORDS)
@@ -66,7 +86,7 @@ export function recentWordIds(words: Word[], reviewStates: Record<string, Review
 
 /** Decides what a round asks, before any question is built. */
 function pickRound(options: RoundOptions): RoundPicks {
-  const { words, reviewStates, level, examUnlocked, listening, previousWordIds = [], now = Date.now() } = options;
+  const { words, reviewStates, level, examUnlocked, listening, typing, previousWordIds = [], now = Date.now() } = options;
 
   const askedOrder = new Map(previousWordIds.map((id, i) => [baseId(id), i]));
   const orderOf = (w: Word) => askedOrder.get(baseId(w.id));
@@ -142,13 +162,22 @@ function pickRound(options: RoundOptions): RoundPicks {
     heard = [...dueByEar, ...take(notDue, LISTENING_SLOTS - heardDue)];
   }
 
+  // Locked exam words don't count as sharing a meaning, as in the Typing quiz.
+  const open = examUnlocked ? words : words.filter((w) => !isExamWord(w));
+  const typed = typing ? take(previousLast(wordsToType(open, reviewStates, now)), TYPING_SLOTS) : [];
+
   const picked: Word[] = [];
-  const slotsLeft = () => ROUND_SIZE - sentences.length - heard.length - picked.length;
+  const slotsLeft = () => ROUND_SIZE - sentences.length - heard.length - typed.length - picked.length;
   const add = (list: Word[], count: number) => picked.push(...take(list, Math.min(count, slotsLeft())));
 
   // Connectors have no level and are only introduced by sentences, so they don't hold back new words.
   const beingLearned = pool.learning.filter((w) => levelOf(w) !== undefined).length;
-  const pauseNew = beingLearned >= MAX_LEARNING || pool.reviews.length >= MAX_DUE;
+  const behind = pool.reviews.length >= MAX_DUE;
+  const pauseNew = beingLearned >= MAX_LEARNING || behind;
+  if (typed.length) {
+    if (!pauseNew) add(fresh, NEW_WITH_TYPING);
+    add(due, behind ? DUE_WITH_TYPING_BEHIND : DUE_WITH_TYPING);
+  }
   // A listening question stands in for a review if it's due, else for a word being learned.
   add(learning, LEARNING_SLOTS - (heard.length - heardDue));
   add(due, DUE_SLOTS - heardDue);
@@ -158,7 +187,14 @@ function pickRound(options: RoundOptions): RoundPicks {
   for (const list of [learning, due, fresh]) add(list, ROUND_SIZE);
   addSentences(slotsLeft());
 
-  return { sentences, listening: heard, words: picked };
+  return { sentences, listening: heard, typed, words: picked };
+}
+
+/** The round, not opening with the word asked just before it if there's another to ask. */
+export function openWithAnother(round: QuizQuestion[], previousWordIds: string[]): QuizQuestion[] {
+  const [first, second, ...rest] = round;
+  const lastAsked = previousWordIds.at(-1);
+  return lastAsked && second && baseId(first.word.id) === baseId(lastAsked) ? [second, first, ...rest] : round;
 }
 
 /** The next questions for Continue; empty only when there's nothing to ask. */
@@ -180,6 +216,7 @@ export function buildRound(options: RoundOptions): QuizQuestion[] {
     ...build('multiple-choice', picks.words.filter((w) => !fillIns.includes(w))),
     ...build('context', fillIns),
     ...build('listening', picks.listening),
+    ...build('typed', picks.typed),
     ...sentences.slice(SENTENCE_SLOTS),
   ]);
   // One sentence halfway and one at the end; splice puts them last in a shorter round.
@@ -187,16 +224,12 @@ export function buildRound(options: RoundOptions): QuizQuestion[] {
     round.splice(((i + 1) * ROUND_SIZE) / SENTENCE_SLOTS - 1, 0, question);
   });
 
-  const lastAsked = previousWordIds.at(-1);
-  if (lastAsked && round.length > 1 && baseId(round[0].word.id) === baseId(lastAsked)) {
-    [round[0], round[1]] = [round[1], round[0]];
-  }
-  return round;
+  return openWithAnother(round, previousWordIds);
 }
 
-/** Takes out the listening questions still to come, retries included. The first `total` questions are first tries. */
-export function skipListening(questions: QuizQuestion[], index: number, total: number) {
-  const stays = (q: QuizQuestion, i: number) => i < index || q.type !== 'listening';
+/** Takes out the questions of this type still to come, retries included. The first `total` questions are first tries. */
+export function skipType(type: PausableType, questions: QuizQuestion[], index: number, total: number) {
+  const stays = (q: QuizQuestion, i: number) => i < index || q.type !== type;
   return { questions: questions.filter(stays), total: questions.slice(0, total).filter(stays).length };
 }
 

@@ -22,8 +22,8 @@ import {
 import { DAILY_QUIZ_LENGTH } from '../lib/daily-quiz';
 import { todayKey } from '../lib/date-utils';
 import { isExamUnlocked } from '../lib/learner-level';
-import { resumeListening, useListeningPause } from '../lib/listening-pause';
 import { DRILLS, type DrillIcon, type DrillMode } from '../lib/practice-modes';
+import { resumeQuestions, usePausedUntil } from '../lib/question-pause';
 import { isSpeechSupported } from '../lib/speech';
 import { isSetFinished, openDailySet, useDailySet, useToday } from '../lib/use-daily-set';
 import { useLearner, useThaiVoice } from '../lib/use-learner';
@@ -94,6 +94,19 @@ function Ticks({ total, done, className, onClass, offClass }: { total: number; d
   );
 }
 
+function PausedNote({ what, until, onResume }: { what: string; until: number; onResume: () => void }) {
+  return (
+    <div className="pb-3 flex items-center justify-between gap-3 text-[15px]">
+      <span>
+        No {what} questions until {new Date(until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+      </span>
+      <SecondaryButton size="small" className="shrink-0" onClick={onResume}>
+        Turn back on
+      </SecondaryButton>
+    </div>
+  );
+}
+
 function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
   const setTab = useNavigationStore((s) => s.setTab);
   const today = todayKey();
@@ -106,7 +119,8 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
   const audioEnabled = useSettingsStore((s) => s.settings.audioEnabled);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
   const thaiVoice = useThaiVoice();
-  const listeningBackAt = useListeningPause();
+  const listeningBackAt = usePausedUntil('listening');
+  const typingBackAt = usePausedUntil('typed');
   /** Listening was tapped but there's no sound to start it with. */
   const [listeningBlocked, setListeningBlocked] = useState(false);
 
@@ -122,8 +136,8 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
   function startDrill(mode: DrillMode) {
     if (mode === 'listening' && (!isSpeechSupported() || !audioEnabled)) setListeningBlocked(true);
     else {
-      // Choosing Listening means the learner can listen again.
-      if (mode === 'listening') resumeListening();
+      // Choosing Listening or Typing means the learner can do it again.
+      if (mode === 'listening' || mode === 'typed') resumeQuestions(mode);
       onOpen(mode);
     }
   }
@@ -219,15 +233,10 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
         {/* Beside Continue, so it's in sight however far the rest is scrolled. */}
         <div role="status">
           {listeningBackAt !== null && !listeningBlocked && (
-            <div className="pb-3 flex items-center justify-between gap-3 text-[15px]">
-              <span>
-                No listening questions until{' '}
-                {new Date(listeningBackAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-              </span>
-              <SecondaryButton size="small" className="shrink-0" onClick={resumeListening}>
-                Turn back on
-              </SecondaryButton>
-            </div>
+            <PausedNote what="listening" until={listeningBackAt} onResume={() => resumeQuestions('listening')} />
+          )}
+          {typingBackAt !== null && (
+            <PausedNote what="typing" until={typingBackAt} onResume={() => resumeQuestions('typed')} />
           )}
           {listeningBlocked && !isSpeechSupported() && (
             <p className="pb-3 text-[15px]">This browser can't read Thai aloud.</p>

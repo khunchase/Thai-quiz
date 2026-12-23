@@ -11,12 +11,14 @@ import { TypedAnswerResult } from './TypedAnswerResult';
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
   onAnswered: (grade: Grade, correct: boolean, userAnswer?: string) => void;
+  /** Skips the question without an answer. */
+  onCantType: () => void;
 }
 
 type Result = 'correct' | 'incorrect' | 'gave-up';
 
 /** An English word to type in Thai. Sets saved before typing was Thai-only may hold the other direction; it's ignored. */
-export function TypedAnswerQuestion({ question, onAnswered, ...frame }: Props) {
+export function TypedAnswerQuestion({ question, onAnswered, onCantType, ...frame }: Props) {
   const [value, setValue] = useState('');
   const [result, setResult] = useState<Result | null>(null);
   const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
@@ -80,7 +82,10 @@ export function TypedAnswerQuestion({ question, onAnswered, ...frame }: Props) {
       )}
       {!result && (
         <UnderAnswers>
-          <GhostButton onClick={giveUp}>I don't know</GhostButton>
+          <div className="flex flex-wrap justify-center gap-x-2">
+            <GhostButton onClick={giveUp}>I don't know</GhostButton>
+            <GhostButton onClick={onCantType}>Can't type now</GhostButton>
+          </div>
         </UnderAnswers>
       )}
     </ExerciseLayout>
