@@ -1,7 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { Word } from '../../types/word';
-import type { Grade } from '../../types/quiz';
-import type { ScheduleOptions } from '../../lib/srs';
 import { isSpeechSupported } from '../../lib/speech';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { BackIcon, LightbulbIcon } from '../ui/icons';
@@ -11,11 +9,13 @@ import { ItemSheet } from './ItemSheet';
 import { ToneColoredThai } from './ThaiWord';
 import { fitThai } from './thai-size';
 
-/** What the screen hosting an exercise decides: its title and where Back goes. */
+/** What the screen hosting an exercise decides: its title and where Back and Next go. */
 export interface ExerciseFrame {
   title: string;
   subtitle?: string;
   onExit: () => void;
+  /** Moves on; the answer is already saved by then. Left out where something else does (e.g. swiping a flashcard). */
+  onNext?: () => void;
 }
 
 interface HeaderProps extends ExerciseFrame {
@@ -163,9 +163,6 @@ interface LayoutProps extends ExerciseFrame {
   hideTones?: boolean;
   /** Read out by screen readers when it changes: the result, once there is one. */
   spoken?: string;
-  pendingGrade?: Grade | null;
-  pendingOptions?: ScheduleOptions;
-  onNext?: () => void;
   /** Leave out the bottom sheet's progress bar. */
   hideProgress?: boolean;
   /** Replaces the word's details in the hint sheet, with its own label for the Hint button. */
@@ -188,8 +185,6 @@ export function ExerciseLayout({
   answered = false,
   hideTones,
   spoken = '',
-  pendingGrade,
-  pendingOptions,
   onNext,
   hideProgress,
   sheet,
@@ -229,8 +224,6 @@ export function ExerciseLayout({
           onOpenChange={(open) => setOpenFor(open ? word.id : null)}
           answered={answered}
           hideTones={hideTones}
-          pendingGrade={pendingGrade}
-          pendingOptions={pendingOptions}
           onNext={onNext}
           hideProgress={hideProgress}
           details={sheet?.content}

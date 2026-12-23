@@ -20,20 +20,12 @@ interface Props extends ExerciseFrame {
 
 const GAVE_UP = Symbol('gave-up');
 
-interface Pending {
-  grade: Grade;
-  correct: boolean;
-  answer?: string;
-  markedKnown?: boolean;
-}
-
 /**
  * Clause ___ clause: pick the connector that gives the sentence its meaning.
  * A 'context' question is the same, with any word blanked out of its example sentence.
  */
 export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }: Props) {
   const [selected, setSelected] = useState<string | typeof GAVE_UP | null>(null);
-  const [pending, setPending] = useState<Pending | null>(null);
   const [reviewed, setReviewed] = useState<Record<string, ReviewStatus>>({});
   const [detailWord, setDetailWord] = useState<Word | null>(null);
   const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
@@ -49,18 +41,13 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
     if (answered) return;
     setSelected(wordId);
     const isRight = wordId === word.id;
-    setPending({ grade: gradeForMultipleChoice(isRight), correct: isRight, answer: wordId });
+    onAnswered(gradeForMultipleChoice(isRight), isRight, wordId);
   }
 
   function giveUp() {
     if (answered) return;
     setSelected(GAVE_UP);
-    setPending({ grade: GRADE_GIVE_UP, correct: false });
-  }
-
-  function next() {
-    if (!pending) return;
-    onAnswered(pending.grade, pending.correct, pending.answer, { markedKnown: pending.markedKnown });
+    onAnswered(GRADE_GIVE_UP, false);
   }
 
   // Same as the Words quiz: swiping the question word replaces its grade; other words are recorded straight away.
@@ -68,9 +55,9 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
     if (reviewed[wordId]) return;
     setReviewed((r) => ({ ...r, [wordId]: status }));
     if (wordId === word.id) {
-      setPending(
-        (p) => p && { ...p, grade: status === 'known' ? GRADE_KNOWN : GRADE_GIVE_UP, markedKnown: status === 'known' }
-      );
+      const known = status === 'known';
+      const picked = typeof selected === 'string' ? selected : undefined;
+      onAnswered(known ? GRADE_KNOWN : GRADE_GIVE_UP, correct, picked, { markedKnown: known });
     } else if (status === 'known') onMarkWord?.(wordId, GRADE_KNOWN, true);
     else onMarkWord?.(wordId, GRADE_GIVE_UP, false);
     setDetailWord(null);
@@ -82,9 +69,6 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
       word={word}
       answered={answered}
       spoken={answered ? spokenResult(selected === GAVE_UP ? 'gave-up' : correct ? 'right' : 'wrong', word.thai) : ''}
-      pendingGrade={pending?.grade}
-      pendingOptions={{ markedKnown: pending?.markedKnown }}
-      onNext={next}
       playText={fillBlank(sentence, word)}
       // Hearing the sentence would give the answer away.
       playDisabled={!answered}

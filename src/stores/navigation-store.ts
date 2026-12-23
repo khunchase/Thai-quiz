@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { create } from 'zustand';
 
 export type Tab = 'practice' | 'words' | 'progress' | 'settings';
@@ -31,3 +32,13 @@ export const useNavigationStore = create<NavigationStore>((set) => ({
   isBusy: false,
   setBusy: (busy) => set({ isBusy: busy }),
 }));
+
+/** Marks a quiz session as in progress while a question is `showing`. */
+export function useQuizActive(showing: boolean): void {
+  const setQuizActive = useNavigationStore((s) => s.setQuizActive);
+  useEffect(() => {
+    if (!showing) return;
+    setQuizActive(true);
+    return () => setQuizActive(false);
+  }, [showing, setQuizActive]);
+}

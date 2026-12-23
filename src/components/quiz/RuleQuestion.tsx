@@ -43,7 +43,6 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
 
   const done = gaveUp || pick !== null;
   const correct = pick === rule.tone;
-  const grade: Grade | null = !done ? null : gaveUp ? GRADE_GIVE_UP : gradeForMultipleChoice(correct);
 
   // The example without its tone, or the hint would be the answer.
   const hint = {
@@ -53,9 +52,14 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
     english: rule.example.english,
   };
 
-  function next() {
-    if (grade === null) return;
-    onAnswered(grade, correct, pick ?? undefined);
+  function choose(tone: Tone) {
+    setPick(tone);
+    onAnswered(gradeForMultipleChoice(tone === rule.tone), tone === rule.tone, tone);
+  }
+
+  function giveUp() {
+    setGaveUp(true);
+    onAnswered(GRADE_GIVE_UP, false);
   }
 
   const allExamples = [{ ...rule.example, fromWord: undefined as string | undefined }, ...examples];
@@ -66,8 +70,6 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
       word={question.word}
       answered={done}
       spoken={done ? spokenResult(gaveUp ? 'gave-up' : correct ? 'right' : 'wrong', `${TONE_LABEL[rule.tone]} tone`) : ''}
-      pendingGrade={grade}
-      onNext={next}
       hideTones={!done}
       sheet={done ? undefined : { label: 'Hint: show an example', content: <WordDetails word={hint} /> }}
       playText={done ? rule.example.thai : undefined}
@@ -100,10 +102,10 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
       </WordStage>
 
       <div className="flex flex-col">
-        <TonePicker onPick={setPick} answer={done ? rule.tone : undefined} picked={pick} />
+        <TonePicker onPick={choose} answer={done ? rule.tone : undefined} picked={pick} />
         {!done && (
           <UnderAnswers>
-            <GhostButton onClick={() => setGaveUp(true)}>I don't know</GhostButton>
+            <GhostButton onClick={giveUp}>I don't know</GhostButton>
           </UnderAnswers>
         )}
       </div>

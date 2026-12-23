@@ -40,17 +40,20 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
   const done = gaveUp || picks.length === syllables.length;
   const current = done ? -1 : picks.length;
   const allRight = !gaveUp && picks.every((p, i) => p === syllables[i].tone);
-  const grade: Grade | null = !done ? null : gaveUp ? GRADE_GIVE_UP : gradeForMultipleChoice(allRight);
   const rightCount = picks.filter((p, i) => p === syllables[i].tone).length;
 
   function pick(tone: Tone) {
     if (done) return;
-    setPicks((p) => [...p, tone]);
+    const all = [...picks, tone];
+    setPicks(all);
+    if (all.length < syllables.length) return;
+    const right = all.every((p, i) => p === syllables[i].tone);
+    onAnswered(gradeForMultipleChoice(right), right, all.join(' '));
   }
 
-  function next() {
-    if (grade === null) return;
-    onAnswered(grade, allRight, gaveUp ? undefined : picks.join(' '));
+  function giveUp() {
+    setGaveUp(true);
+    onAnswered(GRADE_GIVE_UP, false);
   }
 
   return (
@@ -59,8 +62,6 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
       word={word}
       answered={done}
       spoken={done ? spokenResult(gaveUp ? 'gave-up' : allRight ? 'right' : 'wrong', syllables.map((s) => LABEL[s.tone]).join(', ')) : ''}
-      pendingGrade={grade}
-      onNext={next}
       hideTones={!done}
       playText={word.thai}
       // Hearing it would give the tones away.
@@ -126,7 +127,7 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
         <div className="flex flex-col">
           <TonePicker onPick={pick} />
           <UnderAnswers>
-            <GhostButton onClick={() => setGaveUp(true)}>I don't know</GhostButton>
+            <GhostButton onClick={giveUp}>I don't know</GhostButton>
           </UnderAnswers>
         </div>
       )}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { QuizQuestion, Grade } from '../../types/quiz';
 import type { Tone } from '../../lib/tone';
 import { toneQuizSyllables } from '../../lib/tone';
@@ -93,6 +93,11 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
         : gotIt && firstRight <= 2
           ? 3
           : 1;
+  // Another try can change the result, so each one is saved in place of the one before.
+  const save = useEffectEvent(() => {
+    if (grade !== null) onAnswered(grade, gotIt, guesses.map((g) => g.tone).join(' '));
+  });
+  useEffect(() => save(), [guesses.length, gaveUp]);
   const last = attempts[attempts.length - 1];
   const needsCalibration = baselineHz === null && calibrating;
 
@@ -168,11 +173,6 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
         ? 'Correct'
         : `Wrong. That was ${last.guess.tone} tone, aim for ${target}`;
 
-  function next() {
-    if (grade === null) return;
-    onAnswered(grade, gotIt, guesses.map((g) => g.tone).join(' '));
-  }
-
   function resetPitch() {
     // Stop any listening already under way, so the mic is free for the pitch step.
     stopSoundCheck();
@@ -221,8 +221,6 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
       word={word}
       answered={done}
       spoken={spoken}
-      pendingGrade={grade}
-      onNext={next}
       playText={word.thai}
     >
       <WordStage label="Say it with the right tone">

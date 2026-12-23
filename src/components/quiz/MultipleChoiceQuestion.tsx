@@ -30,13 +30,6 @@ interface Props extends ExerciseFrame {
 
 const GAVE_UP = Symbol('gave-up');
 
-interface Pending {
-  grade: Grade;
-  correct: boolean;
-  answer?: string;
-  markedKnown?: boolean;
-}
-
 export type ReviewStatus = 'known' | 'learn';
 
 /**
@@ -45,7 +38,6 @@ export type ReviewStatus = 'known' | 'learn';
  */
 export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, onCantListen, ...frame }: Props) {
   const [selected, setSelected] = useState<string | typeof GAVE_UP | null>(null);
-  const [pending, setPending] = useState<Pending | null>(null);
   const [reviewed, setReviewed] = useState<Record<string, ReviewStatus>>({});
   const [detailWord, setDetailWord] = useState<Word | null>(null);
   const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
@@ -63,29 +55,24 @@ export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, onCan
     if (selected) return;
     setSelected(option.text);
     const correct = option.text === correctText;
-    setPending({ grade: gradeForMultipleChoice(correct), correct, answer: option.word.id });
+    onAnswered(gradeForMultipleChoice(correct), correct, option.word.id);
   }
 
   function giveUp() {
     if (selected) return;
     setSelected(GAVE_UP);
-    setPending({ grade: GRADE_GIVE_UP, correct: false });
-  }
-
-  function next() {
-    if (!pending) return;
-    onAnswered(pending.grade, pending.correct, pending.answer, { markedKnown: pending.markedKnown });
+    onAnswered(GRADE_GIVE_UP, false);
   }
 
   function reviewWord(wordId: string, status: ReviewStatus) {
     if (reviewed[wordId]) return;
     setReviewed((r) => ({ ...r, [wordId]: status }));
     if (wordId === word.id) {
-      // The question word is recorded once, on "Next question" — the swipe
-      // replaces the answer's grade rather than adding a second review.
-      setPending(
-        (p) => p && { ...p, grade: status === 'known' ? GRADE_KNOWN : GRADE_GIVE_UP, markedKnown: status === 'known' }
-      );
+      // The question word is recorded once: the swipe replaces the answer's
+      // grade rather than adding a second review.
+      const known = status === 'known';
+      const picked = options.find((o) => o.text === selected);
+      onAnswered(known ? GRADE_KNOWN : GRADE_GIVE_UP, selected === correctText, picked?.word.id, { markedKnown: known });
     } else if (status === 'known') onMarkWord?.(wordId, GRADE_KNOWN, true);
     else onMarkWord?.(wordId, GRADE_GIVE_UP, false);
     setDetailWord(null);
@@ -97,9 +84,6 @@ export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, onCan
       word={word}
       answered={answered}
       spoken={answered ? spokenResult(selected === GAVE_UP ? 'gave-up' : selected === correctText ? 'right' : 'wrong', correctText) : ''}
-      pendingGrade={pending?.grade}
-      pendingOptions={{ markedKnown: pending?.markedKnown }}
-      onNext={next}
       playText={word.thai}
       // Hearing the Thai would give away an English → Thai question.
       playDisabled={direction === 'en-th' && !answered}

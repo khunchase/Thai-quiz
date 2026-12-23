@@ -16,6 +16,7 @@ export type MissedPairs = Record<string, string | undefined>;
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
+  /** Called once, when every pair is made or given up on. */
   onPairsAnswered?: (missed: MissedPairs) => void;
 }
 
@@ -26,7 +27,7 @@ interface Tile {
 }
 
 /** Tap a Thai word and then its meaning (or the other way round) until every pair is made. */
-export function MatchQuestion({ question, onPairsAnswered, ...frame }: Props) {
+export function MatchQuestion({ question, onPairsAnswered, onNext, ...frame }: Props) {
   const pairs = question.pairs ?? [];
   const [thaiColumn] = useState(() => shuffle(pairs));
   const [englishColumn] = useState(() => shuffle(pairs));
@@ -51,7 +52,8 @@ export function MatchQuestion({ question, onPairsAnswered, ...frame }: Props) {
     }
     setPicked(null);
     if (picked.id === tile.id) {
-      setMatched((m) => [...m, tile.id]);
+      setMatched([...matched, tile.id]);
+      if (matched.length + 1 === pairs.length) onPairsAnswered?.(missed);
       return;
     }
     setWrong([picked, tile]);
@@ -60,10 +62,12 @@ export function MatchQuestion({ question, onPairsAnswered, ...frame }: Props) {
   }
 
   function giveUp() {
-    setMissed((m) => ({ ...Object.fromEntries(pairs.filter((w) => !matched.includes(w.id)).map((w) => [w.id, undefined])), ...m }));
+    const allMissed = { ...Object.fromEntries(pairs.filter((w) => !matched.includes(w.id)).map((w) => [w.id, undefined])), ...missed };
+    setMissed(allMissed);
     setMatched(pairs.map((w) => w.id));
     setPicked(null);
     setWrong([]);
+    onPairsAnswered?.(allMissed);
   }
 
   function renderTile(word: Word, side: Side) {
@@ -132,7 +136,7 @@ export function MatchQuestion({ question, onPairsAnswered, ...frame }: Props) {
             I don't know
           </GhostButton>
         )}
-        <NextButton onClick={() => onPairsAnswered?.(missed)} disabled={!done}>
+        <NextButton onClick={onNext} disabled={!done}>
           Next
         </NextButton>
       </div>

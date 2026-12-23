@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Grade, QuizQuestion } from '../../types/quiz';
 import type { ScheduleOptions } from '../../lib/srs';
 import { retryQuestion } from '../../lib/daily-quiz';
@@ -14,10 +14,9 @@ import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX } from '../../lib/tone';
 import { isSetFinished } from '../../lib/use-daily-set';
 import { roundOptions } from '../../lib/use-learner';
 import { usePracticeClock, usePracticeSeconds } from '../../lib/use-practice-clock';
-import { useDailyStore } from '../../stores/daily-store';
 import { useAllWords } from '../../stores/deck-store';
-import { useNavigationStore } from '../../stores/navigation-store';
-import { displayedStreak, useProgressStore } from '../../stores/progress-store';
+import { useQuizActive } from '../../stores/navigation-store';
+import { displayedStreak, useProgressStore, type SavedAnswer } from '../../stores/progress-store';
 import { useSettingsStore } from '../../stores/settings-store';
 import { DailyQuiz } from '../quiz/DailyQuiz';
 import { QuestionRenderer } from '../quiz/QuestionRenderer';
@@ -51,8 +50,6 @@ export function PracticeSession({ mode, onExit }: Props) {
   const recordAnswer = useProgressStore((s) => s.recordAnswer);
   const streak = useProgressStore((s) => displayedStreak(s));
   const minutesToday = Math.floor(usePracticeSeconds(todayKey()) / 60);
-  const setUnfinished = useDailyStore((s) => !!s.session?.queue.length);
-  const setQuizActive = useNavigationStore((s) => s.setQuizActive);
 
   const [questions, setQuestions] = useState<QuizQuestion[]>(() =>
     mode === 'continue' && !isSetFinished() ? [] : nextQuestions()
@@ -67,15 +64,13 @@ export function PracticeSession({ mode, onExit }: Props) {
   const [answered, setAnswered] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [missedIds, setMissedIds] = useState<string[]>([]);
+  /** The answer to the question on screen, once it's given. */
+  const [given, setGiven] = useState<SavedAnswer | null>(null);
 
   const asking = stage === 'asking';
   const retrying = index >= total;
   const markAnswer = usePracticeClock(asking);
-  const questionShowing = asking || (stage === 'daily-set' && setUnfinished);
-  useEffect(() => {
-    setQuizActive(questionShowing);
-    return () => setQuizActive(false);
-  }, [questionShowing, setQuizActive]);
+  useQuizActive(asking);
 
   /** A round for Continue or a batch for a drill, picked from the latest answers. `lastIds`: the questions before it, if any. */
   function nextQuestions(lastIds?: string[]): QuizQuestion[] {
@@ -121,22 +116,29 @@ export function PracticeSession({ mode, onExit }: Props) {
 
   function handleAnswered(grade: Grade, correct: boolean, answer?: string, options?: ScheduleOptions) {
     const question = questions[index];
-    const wordId = question.word.id;
     // "Can't speak now" is no mistake, though it does bring the word back sooner.
     const cantSpeak = question.type === 'speak' && !answer;
-    recordAnswer(wordId, grade, correct, {
+    const saved = recordAnswer(question.word.id, grade, correct, {
       ...options,
       sentence: askedSentenceKey(question),
       firstTry: retrying || cantSpeak ? undefined : { type: question.type, answer },
+      replaces: given ?? undefined,
     });
-    markAnswer();
+    if (!given) markAnswer();
+    setGiven(saved);
+  }
+
+  function handleNext() {
+    if (!given) return;
+    const { wordId, correct } = given;
+    setGiven(null);
     if (!retrying) {
       setAnswered((n) => n + 1);
       if (correct) setCorrectCount((n) => n + 1);
       else setMissedIds((ids) => [...ids, baseId(wordId)]);
     }
     const askAgain = mode === 'continue' && !correct;
-    if (askAgain) setQuestions([...questions, retryQuestion(question)]);
+    if (askAgain) setQuestions([...questions, retryQuestion(questions[index])]);
     if (askAgain || index + 1 < questions.length) setIndex(index + 1);
     else if (mode === 'continue') setStage('round-done');
     else play(nextQuestions(questions.map((q) => q.word.id)));
@@ -213,6 +215,7 @@ export function PracticeSession({ mode, onExit }: Props) {
       title={mode === 'continue' ? 'Practice' : drillTitle(mode)}
       subtitle={mode === 'continue' ? position : undefined}
       onExit={onExit}
+      onNext={handleNext}
       onAnswered={handleAnswered}
       onCantListen={handleCantListen}
       // Only swipes mark other words, so a correct one is a "known" swipe.

@@ -179,6 +179,67 @@ describe('streak', () => {
   });
 });
 
+describe('replacing an answer', () => {
+  beforeEach(() => void vi.useFakeTimers({ now: new Date(2026, 11, 22, 12) }));
+  afterEach(() => void vi.useRealTimers());
+
+  const later = () => vi.advanceTimersByTime(5000);
+  const saved = () => {
+    const { reviewStates, dailyLog, xp, currentStreak, longestStreak, lastActiveDate } = progress();
+    return structuredClone({ reviewStates, dailyLog, xp, currentStreak, longestStreak, lastActiveDate });
+  };
+  function history(reviewed: boolean) {
+    vi.setSystemTime(new Date(2026, 11, 20, 12));
+    progress().resetProgress();
+    if (reviewed) progress().recordAnswer('w', 4, true, { sentence: 'old' });
+    progress().recordAnswer('other', 1, false, { firstTry: { type: 'context', answer: 'w' } });
+    vi.setSystemTime(new Date(2026, 11, 22, 12));
+    progress().recordAnswer('other', 4, true, { firstTry: { type: 'context' } });
+  }
+
+  for (const reviewed of [true, false])
+    for (const right of [true, false])
+      for (const known of [true, false])
+        it(`ends as if only the swipe was saved: ${reviewed ? 'known' : 'new'} word, ${right ? 'right' : 'wrong'}, to ${known ? 'known' : 'learn'}`, () => {
+          const options = { sentence: 'asked', firstTry: { type: 'context' as const, answer: 'x' } };
+          const swipe = { ...options, markedKnown: known };
+          const inPassing = () => progress().recordAnswer('passed', 4, true, { countActivity: false, markedKnown: true });
+
+          history(reviewed);
+          later();
+          inPassing();
+          progress().addPracticeSeconds(30);
+          later();
+          progress().recordAnswer('w', known ? 4 : 0, right, swipe);
+          const swipeOnly = saved();
+
+          history(reviewed);
+          const first = progress().recordAnswer('w', right ? 4 : 1, right, options);
+          later();
+          inPassing();
+          progress().addPracticeSeconds(30);
+          later();
+          progress().recordAnswer('w', known ? 4 : 0, right, { ...swipe, replaces: first });
+          const both = saved();
+
+          // The mistake keeps the time of the answer, so a synced copy of it isn't taken for another one.
+          const mistakes = both.dailyLog['2026-12-22'].mistakes;
+          if (!right) expect(mistakes).toEqual([{ w: 'w', t: 'context', a: 'x', at: first.at }]);
+          swipeOnly.dailyLog['2026-12-22'].mistakes = mistakes;
+          expect(both).toEqual(swipeOnly);
+        });
+
+  it('counts several tries at one question once, with the last result', () => {
+    // "Can't speak now" is no first try; then a wrong try, then a right one.
+    let last = progress().recordAnswer('w', 0, false);
+    last = progress().recordAnswer('w', 1, false, { firstTry: { type: 'speak', answer: 'low' }, replaces: last });
+    expect(today()).toMatchObject({ reviewed: 1, correct: 0, firstTries: { speak: [1, 0] }, mistakes: [{ w: 'w', a: 'low' }] });
+    progress().recordAnswer('w', 3, true, { firstTry: { type: 'speak', answer: 'low mid' }, replaces: last });
+    expect(today()).toMatchObject({ reviewed: 1, correct: 1, firstTries: { speak: [1, 1] }, mistakes: [] });
+    expect(progress()).toMatchObject({ xp: 6, reviewStates: { w: { repetitions: 1, lapses: 0, intervalDays: 1 } } });
+  });
+});
+
 describe('My words', () => {
   it('files a new word under My words, creating that category once', () => {
     const a = deck().addWord({ thai: 'ก', romanization: 'k', english: 'a', level: 1 });

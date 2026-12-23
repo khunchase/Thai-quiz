@@ -14,6 +14,7 @@ import { LetterClassQuestion } from './LetterClassQuestion';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
+  /** Called as soon as it's answered, and again when a swipe or another try replaces that result. */
   onAnswered: (grade: Grade, correct: boolean, userAnswer?: string, options?: ScheduleOptions) => void;
   onMarkWord?: (wordId: string, grade: Grade, correct: boolean) => void;
   /** Listening questions: the learner can't listen now. */
@@ -47,6 +48,7 @@ export function QuestionRenderer({ question, onMarkWord, onCantListen, onPairsAn
           title={props.title}
           subtitle={props.subtitle}
           onExit={props.onExit}
+          onNext={props.onNext}
           onPairsAnswered={onPairsAnswered}
         />
       );
