@@ -4,8 +4,9 @@ import type { QuizQuestion } from '../types/quiz';
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { STARTER_WORDS } from '../data/starter-words';
 import { isThaiAnswerCorrect } from './answer';
-import { generateDailyQuiz, type DailyQuizOptions } from './daily-quiz';
+import { generateDailyQuiz as generateWithCards, type DailyQuizOptions } from './daily-quiz';
 import { isExamWord, newWordRank } from './learner-level';
+import { isCard } from './new-word-cards';
 import { baseId } from './practice-round';
 import { createInitialReviewState } from './srs';
 import { typeableIds } from './word-questions';
@@ -14,6 +15,9 @@ const OPEN = STARTER_WORDS.filter((w) => !isExamWord(w));
 const NOW = Date.now();
 /** Known, and not due yet. */
 const known = (id: string) => ({ ...createInitialReviewState(id), intervalDays: 6, dueAt: NOW + 3 * 24 * 60 * 60 * 1000 });
+
+/** The set's questions; new-word-cards.test.ts is about the cards. */
+const generateDailyQuiz = (...args: Parameters<typeof generateWithCards>) => generateWithCards(...args).filter((q) => !isCard(q));
 
 /** The questions of 8 new learners' sets, since the picks are random. */
 function questions(options?: DailyQuizOptions, words: Word[] = OPEN): QuizQuestion[] {
@@ -96,7 +100,6 @@ describe('generateDailyQuiz', () => {
     const words = [...at(4, 60), ...at(1, 60), ...at(3, 2)];
     for (let i = 0; i < 20; i++) {
       const set = generateDailyQuiz(words, {}, { pinnedLevel: 3 });
-      expect(set).toHaveLength(20);
       expect(levelsOf(set)).toEqual(new Set([3, 1]));
     }
   });

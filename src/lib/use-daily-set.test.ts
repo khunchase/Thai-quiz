@@ -9,6 +9,10 @@ import { pauseQuestions, resumeQuestions } from './question-pause';
 import { createInitialReviewState } from './srs';
 import { isSetFinished, openDailySet } from './use-daily-set';
 
+/** Known, and not due yet. */
+const known = (id: string) => ({ ...createInitialReviewState(id), intervalDays: 6, dueAt: Date.now() + 86_400_000 });
+const knowAll = () =>
+  useProgressStore.setState({ reviewStates: Object.fromEntries(STARTER_WORDS.map((w) => [w.id, known(w.id)])) });
 const session = () => useDailyStore.getState().session!;
 
 beforeEach(() => {
@@ -19,6 +23,7 @@ beforeEach(() => {
 
 describe('openDailySet', () => {
   it('starts a set of 20 for today, without locked exam words', () => {
+    knowAll();
     openDailySet(STARTER_WORDS, false);
     expect(session()).toMatchObject({ date: todayKey(), total: 20, answered: 0 });
     const asked = session().queue.flatMap((q) => q.pairs ?? [q.word]);
@@ -88,11 +93,10 @@ describe('a set saved before typing had its own score', () => {
 });
 
 describe("Can't type now", () => {
-  const known = (id: string) => ({ ...createInitialReviewState(id), intervalDays: 6, dueAt: Date.now() + 86_400_000 });
   const typed = () => session().queue.filter((q) => q.type === 'typed');
 
   it('leaves typed questions out of a new set until the pause ends', () => {
-    useProgressStore.setState({ reviewStates: Object.fromEntries(STARTER_WORDS.map((w) => [w.id, known(w.id)])) });
+    knowAll();
     pauseQuestions('typed');
     openDailySet(STARTER_WORDS, false);
     expect(session().total).toBe(20);

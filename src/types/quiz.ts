@@ -1,7 +1,9 @@
 import type { ClozeSentence, Word } from './word';
 import type { OrderSentence } from '../data/word-order';
 
-export type QuestionType = 'multiple-choice' | 'typed' | 'flashcard' | 'connector' | 'order' | 'tone' | 'speak' | 'rule' | 'letter-class' | 'listening' | 'context' | 'match';
+export type QuestionType = 'multiple-choice' | 'typed' | 'flashcard' | 'connector' | 'order' | 'tone' | 'speak' | 'rule' | 'letter-class' | 'listening' | 'context' | 'match'
+  /** Not a question: the card that introduces a word before its first one. */
+  | 'new-word';
 /** Which side is shown: Thai → English or English → Thai. */
 export type Direction = 'th-en' | 'en-th';
 

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import type { ExampleSentence, Word } from '../../types/word';
 import { useProgressStore } from '../../stores/progress-store';
@@ -49,8 +49,8 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
   const peekRef = useRef<HTMLDivElement>(null);
   const safeAreaRef = useRef<HTMLDivElement>(null);
   const sheetRef = useCardFocus(word.id, () => onOpenChange(false), open);
-  /** When Check or "I don't know" was last pressed. */
-  const checkedAt = useRef(-Infinity);
+  /** When this screen appeared or one of its buttons was last pressed. */
+  const pressedAt = useRef(-Infinity);
   const [travel, setTravel] = useState(0);
   // animate() below is told by hand: only motion components follow MotionConfig.
   const reducedMotion = useReducedMotion();
@@ -63,6 +63,19 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
   const main = action ?? (onNext && { label: 'Next', onClick: onNext, disabled: !answered });
 
   const peeking = open && !answered;
+
+  useEffect(() => {
+    pressedAt.current = performance.now();
+  }, []);
+
+  /** Buttons change under the finger (Check into Next, a card into a question), so the second of a double tap is ignored. */
+  function press(e: MouseEvent, onClick: () => void) {
+    e.stopPropagation();
+    const now = performance.now();
+    if (now - pressedAt.current < 400) return;
+    pressedAt.current = now;
+    onClick();
+  }
 
   // Collapsed, only the peek row (plus the home-indicator inset) stays on screen.
   useLayoutEffect(() => {
@@ -145,11 +158,7 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
           {secondaryAction && !peeking && (
             <GhostButton
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                checkedAt.current = e.timeStamp;
-                secondaryAction.onClick();
-              }}
+              onClick={(e) => press(e, secondaryAction.onClick)}
               outline
               className="flex-1 h-14"
             >
@@ -158,13 +167,7 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
           )}
           {main && !peeking && (
             <NextButton
-              onClick={(e) => {
-                e.stopPropagation();
-                // Check and "I don't know" turn into Next under the finger, so a double tap on them would skip the result.
-                if (!answered) checkedAt.current = e.timeStamp;
-                else if (e.timeStamp - checkedAt.current < 400) return;
-                main.onClick();
-              }}
+              onClick={(e) => press(e, main.onClick)}
               disabled={main.disabled}
               wide={hideProgress}
             >
@@ -187,18 +190,25 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
   );
 }
 
+/** The word itself, how it's said and what it means. */
+export function WordHead({ word }: { word: Word }) {
+  return (
+    <div className="flex flex-col items-center gap-3 pt-4 pb-6">
+      <BreakdownHeadword word={word} className="text-5xl font-medium! leading-snug!" />
+      <Romanization word={word} />
+      <div className="text-2xl leading-snug font-semibold text-center text-balance">
+        <PosTag thai={word.thai} english={word.english} />
+        {word.english}
+      </div>
+    </div>
+  );
+}
+
 /** Everything about a word: headword, pronunciation, meaning, then a section each for its parts, tones, classifier and more. */
 export function WordDetails({ word }: { word: Word }) {
   return (
     <div className={`flex flex-col pb-5 ${useHiddenToneClasses()}`}>
-      <div className="flex flex-col items-center gap-3 pt-4 pb-6">
-        <BreakdownHeadword word={word} className="text-5xl font-medium! leading-snug!" />
-        <Romanization word={word} />
-        <div className="text-2xl leading-snug font-semibold text-center text-balance">
-          <PosTag thai={word.thai} english={word.english} />
-          {word.english}
-        </div>
-      </div>
+      <WordHead word={word} />
 
       <WordSections word={word}>
         <ClassifierNote word={word} />

@@ -1,14 +1,19 @@
 import { useState } from 'react';
 import type { Grade } from '../../types/quiz';
-import { baseId } from '../../lib/practice-round';
+import { isCard } from '../../lib/new-word-cards';
+import { baseId, spareQuestion } from '../../lib/practice-round';
 import { pauseQuestions, type PausableType } from '../../lib/question-pause';
 import { askedSentenceKey } from '../../lib/seen-sentences';
-import { gradeForMultipleChoice, type ScheduleOptions } from '../../lib/srs';
+import { hasThaiVoice } from '../../lib/speech';
+import { GRADE_KNOWN, gradeForMultipleChoice, type ScheduleOptions } from '../../lib/srs';
+import { openDailySet } from '../../lib/use-daily-set';
+import { roundOptions } from '../../lib/use-learner';
 import { usePracticeClock } from '../../lib/use-practice-clock';
 import { useDailyStore, type DailySession } from '../../stores/daily-store';
 import { useAllWords } from '../../stores/deck-store';
 import { useQuizActive } from '../../stores/navigation-store';
 import { displayedStreak, useProgressStore, type SavedAnswer } from '../../stores/progress-store';
+import { useSettingsStore } from '../../stores/settings-store';
 import { Results } from '../practice/Results';
 import { StreakNote } from '../practice/StreakNote';
 import { AccentButton, GhostButton } from '../ui/Button';
@@ -28,6 +33,7 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
   /** Once answered, the store has moved on to the next question; this is the set as it was, shown until Next. */
   const [given, setGiven] = useState<{ session: DailySession; saved?: SavedAnswer } | null>(null);
   const session = given?.session ?? stored;
+  const words = useAllWords();
   const recordAnswer = useProgressStore((s) => s.recordAnswer);
   const questionShowing = !!session?.queue.length;
   useQuizActive(questionShowing);
@@ -57,6 +63,29 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
     pauseQuestions(type);
     useDailyStore.getState().skip(type);
     saveIfFinished();
+  }
+
+  function handleNext() {
+    const onCard = isCard(question);
+    if (onCard) markAnswer(false);
+    useDailyStore.getState().passCards(onCard ? question.word.id : undefined);
+    setGiven(null);
+  }
+
+  /** "I know this" on a card: like a swipe in passing, it doesn't count as an answer. */
+  function handleKnown() {
+    const { id } = question.word;
+    recordAnswer(id, GRADE_KNOWN, true, { countActivity: false, markedKnown: true });
+    markAnswer();
+    const { reviewStates } = useProgressStore.getState();
+    const options = roundOptions(words, reviewStates, useSettingsStore.getState().settings, hasThaiVoice());
+    const inSet = session!.queue.flatMap((q) => q.pairs ?? [q.word]).map((w) => w.id);
+    // The set's answered words aren't in its queue any more, but they're among the recent ones.
+    const spare = spareQuestion(options, [...(options.previousWordIds ?? []), ...inSet]);
+    useDailyStore.getState().replaceKnown(id, spare);
+    // Every word so far was known, so there's no score to show yet.
+    if (!useDailyStore.getState().session?.total) openDailySet(words, options.examUnlocked);
+    else saveIfFinished();
   }
 
   function handleAnswered(grade: Grade, correct: boolean, answer?: string, options?: ScheduleOptions) {
@@ -94,10 +123,11 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
         title="Today's set"
         subtitle={retrying ? `Try again · ${session.queue.length} left` : `${session.answered + 1} of ${session.total}`}
         onExit={onExit}
-        onNext={() => setGiven(null)}
+        onNext={handleNext}
         onAnswered={handleAnswered}
         onPairsAnswered={handlePairs}
         onCantNow={handleCantNow}
+        onKnown={handleKnown}
         onMarkWord={(wordId, grade, correct) =>
           recordAnswer(wordId, grade, correct, { countActivity: false, markedKnown: correct })
         }

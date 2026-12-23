@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import type { Grade, QuizQuestion } from '../../types/quiz';
-import type { ScheduleOptions } from '../../lib/srs';
+import { GRADE_KNOWN, type ScheduleOptions } from '../../lib/srs';
 import { retryQuestion } from '../../lib/daily-quiz';
 import { todayKey } from '../../lib/date-utils';
 import { isExamWord, practicePool } from '../../lib/learner-level';
+import { isCard, passCards, replaceQuestion } from '../../lib/new-word-cards';
 import { drillTitle, type DrillMode } from '../../lib/practice-modes';
-import { baseId, buildRound, skipType } from '../../lib/practice-round';
+import { baseId, buildRound, skipType, spareQuestion } from '../../lib/practice-round';
 import { pauseQuestions, type PausableType } from '../../lib/question-pause';
 import { LISTEN_ITEM_PREFIX, TYPE_ITEM_PREFIX, generateQuiz } from '../../lib/quiz-generator';
 import { askedSentenceKey } from '../../lib/seen-sentences';
@@ -65,8 +66,8 @@ export function PracticeSession({ mode, onExit }: Props) {
     return questions.length ? 'asking' : 'caught-up';
   });
   const [index, setIndex] = useState(0);
-  /** How many of `questions` are first tries; a round's missed ones are queued again behind them. */
-  const [total, setTotal] = useState(questions.length);
+  /** How many of `questions` are first tries, cards not counted; a round's missed ones are queued again behind them. */
+  const [total, setTotal] = useState(() => questions.filter((q) => !isCard(q)).length);
   const [answered, setAnswered] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [missedIds, setMissedIds] = useState<string[]>([]);
@@ -74,14 +75,20 @@ export function PracticeSession({ mode, onExit }: Props) {
   const [given, setGiven] = useState<SavedAnswer | null>(null);
 
   const asking = stage === 'asking';
-  const retrying = index >= total;
+  /** The question on screen is this one of the round's, from 0. */
+  const place = questions.slice(0, index).filter((q) => !isCard(q)).length;
+  const retrying = place >= total;
   const markAnswer = usePracticeClock(asking);
   useQuizActive(asking);
 
+  // A declaration, since the first round is picked above it.
+  function currentOptions() {
+    return roundOptions(words, useProgressStore.getState().reviewStates, useSettingsStore.getState().settings, hasThaiVoice());
+  }
+
   /** A round, or a batch for a drill, picked from the latest answers. `lastIds`: the questions before it, if any. */
   function nextQuestions(lastIds?: string[]): QuizQuestion[] {
-    const { settings } = useSettingsStore.getState();
-    const options = roundOptions(words, useProgressStore.getState().reviewStates, settings, hasThaiVoice());
+    const options = currentOptions();
     if (lastIds) options.previousWordIds = lastIds;
     if (mode === 'continue') return buildRound(options);
     if (mode === 'work-on') return buildWorkOnRound(options, useProgressStore.getState().dailyLog);
@@ -109,7 +116,7 @@ export function PracticeSession({ mode, onExit }: Props) {
 
   function play(next: QuizQuestion[]) {
     setQuestions(next);
-    setTotal(next.length);
+    setTotal(next.filter((q) => !isCard(q)).length);
     setIndex(0);
     setStage(next.length ? 'asking' : 'caught-up');
   }
@@ -137,6 +144,14 @@ export function PracticeSession({ mode, onExit }: Props) {
   }
 
   function handleNext() {
+    const { reviewStates } = useProgressStore.getState();
+    const next = [...questions.slice(0, index + 1), ...passCards(questions.slice(index + 1), reviewStates)];
+    if (isCard(questions[index])) {
+      markAnswer(false);
+      setQuestions(next);
+      setIndex(index + 1);
+      return;
+    }
     if (!given) return;
     const { wordId, correct } = given;
     setGiven(null);
@@ -146,8 +161,9 @@ export function PracticeSession({ mode, onExit }: Props) {
       else setMissedIds((ids) => [...ids, baseId(wordId)]);
     }
     const askAgain = inRounds && !correct;
-    if (askAgain) setQuestions([...questions, retryQuestion(questions[index])]);
-    if (askAgain || index + 1 < questions.length) setIndex(index + 1);
+    if (askAgain) next.push(retryQuestion(questions[index]));
+    setQuestions(next);
+    if (index + 1 < next.length) setIndex(index + 1);
     else if (inRounds) setStage('round-done');
     else play(nextQuestions(questions.map((q) => q.word.id)));
   }
@@ -160,10 +176,24 @@ export function PracticeSession({ mode, onExit }: Props) {
       onExit();
       return;
     }
-    const left = skipType(type, questions, index, total);
-    if (index < left.questions.length) {
+    goOn(skipType(type, questions, index, total), index);
+  }
+
+  /** "I know this" on a card: like a swipe in passing, it doesn't count as an answer. */
+  function handleKnown() {
+    const { id } = questions[index].word;
+    recordAnswer(id, GRADE_KNOWN, true, { countActivity: false, markedKnown: true });
+    markAnswer();
+    const spare = spareQuestion(currentOptions(), questions.map((q) => q.word.id));
+    goOn(replaceQuestion(questions, index, total, id, spare), index + 1);
+  }
+
+  /** Carries on at `at` after the round changed, if anything is left there. */
+  function goOn(left: { questions: QuizQuestion[]; total: number }, at: number) {
+    if (at < left.questions.length) {
       setQuestions(left.questions);
       setTotal(left.total);
+      setIndex(at);
     } else if (answered > 0) setStage('round-done');
     else playRound();
   }
@@ -215,7 +245,7 @@ export function PracticeSession({ mode, onExit }: Props) {
   }
 
   const question = questions[index];
-  const position = retrying ? `Try again · ${questions.length - index} left` : `${index + 1} / ${total}`;
+  const position = retrying ? `Try again · ${questions.length - index} left` : `${place + 1} / ${total}`;
   return (
     <QuestionRenderer
       key={question.id}
@@ -226,6 +256,7 @@ export function PracticeSession({ mode, onExit }: Props) {
       onNext={handleNext}
       onAnswered={handleAnswered}
       onCantNow={handleCantNow}
+      onKnown={handleKnown}
       // Only swipes mark other words, so a correct one is a "known" swipe.
       onMarkWord={(wordId, grade, correct) =>
         recordAnswer(wordId, grade, correct, { countActivity: false, markedKnown: correct })

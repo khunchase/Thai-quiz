@@ -31,8 +31,11 @@ export function isSetFinished(): boolean {
 /** Carries on with today's set if it was left partway, or else starts a new one. */
 export function openDailySet(words: Word[], examUnlocked: boolean): void {
   const today = todayKey();
-  const { session, start } = useDailyStore.getState();
-  if (session?.date === today && session.queue.length) return;
+  const { session, start, passCards } = useDailyStore.getState();
+  if (session?.date === today && session.queue.length) {
+    passCards();
+    return;
+  }
   const open = examUnlocked ? words : words.filter((w) => !isExamWord(w));
   const { quizDirection: direction, pinnedLevel, typingPausedUntil } = useSettingsStore.getState().settings;
   const typing = !isPaused(typingPausedUntil);

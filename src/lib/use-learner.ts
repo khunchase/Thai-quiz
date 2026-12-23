@@ -9,6 +9,11 @@ import { practiceCounts, recentWordIds, type RoundOptions } from './practice-rou
 import { isPaused } from './question-pause';
 import { hasThaiVoice, isSpeechSupported } from './speech';
 
+/** Whether words may be played for the learner to listen to: sound is on, in Thai, and "Can't listen now" isn't. */
+export function canListen({ audioEnabled, listeningPausedUntil }: QuizSettings, thaiVoice: boolean | null): boolean {
+  return audioEnabled && isSpeechSupported() && thaiVoice === true && !isPaused(listeningPausedUntil);
+}
+
 /** What Continue builds the first round of a session from. The Continue card counts with the same options. */
 export function roundOptions(
   words: Word[],
@@ -24,11 +29,7 @@ export function roundOptions(
     level: settings.pinnedLevel ?? automaticLevel,
     examUnlocked: isExamUnlocked(words, reviewStates, settings.examWordsUnlocked),
     direction: settings.quizDirection,
-    listening:
-      settings.audioEnabled &&
-      isSpeechSupported() &&
-      thaiVoice === true &&
-      !isPaused(settings.listeningPausedUntil),
+    listening: canListen(settings, thaiVoice),
     // Thai to English leaves out typing, which is in Thai.
     typing: settings.quizDirection !== 'th-en' && !isPaused(settings.typingPausedUntil),
     previousWordIds: recentWordIds(words, reviewStates),

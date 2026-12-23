@@ -11,7 +11,8 @@ import {
   wordsToType,
 } from './quiz-generator';
 import { newWordRank } from './learner-level';
-import { baseId } from './practice-round';
+import { addCards, metWordsFirst } from './new-word-cards';
+import { baseId, isNewWord } from './practice-round';
 import { nextSentence } from './seen-sentences';
 import { shuffle } from './shuffle';
 import { isDue } from './srs';
@@ -28,6 +29,11 @@ const DAILY_MIX: Partial<Record<QuestionType, number>> = {
   order: 3,
   match: 2,
 };
+
+/** A set introduces up to this many new words, each with a card before its question... */
+const MAX_NEW = 4;
+/** ...which leaves some for the types that choose their words later. Matching asks four words at once, so none are new. */
+const MAX_NEW_SO_FAR: Partial<Record<QuestionType, number>> = { connector: 1, order: 2, context: 3, match: 0 };
 
 /** Word pairs in one 'match' question. */
 const PAIRS_PER_MATCH = 4;
@@ -67,9 +73,9 @@ export interface DailyQuizOptions {
 }
 
 /**
- * Today's mixed set. `words` should already leave out anything locked. Each
- * word is asked once; a type that runs out of words gives its place to
- * multiple choice.
+ * Today's mixed set, with a card ahead of each new word's question. `words`
+ * should already leave out anything locked. Each word is asked once; a type
+ * that runs out of words gives its place to multiple choice.
  */
 export function generateDailyQuiz(
   words: Word[],
@@ -93,13 +99,16 @@ export function generateDailyQuiz(
   const usedIds = new Set<string>();
   const usedThai = new Set<string>();
   let turn = 0;
+  let newCount = 0;
 
-  function draw(fits: (w: Word) => boolean): Word | null {
+  function draw(type: QuestionType, fits: (w: Word) => boolean): Word | null {
     const wanted = BUCKET_PATTERN[turn % BUCKET_PATTERN.length];
     for (const bucket of [wanted, ...BUCKET_FALLBACK]) {
+      if (bucket === 'new' && newCount >= (MAX_NEW_SO_FAR[type] ?? MAX_NEW)) continue;
       const word = buckets[bucket].find((w) => !usedIds.has(w.id) && !usedThai.has(w.thai) && fits(w));
       if (!word) continue;
       turn++;
+      if (bucket === 'new') newCount++;
       usedIds.add(word.id);
       usedThai.add(word.thai);
       return word;
@@ -117,14 +126,14 @@ export function generateDailyQuiz(
   function build(type: QuestionType): QuizQuestion | null {
     switch (type) {
       case 'connector': {
-        const word = draw(isConnector);
+        const word = draw(type, isConnector);
         if (!word) return null;
         const sentence = nextSentence(CONNECTOR_INFO[word.id].sentences, reviewStates[word.id]);
         const options = buildConnectorOptions(word, sentence, words, reviewStates);
         return { id: questionId(word), word, type, direction: 'en-th', sentence, options };
       }
       case 'order': {
-        const word = draw((w) => !!ORDER_SENTENCES[w.id]);
+        const word = draw(type, (w) => !!ORDER_SENTENCES[w.id]);
         if (!word) return null;
         const orderSentence = nextSentence(ORDER_SENTENCES[word.id], reviewStates[word.id]);
         return { id: questionId(word), word, type, direction: 'en-th', orderSentence, blockOrder: shuffleBlocks(orderSentence) };
@@ -138,7 +147,7 @@ export function generateDailyQuiz(
         return { id: questionId(word), word, type, direction: 'en-th' };
       }
       case 'context': {
-        const word = draw((w) => !isConnector(w) && contextSentences(w).length > 0);
+        const word = draw(type, (w) => !isConnector(w) && contextSentences(w).length > 0);
         if (!word) return null;
         const sentence = shuffle(contextSentences(word))[0];
         return { id: questionId(word), word, type, direction: 'en-th', sentence, options: buildContextOptions(word, words) };
@@ -146,7 +155,7 @@ export function generateDailyQuiz(
       case 'match': {
         const pairs: Word[] = [];
         while (pairs.length < PAIRS_PER_MATCH) {
-          const word = draw((w) => !isConnector(w) && w.english.length <= 30 && !pairs.some((p) => tooClose(p, w)));
+          const word = draw(type, (w) => !isConnector(w) && w.english.length <= 30 && !pairs.some((p) => tooClose(p, w)));
           if (!word) break;
           pairs.push(word);
         }
@@ -154,7 +163,7 @@ export function generateDailyQuiz(
         return { id: questionId(pairs[0]), word: pairs[0], type, direction: 'th-en', pairs };
       }
       default: {
-        const word = draw((w) => !isConnector(w));
+        const word = draw(type, (w) => !isConnector(w));
         if (!word) return null;
         const asks = direction !== 'both' ? direction : Math.random() < 0.5 ? 'th-en' : 'en-th';
         const options = buildMultipleChoiceOptions(word, asks, words, reviewStates);
@@ -176,7 +185,8 @@ export function generateDailyQuiz(
     if (!question) break;
     questions.push(question);
   }
-  return interleave(questions);
+  const isNew = (w: Word) => isNewWord(w, reviewStates);
+  return addCards(metWordsFirst(interleave(questions), isNew), isNew);
 }
 
 /** The same question for another try, with its choices or blocks moved so the spot can't be remembered. */

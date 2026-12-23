@@ -82,7 +82,7 @@ export function ExerciseTools({ before, className = '' }: { before?: ReactNode; 
 
 interface StageProps {
   /** The instruction, e.g. "What does this mean?". */
-  label: ReactNode;
+  label?: ReactNode;
   /** Sits on Play's other side from Hint. */
   beforePlay?: ReactNode;
   /** Leave out Play and Hint, where what's below the card has them. */
@@ -94,7 +94,9 @@ interface StageProps {
 export function WordStage({ label, beforePlay, hideTools, children }: StageProps) {
   return (
     <section className="flex-[1_0_auto] flex flex-col items-center rounded-lg border border-transparent light:border-border bg-app-card px-4 py-3 text-center">
-      <h2 className="mb-[clamp(8px,calc(8dvh_-_58px),12px)] text-base leading-5 font-medium text-txt-secondary">{label}</h2>
+      {label && (
+        <h2 className="mb-[clamp(8px,calc(8dvh_-_58px),12px)] text-base leading-5 font-medium text-txt-secondary">{label}</h2>
+      )}
       <div className="my-auto w-full flex flex-col items-center">
         {children}
         {!hideTools && <ExerciseTools before={beforePlay} className="mt-[clamp(8px,calc(10dvh_-_70px),24px)]" />}
