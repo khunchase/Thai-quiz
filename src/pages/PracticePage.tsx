@@ -53,6 +53,12 @@ export function PracticePage() {
   const [view, setView] = useState<View>('start');
   const today = useToday();
   const toStart = () => setView('start');
+  const setBusy = useNavigationStore((s) => s.setBusy);
+  const busy = view !== 'start';
+  useEffect(() => {
+    setBusy(busy);
+    return () => setBusy(false);
+  }, [busy, setBusy]);
 
   const words = useAllWords();
   const reviewStates = useProgressStore((s) => s.reviewStates);

@@ -31,9 +31,11 @@ export function formatBuiltAt(iso: string): string {
 /**
  * Drops the cached app files and the service worker, then reloads from the
  * network so the newest build is guaranteed to load. Progress, words, and
- * settings live in localStorage, so they're untouched.
+ * settings live in localStorage, so they're untouched. Throws, with nothing
+ * dropped, if the server can't be reached: offline, the saved files are all there is.
  */
 export async function reloadLatest(): Promise<void> {
+  await fetchLatestBuild();
   try {
     if ('serviceWorker' in navigator) {
       const regs = await navigator.serviceWorker.getRegistrations();

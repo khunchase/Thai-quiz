@@ -24,22 +24,36 @@ function App() {
   const currentTab = useNavigationStore((s) => s.currentTab);
   const isQuizActive = useNavigationStore((s) => s.isQuizActive);
   const isFlashcardActive = useNavigationStore((s) => s.isFlashcardActive);
-  const setPwaStatus = usePwaStore((s) => s.setStatus);
+  const isBusy = useNavigationStore((s) => s.isBusy);
+  const updateReady = usePwaStore((s) => s.updateReady);
 
-  const {
-    offlineReady: [offlineReady],
-    needRefresh: [needRefresh],
-    updateServiceWorker,
-  } = useRegisterSW({
+  useRegisterSW({
+    onOfflineReady: () => usePwaStore.setState({ offlineReady: true }),
+    // Without this, the page reloads itself as soon as a new version is saved, even mid-round.
+    onNeedReload: () => usePwaStore.setState({ updateReady: true }),
     onRegisteredSW(_url, registration) {
-      // Offline, the check fails; the next opening tries again.
-      registration?.update().catch(() => {});
+      if (!registration) return;
+      if (registration.active) usePwaStore.setState({ offlineReady: true });
+      // An installed app can stay open for days, so coming back to it counts as an opening too.
+      const check = () => {
+        // Offline, the check fails; the next opening tries again.
+        if (document.visibilityState === 'visible') registration.update().catch(() => {});
+      };
+      check();
+      document.addEventListener('visibilitychange', check);
     },
   });
 
+  const canReload = updateReady && !isQuizActive && !isFlashcardActive && !isBusy;
   useEffect(() => {
-    setPwaStatus(offlineReady, needRefresh, updateServiceWorker);
-  }, [offlineReady, needRefresh, updateServiceWorker, setPwaStatus]);
+    if (!canReload) return;
+    const reload = () => {
+      if (document.visibilityState === 'visible') window.location.reload();
+    };
+    reload();
+    document.addEventListener('visibilitychange', reload);
+    return () => document.removeEventListener('visibilitychange', reload);
+  }, [canReload]);
 
   useEffect(() => {
     useAuthStore.getState().init();
