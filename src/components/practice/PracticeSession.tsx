@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import type { Grade, QuizQuestion } from '../../types/quiz';
+import { GRAMMAR_POINTS } from '../../data/grammar-points';
+import type { GrammarTag } from '../../data/word-order';
 import { GRADE_KNOWN, type ScheduleOptions } from '../../lib/srs';
 import { retryQuestion } from '../../lib/daily-quiz';
 import { todayKey } from '../../lib/date-utils';
+import { firstTryOf, scoreId } from '../../lib/grammar-points';
 import { isExamWord, practicePool } from '../../lib/learner-level';
 import { isCard, passCards, replaceQuestion } from '../../lib/new-word-cards';
 import { drillTitle, type DrillMode } from '../../lib/practice-modes';
-import { baseId, buildRound, skipType, spareQuestion } from '../../lib/practice-round';
+import { askedIds, baseId, buildRound, skipType, spareQuestion } from '../../lib/practice-round';
 import { pauseQuestions, type PausableType } from '../../lib/question-pause';
 import { LISTEN_ITEM_PREFIX, TYPE_ITEM_PREFIX, generateQuiz } from '../../lib/quiz-generator';
 import { askedSentenceKey } from '../../lib/seen-sentences';
@@ -47,11 +50,13 @@ interface Props {
    * words on Progress. Any other mode asks one question type for as long as there's something to ask.
    */
   mode: 'continue' | 'work-on' | DrillMode;
+  /** For the Order drill: ask only this grammar point. */
+  point?: GrammarTag;
   onExit: () => void;
 }
 
 /** Runs questions until Back, Done, or nothing is left to ask. */
-export function PracticeSession({ mode, onExit }: Props) {
+export function PracticeSession({ mode, point, onExit }: Props) {
   const inRounds = mode === 'continue' || mode === 'work-on';
   const words = useAllWords();
   const recordAnswer = useProgressStore((s) => s.recordAnswer);
@@ -86,7 +91,7 @@ export function PracticeSession({ mode, onExit }: Props) {
     return roundOptions(words, useProgressStore.getState().reviewStates, useSettingsStore.getState().settings, hasThaiVoice());
   }
 
-  /** A round, or a batch for a drill, picked from the latest answers. `lastIds`: the questions before it, if any. */
+  /** A round, or a batch for a drill, picked from the latest answers. `lastIds`: what was asked before it, if anything. */
   function nextQuestions(lastIds?: string[]): QuizQuestion[] {
     const options = currentOptions();
     if (lastIds) options.previousWordIds = lastIds;
@@ -107,6 +112,7 @@ export function PracticeSession({ mode, onExit }: Props) {
         sessionLength: BATCH_SIZE,
         direction,
         forceType: mode,
+        point,
         excludeWordIds,
       });
       if (batch.length) return batch;
@@ -126,17 +132,17 @@ export function PracticeSession({ mode, onExit }: Props) {
     setCorrectCount(0);
     setMissedIds([]);
     // The set keeps its own questions, so the round after it starts like any first round.
-    play(nextQuestions(stage === 'daily-set' ? undefined : questions.map((q) => q.word.id)));
+    play(nextQuestions(stage === 'daily-set' ? undefined : askedIds(questions)));
   }
 
   function handleAnswered(grade: Grade, correct: boolean, answer?: string, options?: ScheduleOptions) {
     const question = questions[index];
     // "Can't speak now" is no mistake, though it does bring the word back sooner.
     const cantSpeak = question.type === 'speak' && !answer;
-    const saved = recordAnswer(question.word.id, grade, correct, {
+    const saved = recordAnswer(scoreId(question), grade, correct, {
       ...options,
       sentence: askedSentenceKey(question),
-      firstTry: retrying || cantSpeak ? undefined : { type: question.type, answer },
+      firstTry: retrying || cantSpeak ? undefined : firstTryOf(question, answer),
       replaces: given ?? undefined,
     });
     if (!given) markAnswer();
@@ -153,19 +159,19 @@ export function PracticeSession({ mode, onExit }: Props) {
       return;
     }
     if (!given) return;
-    const { wordId, correct } = given;
+    const { correct } = given;
     setGiven(null);
     if (!retrying) {
       setAnswered((n) => n + 1);
       if (correct) setCorrectCount((n) => n + 1);
-      else setMissedIds((ids) => [...ids, baseId(wordId)]);
+      else setMissedIds((ids) => [...ids, baseId(questions[index].word.id)]);
     }
     const askAgain = inRounds && !correct;
     if (askAgain) next.push(retryQuestion(questions[index]));
     setQuestions(next);
     if (index + 1 < next.length) setIndex(index + 1);
     else if (inRounds) setStage('round-done');
-    else play(nextQuestions(questions.map((q) => q.word.id)));
+    else play(nextQuestions(askedIds(questions)));
   }
 
   /** Leaves this question and the round's others of its type unanswered; nothing is recorded for them. */
@@ -250,7 +256,7 @@ export function PracticeSession({ mode, onExit }: Props) {
     <QuestionRenderer
       key={question.id}
       question={question}
-      title={inRounds ? 'Practice' : drillTitle(mode)}
+      title={inRounds ? 'Practice' : point ? GRAMMAR_POINTS[point].name : drillTitle(mode)}
       subtitle={inRounds ? position : undefined}
       onExit={onExit}
       onNext={handleNext}

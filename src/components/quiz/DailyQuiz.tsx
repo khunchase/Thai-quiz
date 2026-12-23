@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Grade } from '../../types/quiz';
+import { firstTryOf, scoreId } from '../../lib/grammar-points';
 import { isCard } from '../../lib/new-word-cards';
 import { baseId, spareQuestion } from '../../lib/practice-round';
 import { pauseQuestions, type PausableType } from '../../lib/question-pause';
@@ -89,10 +90,10 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
   }
 
   function handleAnswered(grade: Grade, correct: boolean, answer?: string, options?: ScheduleOptions) {
-    const saved = recordAnswer(question.word.id, grade, correct, {
+    const saved = recordAnswer(scoreId(question), grade, correct, {
       ...options,
       sentence: askedSentenceKey(question),
-      firstTry: retrying ? undefined : { type: question.type, answer },
+      firstTry: retrying ? undefined : firstTryOf(question, answer),
       replaces: given?.saved,
     });
     // A swipe replaces the word's grade only: right or wrong, the set has already counted it.

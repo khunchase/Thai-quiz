@@ -9,6 +9,8 @@ export interface FirstTry {
   type: QuestionType;
   /** See `Mistake.a`. */
   answer?: string;
+  /** See `Mistake.o`. */
+  orderWord?: string;
 }
 
 /** The day's fields that change with a first try: its counts, and its mistakes if the answer was wrong. */
@@ -16,13 +18,13 @@ export function logFirstTry(
   { firstTries, mistakes = [] }: DailyLogEntry,
   wordId: string,
   correct: boolean,
-  { type, answer }: FirstTry,
+  { type, answer, orderWord }: FirstTry,
   now: number
 ): Pick<DailyLogEntry, 'firstTries' | 'mistakes'> {
   const [asked, right] = firstTries?.[type] ?? [0, 0];
   const counts = { firstTries: { ...firstTries, [type]: [asked + 1, right + (correct ? 1 : 0)] } };
   if (correct) return counts;
-  return { ...counts, mistakes: [...mistakes, { w: wordId, t: type, ...(answer && { a: answer }), at: now }] };
+  return { ...counts, mistakes: [...mistakes, { w: wordId, t: type, ...(orderWord && { o: orderWord }), ...(answer && { a: answer }), at: now }] };
 }
 
 /** The day's fields as they were before `logFirstTry` added this answer. */

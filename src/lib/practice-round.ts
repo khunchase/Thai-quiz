@@ -1,18 +1,21 @@
 import type { Word, WordLevel } from '../types/word';
+import { CONNECTOR_INFO } from '../data/conjunctions';
 import type { ReviewState } from '../types/progress';
 import type { Direction, QuestionType, QuizQuestion } from '../types/quiz';
-import { isExamWord, levelOf, newWordRank, newWords, practicePool } from './learner-level';
+import { isExamWord, levelOf, newWordRank, newWords, practicePool, sentenceWords } from './learner-level';
 import { addCards, changeAhead, metWordsFirst } from './new-word-cards';
+import { orderPicker, pointIds, scoreId, type OrderPick } from './grammar-points';
 import type { PausableType } from './question-pause';
 import {
   LISTEN_ITEM_PREFIX,
   TYPE_ITEM_PREFIX,
+  buildOrderQuestion,
   buildQuestions,
   classifyWords,
   listeningQuizWords,
   wordsToType,
 } from './quiz-generator';
-import { rankKnownSentenceWords, sentencesOf, type SentenceType } from './seen-sentences';
+import { rankKnownConnectors } from './seen-sentences';
 import { shuffle } from './shuffle';
 import { isDue, isFullyLearned } from './srs';
 import { contextSentences } from './word-questions';
@@ -54,13 +57,13 @@ export interface RoundOptions {
   direction: Direction | 'both';
   listening: boolean;
   typing: boolean;
-  /** Words asked lately, oldest first: `question.word.id` of the last round, or `recentWordIds` when a session starts. */
+  /** Words and grammar points asked lately, oldest first: `askedIds` of the last round, or `recentWordIds` when a session starts. */
   previousWordIds?: string[];
   now?: number;
 }
 
 interface RoundPicks {
-  sentences: { type: SentenceType; word: Word }[];
+  sentences: ({ type: 'connector'; word: Word } | ({ type: 'order' } & OrderPick))[];
   listening: Word[];
   typed: Word[];
   words: Word[];
@@ -69,7 +72,7 @@ interface RoundPicks {
 /** What Continue asks with a score apart from the word's own. */
 const OWN_SCORE_PREFIXES = [LISTEN_ITEM_PREFIX, TYPE_ITEM_PREFIX];
 
-/** The word's own id, whether it was asked by ear, typed or on sight. */
+/** The word's own id, whether it was asked by ear, typed or on sight. A grammar point isn't a word, so its id stays as it is. */
 export function baseId(id: string): string {
   const prefix = OWN_SCORE_PREFIXES.find((p) => id.startsWith(p)) ?? '';
   return id.slice(prefix.length);
@@ -80,14 +83,19 @@ export function isNewWord({ id }: Word, reviewStates: Record<string, ReviewState
   return !reviewStates[id] && !reviewStates[baseId(id)];
 }
 
+/** What these questions asked, in order: the word, after the grammar point if it has one. */
+export function askedIds(questions: QuizQuestion[]): string[] {
+  return questions.flatMap((q) => [...new Set([scoreId(q), q.word.id])]);
+}
+
 /**
- * The words answered most recently, on sight, by ear or typed, oldest first. The first round of a session has no round
+ * The words and grammar points answered most recently, on sight, by ear or typed, oldest first. The first round of a session has no round
  * before it to go by, so this is how it knows what today's set, or a round that was left, has just asked.
  */
 export function recentWordIds(words: Word[], reviewStates: Record<string, ReviewState>, now = Date.now()): string[] {
   const answeredAt = (id: string) => reviewStates[id]?.lastReviewedAt ?? 0;
-  return words
-    .map(({ id }) => ({ id, at: Math.max(...['', ...OWN_SCORE_PREFIXES].map((prefix) => answeredAt(prefix + id))) }))
+  return [...words.map((w) => w.id), ...pointIds(reviewStates)]
+    .map((id) => ({ id, at: Math.max(...['', ...OWN_SCORE_PREFIXES].map((prefix) => answeredAt(prefix + id))) }))
     .filter((w) => w.at >= now - RECENT_MS)
     .sort((a, b) => a.at - b.at)
     .slice(-RECENT_WORDS)
@@ -131,12 +139,12 @@ function pickRound(options: RoundOptions): RoundPicks {
   const unseen = shuffle(newWords(words, reviewStates, level, examUnlocked));
   const fresh = previousLast(unseen.sort((a, b) => newWordRank(a) - newWordRank(b)));
 
-  /** Sentence words at any level: due or learning, then unseen, then known, then fully learned ones. */
-  function rankSentenceWords(type: SentenceType): Word[] {
-    const candidates = words.filter((w) => sentencesOf(type, w.id) && (examUnlocked || !isExamWord(w)));
+  /** Due or learning, then unseen, then known, then fully learned ones. */
+  function rankConnectors(): Word[] {
+    const candidates = words.filter((w) => CONNECTOR_INFO[w.id]);
     const groups = classifyWords(candidates, reviewStates, now);
     const grouped = new Set([...groups.reviews, ...groups.learning, ...groups.unseen]);
-    const rest = rankKnownSentenceWords(type, candidates.filter((w) => !grouped.has(w)), reviewStates);
+    const rest = rankKnownConnectors(candidates.filter((w) => !grouped.has(w)), reviewStates);
     const learned = (w: Word) => isFullyLearned(reviewStates[w.id], now);
     return previousLast([
       ...shuffle([...groups.reviews, ...groups.learning]),
@@ -145,21 +153,32 @@ function pickRound(options: RoundOptions): RoundPicks {
       ...rest.filter(learned),
     ]);
   }
-  const sentenceWords: Record<SentenceType, Word[]> = {
-    connector: rankSentenceWords('connector'),
-    order: rankSentenceWords('order'),
-  };
+  const connectors = rankConnectors();
+  const nextOrder = orderPicker(sentenceWords(words, reviewStates, level, examUnlocked), reviewStates, {
+    previousIds: previousWordIds,
+    now,
+  });
   const sentences: RoundPicks['sentences'] = [];
+  function addConnector(maxNew?: number): boolean {
+    const [word] = take(connectors, 1, maxNew);
+    if (word) sentences.push({ type: 'connector', word });
+    return !!word;
+  }
+  /** Only about words met before: an Order answer doesn't count for the word, so a new one would stay new. */
+  function addOrder(): boolean {
+    const pick = nextOrder((w) => used.has(w.id) || isNewWord(w, reviewStates));
+    if (pick) {
+      used.add(pick.word.id);
+      sentences.push({ type: 'order', ...pick });
+    }
+    return !!pick;
+  }
   /** Alternates the two types; when one runs out, the other takes its place. */
   function addSentences(count: number, maxNew?: number) {
     for (let i = 0; i < count; i++) {
-      const turns: SentenceType[] = sentences.at(-1)?.type === 'connector' ? ['order', 'connector'] : ['connector', 'order'];
-      for (const type of turns) {
-        const [word] = take(sentenceWords[type], 1, maxNew);
-        if (!word) continue;
-        sentences.push({ type, word });
-        break;
-      }
+      const connector = () => addConnector(maxNew);
+      const turns = sentences.at(-1)?.type === 'connector' ? [addOrder, connector] : [connector, addOrder];
+      turns.some((add) => add());
     }
   }
   addSentences(SENTENCE_SLOTS, NEW_IN_SENTENCES);
@@ -222,9 +241,11 @@ export function buildRound(options: RoundOptions): QuizQuestion[] {
     reviewStates,
     direction,
   };
-  const build = (type: QuestionType, list: Word[]) => buildQuestions(type, list, ctx);
+  const build = (type: Exclude<QuestionType, 'order'>, list: Word[]) => buildQuestions(type, list, ctx);
 
-  const sentences = picks.sentences.flatMap(({ type, word }) => build(type, [word]));
+  const sentences = picks.sentences.flatMap((pick) =>
+    pick.type === 'order' ? buildOrderQuestion(pick, `${pick.word.id}-order-${Date.now()}`) : build(pick.type, [pick.word])
+  );
   // A new word is met on its own first, not in a sentence.
   const fillIns = shuffle(picks.words.filter((w) => reviewStates[w.id] && contextSentences(w).length)).slice(0, FILL_IN_SLOTS);
   const isNew = (w: Word) => isNewWord(w, reviewStates);

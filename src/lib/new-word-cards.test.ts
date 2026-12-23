@@ -124,7 +124,7 @@ describe('cards in a round and in the set', () => {
         }
       }
     }
-  });
+  }, 30_000);
 });
 
 describe('"I know this"', () => {

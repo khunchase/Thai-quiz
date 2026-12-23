@@ -84,6 +84,12 @@ export function practicePool(
   });
 }
 
+/** Words whose sentences suit the learner: the ones to practise, and connectors, which have no level. */
+export function sentenceWords(words: Word[], states: States, level: WordLevel, examUnlocked: boolean): Word[] {
+  const pool = new Set(practicePool(words, states, level, examUnlocked));
+  return words.filter((w) => pool.has(w) || (levelOf(w) === undefined && !isExamWord(w)));
+}
+
 /**
  * Unseen words to introduce: the current level, the learner's own words at or below it, unlocked exam words. Once the
  * level has none left, those added later to the levels below.

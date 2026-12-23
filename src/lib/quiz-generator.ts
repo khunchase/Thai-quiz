@@ -3,11 +3,12 @@ import type { ReviewState } from '../types/progress';
 import type { Direction, MultipleChoiceOption, QuestionType, QuizQuestion } from '../types/quiz';
 import { isDue, isFullyLearned, isKnown } from './srs';
 import { CONNECTOR_INFO } from '../data/conjunctions';
-import { ORDER_SENTENCES, isCorrectOrder, type OrderSentence } from '../data/word-order';
+import { isCorrectOrder, type GrammarTag, type OrderSentence } from '../data/word-order';
+import { orderPicker, type OrderPick } from './grammar-points';
 import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX, toneQuizSyllables } from './tone';
 import { ruleQuizWords } from './tone-rules';
 import { classQuizWords } from './letter-classes';
-import { nextSentence, rankKnownSentenceWords } from './seen-sentences';
+import { nextSentence, rankKnownConnectors } from './seen-sentences';
 import { shuffle } from './shuffle';
 import { buildContextOptions, contextSentences, tooClose, typeableIds } from './word-questions';
 
@@ -26,6 +27,8 @@ export interface GenerateQuizOptions {
   excludeWordIds?: string[];
   /** Force every question to this type instead of the default multiple-choice. */
   forceType?: QuestionType;
+  /** For an Order quiz: ask only this grammar point. */
+  point?: GrammarTag;
   /** Where wrong answers come from, when that's more than the words being asked. */
   distractorWords?: Word[];
 }
@@ -55,7 +58,7 @@ export function classifyWords(words: Word[], reviewStates: Record<string, Review
  * Learned words due on their review date first (capped at a third of the
  * session), then never-seen words, then words still being learned. Typing
  * swaps those two, or a missed word would wait behind every word not typed
- * yet. Learned words that aren't due don't appear at all, except in connector and order
+ * yet. Learned words that aren't due don't appear at all, except in connector
  * quizzes, which go on with them so there's always another sentence.
  */
 export function selectSessionWords(options: GenerateQuizOptions): Word[] {
@@ -67,10 +70,10 @@ export function selectSessionWords(options: GenerateQuizOptions): Word[] {
   const due = shuffle(reviews);
   const [next, last] = forceType === 'typed' ? [learning, unseen] : [unseen, learning];
   const ranked = [...due.slice(0, reviewSlots), ...shuffle(next), ...shuffle(last)];
-  if (forceType === 'connector' || forceType === 'order') {
+  if (forceType === 'connector') {
     ranked.push(...due.slice(reviewSlots));
     const rest = pool.filter((w) => !ranked.includes(w));
-    ranked.push(...rankKnownSentenceWords(forceType, rest, reviewStates));
+    ranked.push(...rankKnownConnectors(rest, reviewStates));
   }
   return ranked.slice(0, Math.min(sessionLength, ranked.length));
 }
@@ -148,8 +151,13 @@ export interface BuildQuestionsContext {
   direction: Direction | 'both';
 }
 
+/** An Order question goes by a sentence, not a word: `orderPicker` picks it. */
+export function buildOrderQuestion({ word, orderSentence }: OrderPick, id: string): QuizQuestion {
+  return { id, word, type: 'order', direction: 'en-th', orderSentence, blockOrder: shuffleBlocks(orderSentence) };
+}
+
 /** One question of the given type per word. Types without their own case here are asked as multiple choice. */
-export function buildQuestions(type: QuestionType, sessionWords: Word[], ctx: BuildQuestionsContext): QuizQuestion[] {
+export function buildQuestions(type: Exclude<QuestionType, 'order'>, sessionWords: Word[], ctx: BuildQuestionsContext): QuizQuestion[] {
   const { allWords, reviewStates, direction } = ctx;
   const questionId = (word: Word, index: number) => `${word.id}-${index}-${Date.now()}`;
 
@@ -164,19 +172,6 @@ export function buildQuestions(type: QuestionType, sessionWords: Word[], ctx: Bu
           direction: 'en-th',
           sentence,
           options: buildConnectorOptions(word, sentence, allWords, reviewStates),
-        };
-      });
-
-    case 'order':
-      return sessionWords.map((word, index) => {
-        const orderSentence = nextSentence(ORDER_SENTENCES[word.id], reviewStates[word.id]);
-        return {
-          id: questionId(word, index),
-          word,
-          type,
-          direction: 'en-th',
-          orderSentence,
-          blockOrder: shuffleBlocks(orderSentence),
         };
       });
 
@@ -247,9 +242,6 @@ function quizWords({ words, forceType, reviewStates, distractorWords = words }: 
     // Connector questions only ask words that have fill-in-the-blank sentences.
     case 'connector':
       return words.filter((w) => CONNECTOR_INFO[w.id]);
-    // Word-order questions only ask words that have word-order sentences.
-    case 'order':
-      return words.filter((w) => ORDER_SENTENCES[w.id]);
     // Tone questions ask the tone of each syllable, for words the spelling rules fully explain.
     // They're tracked under their own ids, apart from knowing the word's meaning.
     case 'tone':
@@ -271,6 +263,14 @@ function quizWords({ words, forceType, reviewStates, distractorWords = words }: 
 
 export function generateQuiz(options: GenerateQuizOptions): QuizQuestion[] {
   const { words, reviewStates, direction, forceType = 'multiple-choice', distractorWords: allWords = words } = options;
+  if (forceType === 'order') {
+    const { sessionLength, excludeWordIds = [], point } = options;
+    const asked = words.filter((w) => !excludeWordIds.includes(w.id));
+    const next = orderPicker(asked, reviewStates, { previousIds: excludeWordIds, point });
+    return Array.from({ length: sessionLength }, () => next()).flatMap((pick, i) =>
+      pick ? [buildOrderQuestion(pick, `${pick.word.id}-${i}-${Date.now()}`)] : []
+    );
+  }
   return buildQuestions(forceType, selectSessionWords({ ...options, words: quizWords(options) }), { allWords, reviewStates, direction });
 }
 

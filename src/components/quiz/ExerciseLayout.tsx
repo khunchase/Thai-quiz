@@ -165,6 +165,8 @@ interface LayoutProps extends ExerciseFrame {
   hideTones?: boolean;
   /** Read out by screen readers when it changes: the result, once there is one. */
   spoken?: string;
+  /** What the bottom sheet's progress bar is about, when that's not the word itself. */
+  progressId?: string;
   /** Leave out the bottom sheet's progress bar. */
   hideProgress?: boolean;
   /** Replaces the word's details in the hint sheet, with its own label for the Hint button. */
@@ -188,6 +190,7 @@ export function ExerciseLayout({
   hideTones,
   spoken = '',
   onNext,
+  progressId,
   hideProgress,
   sheet,
   action,
@@ -222,6 +225,7 @@ export function ExerciseLayout({
         <ItemSheet
           key={word.id}
           word={word}
+          progressId={progressId}
           open={sheetOpen}
           onOpenChange={(open) => setOpenFor(open ? word.id : null)}
           answered={answered}

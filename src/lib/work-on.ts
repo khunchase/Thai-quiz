@@ -2,12 +2,12 @@ import type { Word } from '../types/word';
 import type { DailyLogEntry, ReviewState } from '../types/progress';
 import type { QuestionType, QuizQuestion } from '../types/quiz';
 import { CONNECTOR_INFO } from '../data/conjunctions';
-import { ORDER_SENTENCES } from '../data/word-order';
 import { daysBetweenKeys, todayKey } from './date-utils';
-import { isExamWord } from './learner-level';
+import { orderPicker, weakestPoints } from './grammar-points';
+import { isExamWord, sentenceWords } from './learner-level';
 import { DRILLS } from './practice-modes';
 import { ROUND_SIZE, baseId, openWithAnother, type RoundOptions } from './practice-round';
-import { buildQuestions, listeningQuizWords, typingQuizWords, wordsToType } from './quiz-generator';
+import { buildOrderQuestion, buildQuestions, listeningQuizWords, typingQuizWords, wordsToType } from './quiz-generator';
 import { shuffle } from './shuffle';
 import { isFullyLearned } from './srs';
 import { contextSentences } from './word-questions';
@@ -43,7 +43,7 @@ function countKeys(entries: { key: string; at: number }[]): { key: string; count
 
 /**
  * Up to a round of words, worst first: the ones missed most lately, on sight, by ear or typed, then the ones with the
- * most lapses. Words now at 100% are left out. Tone and speaking mistakes don't count: the word itself may be known.
+ * most lapses. Words now at 100% are left out. Tone, speaking and Order mistakes don't count: the word itself may be known.
  */
 export function wordsToWorkOn(
   words: Word[],
@@ -85,29 +85,39 @@ export function weakestQuiz(dailyLog: DailyLog, now = Date.now()): { label: stri
   return scores.length >= 2 ? scores[0] : null;
 }
 
-/** One question for each word to work on, spread over the question types that can ask it. */
+/**
+ * An Order question for each of the weakest grammar points, then one question for each word to work on, spread over
+ * the question types that can ask it.
+ */
 export function buildWorkOnRound(options: RoundOptions, dailyLog: DailyLog): QuizQuestion[] {
-  const { words, reviewStates, examUnlocked, direction, listening, typing, previousWordIds = [], now } = options;
+  const { words, reviewStates, level, examUnlocked, direction, listening, typing, previousWordIds = [], now } = options;
   const allWords = examUnlocked ? words : words.filter((w) => !isExamWord(w));
   const typeable = new Set(typing ? wordsToType(allWords, reviewStates, now).map((w) => baseId(w.id)) : []);
 
-  function typesFor(word: Word): QuestionType[] {
-    const types: QuestionType[] = ORDER_SENTENCES[word.id] ? ['order'] : [];
-    if (CONNECTOR_INFO[word.id]) return [...types, 'connector'];
-    types.push('multiple-choice');
+  const toWorkOn = wordsToWorkOn(words, reviewStates, dailyLog, now);
+  const suitable = sentenceWords(words, reviewStates, level, examUnlocked);
+  const orders = weakestPoints(reviewStates, now).flatMap(({ point }) => {
+    const pick = orderPicker(suitable, reviewStates, { point, previousIds: previousWordIds, now })((w) => toWorkOn.includes(w));
+    return pick ? buildOrderQuestion(pick, `${pick.word.id}-order-${Date.now()}`) : [];
+  });
+
+  type WordType = Exclude<QuestionType, 'order'>;
+  function typesFor(word: Word): WordType[] {
+    if (CONNECTOR_INFO[word.id]) return ['connector'];
+    const types: WordType[] = ['multiple-choice'];
     if (contextSentences(word).length) types.push('context');
     if (typeable.has(word.id)) types.push('typed');
     if (listening) types.push('listening');
     return types;
   }
 
-  const timesUsed = new Map<QuestionType, number>();
-  const used = (type: QuestionType) => timesUsed.get(type) ?? 0;
-  const round = shuffle(wordsToWorkOn(words, reviewStates, dailyLog, now)).flatMap((word) => {
+  const timesUsed = new Map<WordType, number>();
+  const used = (type: WordType) => timesUsed.get(type) ?? 0;
+  const asked = shuffle(toWorkOn.slice(0, ROUND_SIZE - orders.length)).flatMap((word) => {
     const type = shuffle(typesFor(word)).sort((a, b) => used(a) - used(b))[0];
     timesUsed.set(type, used(type) + 1);
-    const asked = type === 'typed' ? typingQuizWords([word]) : type === 'listening' ? listeningQuizWords([word]) : [word];
-    return buildQuestions(type, asked, { allWords, reviewStates, direction });
+    const keyed = type === 'typed' ? typingQuizWords([word]) : type === 'listening' ? listeningQuizWords([word]) : [word];
+    return buildQuestions(type, keyed, { allWords, reviewStates, direction });
   });
-  return openWithAnother(round, previousWordIds);
+  return openWithAnother(shuffle([...asked, ...orders]), previousWordIds);
 }

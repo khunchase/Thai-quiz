@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Word } from '../types/word';
 import { STARTER_WORDS } from '../data/starter-words';
 import { generateQuiz } from './quiz-generator';
-import { sentenceKey, sentencesOf } from './seen-sentences';
+import { CONNECTOR_INFO } from '../data/conjunctions';
+import { sentenceKey } from './seen-sentences';
 import { createInitialReviewState } from './srs';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -31,8 +32,8 @@ describe('generateQuiz', () => {
     expect(q.options).toHaveLength(4);
   });
 
-  it.each(['connector', 'order'] as const)('never runs out of %s questions: due first, then unseen sentences, then the longest ago', (type) => {
-    const words = STARTER_WORDS.filter((w) => sentencesOf(type, w.id)).slice(0, 5);
+  it('never runs out of connector questions: due first, then unseen sentences, then the longest ago', () => {
+    const words = STARTER_WORDS.filter((w) => CONNECTOR_INFO[w.id]).slice(0, 5);
     const [recent, unseen, older, due, overflow] = words.map((w) => w.id);
     const now = Date.now();
     const learned = (id: string, seenAt?: number) => ({
@@ -40,7 +41,7 @@ describe('generateQuiz', () => {
       intervalDays: 10,
       dueAt: now + 5 * DAY,
       lastReviewedAt: now - 5 * DAY,
-      ...(seenAt && { seenSentences: Object.fromEntries(sentencesOf(type, id)!.map((s) => [sentenceKey(s), seenAt])) }),
+      ...(seenAt && { seenSentences: Object.fromEntries(CONNECTOR_INFO[id].sentences.map((s) => [sentenceKey(s), seenAt])) }),
     });
     const reviewStates = {
       [recent]: learned(recent, 20),
@@ -50,7 +51,7 @@ describe('generateQuiz', () => {
       [overflow]: { ...learned(overflow), intervalDays: 6, dueAt: now - 1 },
     };
     const ask = (sessionLength: number) =>
-      generateQuiz({ ...base, words, reviewStates, sessionLength, forceType: type }).map((q) => q.word.id);
+      generateQuiz({ ...base, words, reviewStates, sessionLength, forceType: 'connector' }).map((q) => q.word.id);
     // Three slots leave room for one review; the second one still comes before words that aren't due.
     expect(ask(3).slice(0, 2).sort()).toEqual([due, overflow].sort());
     expect(ask(5).slice(2)).toEqual([unseen, older, recent]);

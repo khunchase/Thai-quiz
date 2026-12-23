@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import type { QuizQuestion, Grade } from '../../types/quiz';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { closestOrder, isCorrectOrder } from '../../data/word-order';
+import { scoreId } from '../../lib/grammar-points';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton, SecondaryButton } from '../ui/Button';
 import { CheckIcon, CloseIcon } from '../ui/icons';
@@ -206,7 +207,8 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
       word={word}
       answered={answered}
       spoken={result ? spokenResult(result, fullThai) : ''}
-      hideProgress
+      progressId={scoreId(question)}
+      hideProgress={!answered}
       secondaryAction={answered ? undefined : { label: "I don't know", onClick: giveUp }}
       action={answered ? undefined : { label: 'Check', onClick: check, disabled: !allPlaced }}
       sheet={{
