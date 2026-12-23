@@ -13,7 +13,7 @@ const letters = (text: string) => text.normalize('NFD').replace(/\p{M}|[^\p{L}]/
 /** Same word, but the sentence writes it another way (or, for สระ, means the pool rather than the vowel). */
 const WRITTEN_DIFFERENTLY = new Set([
   ...['เนคไท', 'พลศึกษา', 'ถุงพลาสติก', 'เกษตรกร', 'เชฟ', 'สมมติฐาน', 'ดุลยภาพ', 'ความผิดปกติ', 'ผัดกะเพรา'],
-  ...['สระ', 'เร็ว', 'พนักงานเสิร์ฟ'],
+  ...['สระ', 'เร็ว', 'พนักงานเสิร์ฟ', 'เสิร์ฟ'],
 ]);
 /** Loanwords said with another tone than the spelling's, and Thai words the dictionary gives an irregular reading. */
 const READ_IRREGULARLY = new Set([
@@ -22,6 +22,7 @@ const READ_IRREGULARLY = new Set([
   ...['สมาชิก', 'สมาธิ', 'อยุธยา', 'แผนก', 'เสนอ', 'ข้อเสนอ', 'สำรวจ', 'ประสบความสำเร็จ', 'กระทรวง', 'รัฐมนตรี', 'โฆษณา'],
   ...['รถตำรวจ', 'ทราบ', 'เขย่า', 'บัณฑิต', 'สมาคม', 'สำเร็จ', 'ประโยชน์', 'ทรัพยากร', 'เสน่ห์', 'ก็ตาม'], 'ซอส',
   ...['พาสปอร์ต', 'บุฟเฟต์', 'ไซซ์', 'บรรพบุรุษ', 'ฟิตเนส', 'กิโลเมตร'],
+  ...['แบดมินตัน', 'โปสการ์ด', 'นายกเทศมนตรี', 'โฉนด', 'ชีส', 'คอร์ส', 'ทรง', 'ประมุข'],
 ]);
 
 describe('sentencePieces', () => {
