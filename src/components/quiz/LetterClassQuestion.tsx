@@ -4,6 +4,7 @@ import { consonantClass, withoutTones, type ConsonantClass } from '../../lib/ton
 import { CLASS_MNEMONIC, classTip, consonantFor, lettersOfClass } from '../../lib/letter-classes';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
+import { WithThai } from './ThaiWord';
 import { GhostButton } from '../ui/Button';
 import { AnswerMark } from './AnswerRow';
 import { ANSWER_STYLE, answerState, spokenResult } from './answer-style';
@@ -104,7 +105,7 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
 
       {done && (
         <div className="flex flex-col gap-3 pb-3">
-          {tip && <div className="text-txt-secondary text-[15px] leading-relaxed">{tip}</div>}
+          {tip && <div className="text-txt-secondary text-[15px] leading-relaxed"><WithThai text={tip} thaiFont={thaiFont} /></div>}
 
           <div className="rounded-lg border border-transparent light:border-border bg-app-card px-4 py-3 flex flex-col gap-2">
             <div className="text-base font-semibold">{LABEL[cls]} class letters</div>

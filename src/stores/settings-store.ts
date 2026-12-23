@@ -4,8 +4,12 @@ import type { Direction } from '../types/quiz';
 import type { WordLevel } from '../types/word';
 import type { Look } from '../lib/look';
 
-/** Thai letterform style used everywhere: looped (traditional) or loopless (modern). */
-export type ThaiFontStyle = 'looped' | 'loopless';
+/**
+ * Thai letters used everywhere: looped (Sarabun, as in official papers), book (Taviraj, an old-style book serif, looped
+ * too) or loopless (Kanit, modern). In the order the font button goes through them.
+ */
+export const THAI_FONT_STYLES = ['looped', 'book', 'loopless'] as const;
+export type ThaiFontStyle = (typeof THAI_FONT_STYLES)[number];
 
 export interface QuizSettings {
   audioEnabled: boolean;
@@ -51,7 +55,7 @@ const DEFAULT_SETTINGS: QuizSettings = {
 };
 
 export function singleThaiFontClass(style: ThaiFontStyle): string {
-  return style === 'loopless' ? 'font-thai' : 'font-thai-looped';
+  return style === 'loopless' ? 'font-thai' : style === 'book' ? 'font-thai-book' : 'font-thai-looped';
 }
 
 interface SettingsStore {
