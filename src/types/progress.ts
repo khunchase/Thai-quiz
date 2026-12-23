@@ -8,7 +8,10 @@ export interface ReviewState {
   dueAt: number;
   lastReviewedAt: number | null;
   lapses: number;
-  /** When each of the word's connector and order sentences was last answered, by `sentenceKey`. */
+  /**
+   * When each connector sentence of a word, or Order sentence of a grammar point, was last answered, by `sentenceKey`.
+   * Order sentences answered before grammar points had scores are under their word.
+   */
   seenSentences?: Record<string, number>;
 }
 
@@ -17,6 +20,8 @@ export interface Mistake {
   /** The word, by the id its progress is saved under. */
   w: string;
   t: QuestionType;
+  /** For an Order question, whose progress is its grammar point's: the word the sentence is for. */
+  o?: string;
   /**
    * What was answered: the id of the word picked or paired, the Thai typed or put in order, the tones picked
    * or heard, or the letter class. Left out after "I don't know".

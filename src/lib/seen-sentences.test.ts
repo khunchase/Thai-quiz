@@ -21,14 +21,14 @@ it('gives every sentence of a word its own key', () => {
   }
 });
 
-it.each(['connector', 'order'] as const)('asks every %s sentence once, then the one seen longest ago', (type) => {
+it('asks every connector sentence once, then the one seen longest ago', () => {
   vi.useFakeTimers();
-  const [id, { length: count }] = Object.entries(type === 'connector' ? CONNECTOR : ORDER_SENTENCES)[0];
+  const [id, { length: count }] = Object.entries(CONNECTOR)[0];
   const words = STARTER_WORDS.filter((w) => w.id === id);
   const asked: string[] = [];
   for (let i = 0; i < count * 2; i++) {
     const { reviewStates } = progress();
-    const [question] = buildQuestions(type, words, { allWords: STARTER_WORDS, reviewStates, direction: 'both' });
+    const [question] = buildQuestions('connector', words, { allWords: STARTER_WORDS, reviewStates, direction: 'both' });
     asked.push(askedSentenceKey(question)!);
     // Wrong answers and answers given elsewhere must not lose what was seen.
     progress().recordAnswer(id, i % 2 ? 4 : 1, i % 2 > 0, { sentence: asked[i] });
@@ -42,11 +42,13 @@ it.each(['connector', 'order'] as const)('asks every %s sentence once, then the 
 
 it("picks today's set's sentences the same way", () => {
   // Every sentence but the last one of each word has been seen.
-  const seen = (id: string, sentences: Parameters<typeof sentenceKey>[0][]) => [
-    id,
-    { ...createInitialReviewState(id), seenSentences: Object.fromEntries(sentences.slice(0, -1).map((s) => [sentenceKey(s), 1])) },
-  ];
-  const states = Object.fromEntries([...Object.entries(ORDER_SENTENCES), ...Object.entries(CONNECTOR)].map(([id, list]) => seen(id, list)));
+  const seen = (sentences: Parameters<typeof sentenceKey>[0][] = []) => sentences.slice(0, -1).map((s) => [sentenceKey(s), 1]);
+  const states = Object.fromEntries(
+    [...new Set([...Object.keys(ORDER_SENTENCES), ...Object.keys(CONNECTOR)])].map((id) => [
+      id,
+      { ...createInitialReviewState(id), seenSentences: Object.fromEntries([...seen(ORDER_SENTENCES[id]), ...seen(CONNECTOR[id])]) },
+    ])
+  );
   const asked = generateDailyQuiz(STARTER_WORDS, states).filter((q) => q.type === 'connector' || q.type === 'order');
   expect(asked).toHaveLength(6);
   for (const { word, sentence, orderSentence } of asked) {

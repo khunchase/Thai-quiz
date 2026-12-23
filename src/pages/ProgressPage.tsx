@@ -1,8 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { BarChart, Bar, Rectangle, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
+import { GRAMMAR_POINTS } from '../data/grammar-points';
+import type { GrammarTag } from '../data/word-order';
 import type { Word } from '../types/word';
 import { useAllWords } from '../stores/deck-store';
 import { useProgressStore, displayedStreak } from '../stores/progress-store';
+import { useSettingsStore, singleThaiFontClass } from '../stores/settings-store';
+import { weakestPoints } from '../lib/grammar-points';
 import { knownCount } from '../lib/learner-level';
 import { groupWords } from '../lib/word-groups';
 import { xpProgress } from '../lib/level';
@@ -10,10 +14,10 @@ import { dateKey } from '../lib/date-utils';
 import { mixedUpPairs, weakestQuiz, wordsToWorkOn } from '../lib/work-on';
 import { PracticeSession } from '../components/practice/PracticeSession';
 import { MissedWords } from '../components/practice/MissedWords';
-import { ThaiWord } from '../components/quiz/ThaiWord';
+import { ThaiWord, ToneColoredSentence } from '../components/quiz/ThaiWord';
 import { AccentButton } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/ProgressBar';
-import { FlameIcon } from '../components/ui/icons';
+import { ChevronDownIcon, FlameIcon } from '../components/ui/icons';
 import { WordSheet } from '../components/WordSheet';
 
 /** The button practises more of them, up to a round. */
@@ -29,7 +33,7 @@ export function ProgressPage() {
   const longestStreak = useProgressStore((s) => s.longestStreak);
   const dailyLog = useProgressStore((s) => s.dailyLog);
 
-  const [practising, setPractising] = useState(false);
+  const [practising, setPractising] = useState<'words' | GrammarTag | null>(null);
   const [openWord, setOpenWord] = useState<Word | null>(null);
 
   const { level, into, span } = xpProgress(xp);
@@ -62,7 +66,11 @@ export function ProgressPage() {
   const wordsSeen = words.filter((w) => reviewStates[w.id]).length;
   const totalWords = words.length;
 
-  if (practising) return <PracticeSession mode="work-on" onExit={() => setPractising(false)} />;
+  if (practising) {
+    const stop = () => setPractising(null);
+    if (practising === 'words') return <PracticeSession mode="work-on" onExit={stop} />;
+    return <PracticeSession mode="order" point={practising} onExit={stop} />;
+  }
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
@@ -71,7 +79,7 @@ export function ProgressPage() {
       </header>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-1 pb-6">
-        <WorkOnThese onOpenWord={setOpenWord} onPractise={() => setPractising(true)} />
+        <WorkOnThese onOpenWord={setOpenWord} onPractise={setPractising} />
 
         <div className="flex gap-11">
           <Stat value={currentStreak}>
@@ -132,14 +140,22 @@ export function ProgressPage() {
 }
 
 /** What was missed lately. Parts with nothing to show are left out, and so is the section when that's all of them. */
-function WorkOnThese({ onOpenWord, onPractise }: { onOpenWord: (word: Word) => void; onPractise: () => void }) {
+function WorkOnThese({
+  onOpenWord,
+  onPractise,
+}: {
+  onOpenWord: (word: Word) => void;
+  onPractise: (what: 'words' | GrammarTag) => void;
+}) {
   const words = useAllWords();
   const reviewStates = useProgressStore((s) => s.reviewStates);
   const dailyLog = useProgressStore((s) => s.dailyLog);
+  const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
   const missed = useMemo(() => wordsToWorkOn(words, reviewStates, dailyLog), [words, reviewStates, dailyLog]);
   const pairs = useMemo(() => mixedUpPairs(words, dailyLog), [words, dailyLog]);
+  const points = useMemo(() => weakestPoints(reviewStates), [reviewStates]);
   const weakest = useMemo(() => weakestQuiz(dailyLog), [dailyLog]);
-  if (!missed.length && !pairs.length && !weakest) return null;
+  if (!missed.length && !pairs.length && !points.length && !weakest) return null;
 
   return (
     <section className="mb-7 pb-6 border-b border-border">
@@ -148,7 +164,7 @@ function WorkOnThese({ onOpenWord, onPractise }: { onOpenWord: (word: Word) => v
         {missed.length > 0 && (
           <div>
             <MissedWords words={missed.slice(0, MAX_WORDS_SHOWN)} onOpen={onOpenWord} />
-            <AccentButton size="medium" className="mt-3" onClick={onPractise}>
+            <AccentButton size="medium" className="mt-3" onClick={() => onPractise('words')}>
               Practise these
             </AccentButton>
           </div>
@@ -173,6 +189,37 @@ function WorkOnThese({ onOpenWord, onPractise }: { onOpenWord: (word: Word) => v
                   ))}
                 </li>
               ))}
+            </ul>
+          </div>
+        )}
+        {points.length > 0 && (
+          <div>
+            <h3 className="mb-2 text-[15px] leading-5 text-txt-secondary">Grammar to practise</h3>
+            <ul className="rounded-lg bg-app-card border border-transparent light:border-border divide-y divide-border">
+              {points.map(({ point, percent }) => {
+                const { name, thai, english } = GRAMMAR_POINTS[point];
+                return (
+                  <li key={point}>
+                    <button
+                      type="button"
+                      onClick={() => onPractise(point)}
+                      className="w-full px-4 py-2.5 flex items-center gap-3 text-left -outline-offset-2! active:opacity-70"
+                    >
+                      <span className="flex-1 min-w-0">
+                        <span className="flex items-baseline justify-between gap-3">
+                          <span className="font-semibold">{name}</span>
+                          <span className="text-txt-secondary text-sm">{percent}%</span>
+                        </span>
+                        <span className={`${thaiFont} block text-xl leading-normal`}>
+                          <ToneColoredSentence text={thai} />
+                        </span>
+                        <span className="block text-txt-secondary text-[15px] leading-5">{english}</span>
+                      </span>
+                      <ChevronDownIcon className="w-5 h-5 shrink-0 -rotate-90 text-txt-secondary" />
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}

@@ -9,7 +9,8 @@ import { EVERYDAY_WORDS } from '../data/word-tiers';
 import { isExamWord, levelOf } from './learner-level';
 import { generateDailyQuiz } from './daily-quiz';
 import { isCard } from './new-word-cards';
-import { baseId, buildRound as buildWithCards, practiceCounts, recentWordIds, skipType, type RoundOptions } from './practice-round';
+import { scoreId } from './grammar-points';
+import { askedIds, baseId, buildRound as buildWithCards, practiceCounts, recentWordIds, skipType, type RoundOptions } from './practice-round';
 import { sentenceKey } from './seen-sentences';
 import { createInitialReviewState, scheduleNextReview } from './srs';
 import { typeableIds } from './word-questions';
@@ -78,8 +79,8 @@ function mix(round: QuizQuestion[], states: States) {
 }
 function answerRight(states: States, round: QuizQuestion[], at: number): States {
   const next = { ...states };
-  for (const { word } of round) {
-    next[word.id] = scheduleNextReview(next[word.id] ?? createInitialReviewState(word.id, at), 4, at);
+  for (const id of round.map(scoreId)) {
+    next[id] = scheduleNextReview(next[id] ?? createInitialReviewState(id, at), 4, at);
   }
   return next;
 }
@@ -288,7 +289,7 @@ describe('buildRound', () => {
   it('rotates connectors', () => {
     for (let run = 0; run < 30; run++) {
       // Enough sentence words met before that the round's one new one isn't all there is to ask.
-      let states = statesOf(resting, [...CONNECTORS.slice(0, 8), ...Object.keys(ORDER_SENTENCES).slice(0, 20)]);
+      let states = statesOf(resting, [...CONNECTORS.slice(0, 8), ...Object.keys(ORDER_SENTENCES).slice(0, 120)]);
       let previousWordIds: string[] = [];
       const asked = new Set<string>();
       for (let i = 0; i < 12; i++) {
@@ -299,7 +300,7 @@ describe('buildRound', () => {
           if (CONNECTOR_INFO[word.id]) asked.add(word.id);
         }
         states = answerRight(states, round, at);
-        previousWordIds = round.map((q) => q.word.id);
+        previousWordIds = askedIds(round);
       }
       expect(asked.size).toBeGreaterThanOrEqual(5);
     }
@@ -317,7 +318,7 @@ describe('buildRound', () => {
         const round = buildRound(options(states, { words: ASKABLE, previousWordIds, now: at }));
         asked.push(...ofType(round, 'connector').map((q) => q.word.id));
         states = answerRight(states, round, at);
-        previousWordIds = round.map((q) => q.word.id);
+        previousWordIds = askedIds(round);
       }
       expect(asked).toHaveLength(4);
       expect(new Set(asked).size).toBe(4);
@@ -412,7 +413,7 @@ describe('recentWordIds', () => {
   const at = (id: string, lastReviewedAt: number | null) => ({ ...createInitialReviewState(id), lastReviewedAt });
   const wordsOf = (ids: string[]) => STARTER_WORDS.filter((w) => ids.includes(w.id));
 
-  it('lists words by when they were last answered, on sight, by ear or typed, oldest first', () => {
+  it('lists words and grammar points by when they were last answered, oldest first', () => {
     const [sight, ear, both, never, drilled, typed] = L1;
     const states: States = {
       [sight]: at(sight, minutesAgo(20)),
@@ -423,9 +424,10 @@ describe('recentWordIds', () => {
       [never]: at(never, null),
       // Continue doesn't ask tones, so a tone drill doesn't make a word recent.
       [`tone:${drilled}`]: at(`tone:${drilled}`, minutesAgo(1)),
+      'grammar:hai': at('grammar:hai', minutesAgo(15)),
       deleted: at('deleted', minutesAgo(1)),
     };
-    expect(recentWordIds(wordsOf([sight, ear, both, never, drilled, typed]), states)).toEqual([ear, sight, both, typed]);
+    expect(recentWordIds(wordsOf([sight, ear, both, never, drilled, typed]), states)).toEqual([ear, sight, 'grammar:hai', both, typed]);
   });
 
   it("leaves out answers from more than 12 hours ago, so yesterday's words come up as usual", () => {
@@ -456,18 +458,20 @@ describe('recentWordIds', () => {
     for (let i = 0; i < 10; i++) {
       const set = generateDailyQuiz(open, before, { now });
       expect(set.some((q) => q.pairs)).toBe(true);
-      const asked = set.flatMap((q) => q.pairs ?? [q.word]);
+      const asked = set.flatMap((q) => q.pairs?.map((w) => w.id) ?? [scoreId(q)]);
       const after = { ...before };
       // Every other answer is wrong, so the set leaves words that are still being learned.
-      asked.forEach(({ id }, n) => {
+      asked.forEach((id, n) => {
         after[id] = scheduleNextReview(after[id] ?? createInitialReviewState(id, now), n % 2 ? 1 : 4, now);
       });
       const previousWordIds = recentWordIds(STARTER_WORDS, after);
-      const setIds = asked.map((w) => baseId(w.id));
+      const setIds = asked.map(baseId);
       expect(previousWordIds).toEqual(expect.arrayContaining(setIds));
       const round = buildRound(options(after, { level: 2, previousWordIds }));
       expect(round).toHaveLength(10);
-      expect(round.filter((q) => setIds.includes(baseId(q.word.id)))).toEqual([]);
+      const notPoints = setIds.filter((id) => !id.startsWith('grammar:'));
+      expect(round.filter((q) => notPoints.includes(baseId(q.word.id)))).toEqual([]);
+      expect(askedIds(round)).not.toContain(previousWordIds.findLast((id) => id.startsWith('grammar:')));
     }
   });
 });

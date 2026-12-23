@@ -2,15 +2,16 @@ import type { Word, WordLevel } from '../types/word';
 import type { ReviewState } from '../types/progress';
 import type { Direction, QuestionType, QuizQuestion } from '../types/quiz';
 import { CONNECTOR_INFO } from '../data/conjunctions';
-import { ORDER_SENTENCES } from '../data/word-order';
+import { orderPicker } from './grammar-points';
 import {
   buildConnectorOptions,
   buildMultipleChoiceOptions,
+  buildOrderQuestion,
   classifyWords,
   shuffleBlocks,
   wordsToType,
 } from './quiz-generator';
-import { newWordRank } from './learner-level';
+import { currentLevel, newWordRank, sentenceWords } from './learner-level';
 import { addCards, metWordsFirst } from './new-word-cards';
 import { baseId, isNewWord } from './practice-round';
 import { nextSentence } from './seen-sentences';
@@ -33,7 +34,7 @@ const DAILY_MIX: Partial<Record<QuestionType, number>> = {
 /** A set introduces up to this many new words, each with a card before its question... */
 const MAX_NEW = 4;
 /** ...which leaves some for the types that choose their words later. Matching asks four words at once, so none are new. */
-const MAX_NEW_SO_FAR: Partial<Record<QuestionType, number>> = { connector: 1, order: 2, context: 3, match: 0 };
+const MAX_NEW_SO_FAR: Partial<Record<QuestionType, number>> = { connector: 2, context: 3, match: 0 };
 
 /** Word pairs in one 'match' question. */
 const PAIRS_PER_MATCH = 4;
@@ -100,6 +101,12 @@ export function generateDailyQuiz(
   const usedThai = new Set<string>();
   let turn = 0;
   let newCount = 0;
+  // `words` leaves out locked exam words, so the ones left are open.
+  const nextOrder = orderPicker(
+    sentenceWords(words, reviewStates, pinnedLevel ?? currentLevel(words, reviewStates), true),
+    reviewStates,
+    { now }
+  );
 
   function draw(type: QuestionType, fits: (w: Word) => boolean): Word | null {
     const wanted = BUCKET_PATTERN[turn % BUCKET_PATTERN.length];
@@ -133,10 +140,11 @@ export function generateDailyQuiz(
         return { id: questionId(word), word, type, direction: 'en-th', sentence, options };
       }
       case 'order': {
-        const word = draw(type, (w) => !!ORDER_SENTENCES[w.id]);
-        if (!word) return null;
-        const orderSentence = nextSentence(ORDER_SENTENCES[word.id], reviewStates[word.id]);
-        return { id: questionId(word), word, type, direction: 'en-th', orderSentence, blockOrder: shuffleBlocks(orderSentence) };
+        const pick = nextOrder((w) => usedIds.has(w.id) || usedThai.has(w.thai) || isNewWord(w, reviewStates));
+        if (!pick) return null;
+        usedIds.add(pick.word.id);
+        usedThai.add(pick.word.thai);
+        return buildOrderQuestion(pick, questionId(pick.word));
       }
       case 'typed': {
         // Typed questions are picked first and no two share their Thai, so none of these is used yet.

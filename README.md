@@ -37,8 +37,10 @@ account or backend required.
   match the English ("What do you like to eat?" → คุณ ชอบ กิน อะไร). Tap a
   block to add it, or drag it to exactly where it goes (and back out); used
   blocks leave a dotted gap so the word bank never shifts. Equally natural
-  orders (time words first or last) count as right. 546 sentences covering
-  classifiers, question words, particles and everyday verbs.
+  orders (time words first or last) count as right. 546 sentences, each for one
+  of 14 grammar points (counting, ให้, ที่, ว่า…). An answer counts toward the
+  point's own score, not the word's: weak and due points come back first, then
+  ones not tried yet.
 - **Tone Rules quiz** — learn the tone rules themselves. Each question is a
   rule written as a sum ("Low class + dead, short vowel + no tone mark = ?")
   and you pick the tone; the answer explains why and lists real syllables from
@@ -104,7 +106,8 @@ account or backend required.
 - **Progress dashboard** — level/XP bar, day streak, 7-day activity chart,
   and words known by level. "Work on these" at the top lists the words missed
   most in the last 30 days, with a button to practise them, the words often
-  mixed up with each other, and the quiz with the lowest score.
+  mixed up with each other, the weakest grammar points (tap one to practise it),
+  and the quiz with the lowest score.
 
 ## Stack
 

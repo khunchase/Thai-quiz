@@ -22,6 +22,8 @@ import { Unanswered } from './unanswered';
 
 interface Props {
   word: Word;
+  /** What the progress bar is about, when that's not the word itself. */
+  progressId?: string;
   /** Pulled up to show the word's details; it can be opened before answering too, to peek. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -31,7 +33,7 @@ interface Props {
   hideTones?: boolean;
   /** Omitted where something else moves on (e.g. swiping a flashcard). */
   onNext?: () => void;
-  /** Leave out the "progress on this item" bar (e.g. Order, where the item is a sentence). */
+  /** Leave out the "progress on this item" bar (e.g. Order's, while its two buttons need the room). */
   hideProgress?: boolean;
   /** Shown in the opened sheet in place of the word's details (e.g. Order's hints). */
   details?: ReactNode;
@@ -44,8 +46,8 @@ interface Props {
 const SPRING = { type: 'spring', stiffness: 420, damping: 42 } as const;
 
 /** Bottom sheet: "progress on this item" while collapsed, the word's details when opened with Hint. Not draggable. */
-export function ItemSheet({ word, open, onOpenChange, answered, hideTones = false, onNext, hideProgress, details, action, secondaryAction }: Props) {
-  const reviewState = useProgressStore((s) => s.reviewStates[word.id]);
+export function ItemSheet({ word, progressId = word.id, open, onOpenChange, answered, hideTones = false, onNext, hideProgress, details, action, secondaryAction }: Props) {
+  const reviewState = useProgressStore((s) => s.reviewStates[progressId]);
   const peekRef = useRef<HTMLDivElement>(null);
   const safeAreaRef = useRef<HTMLDivElement>(null);
   const sheetRef = useCardFocus(word.id, () => onOpenChange(false), open);
