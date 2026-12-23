@@ -371,8 +371,9 @@ describe('buildRound', () => {
   it('goes on with sentences when every word is fully learned, and returns [] when there are none', () => {
     const states = statesOf(learned, STARTER_WORDS.map((w) => w.id));
     eachRound(options(states, { level: 5 }), (round) => {
-      expect(ofType(round, 'connector')).toHaveLength(5);
-      expect(ofType(round, 'order')).toHaveLength(5);
+      const replies = ofType(round, 'reply').length;
+      expect(replies).toBeLessThanOrEqual(1);
+      expect(ofType(round, 'connector').length + ofType(round, 'order').length).toBe(10 - replies);
     });
     const words = STARTER_WORDS.filter((w) => L1.includes(w.id));
     eachRound(options(states, { words }), (round) => expect(round).toEqual([]));

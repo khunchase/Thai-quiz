@@ -12,6 +12,7 @@ import { drillTitle, type DrillMode } from '../../lib/practice-modes';
 import { askedIds, baseId, buildRound, skipType, spareQuestion } from '../../lib/practice-round';
 import { pauseQuestions, type PausableType } from '../../lib/question-pause';
 import { LISTEN_ITEM_PREFIX, TYPE_ITEM_PREFIX, generateQuiz } from '../../lib/quiz-generator';
+import { mixReplies } from '../../lib/replies';
 import { askedSentenceKey } from '../../lib/seen-sentences';
 import { hasThaiVoice, stopSpeaking } from '../../lib/speech';
 import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX } from '../../lib/tone';
@@ -35,6 +36,8 @@ type Stage = 'daily-set' | 'asking' | 'round-done' | 'caught-up';
 const BATCH_SIZE = 5;
 /** Words a drill asked this recently sit out the next batch so nothing comes straight back. */
 const RECENT_GAP = 3;
+/** How much of the Sentences drill is "What would you say back?". */
+const REPLY_SHARE = 1 / 3;
 
 /** Drills that keep their progress apart from the word's own. */
 const ITEM_PREFIX: Partial<Record<DrillMode, string>> = {
@@ -115,7 +118,7 @@ export function PracticeSession({ mode, point, onExit }: Props) {
         point,
         excludeWordIds,
       });
-      if (batch.length) return batch;
+      if (batch.length) return mode === 'connector' ? mixReplies(batch, REPLY_SHARE, lastIds ?? [], options) : batch;
     }
     return [];
   }

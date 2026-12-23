@@ -9,6 +9,7 @@ import { ConnectorQuestion } from './ConnectorQuestion';
 import { OrderQuestion } from './OrderQuestion';
 import { ToneQuestion } from './ToneQuestion';
 import { SpeakQuestion } from './SpeakQuestion';
+import { ReplyQuestion } from './ReplyQuestion';
 import { RuleQuestion } from './RuleQuestion';
 import { MatchQuestion, type MissedPairs } from './MatchQuestion';
 import { LetterClassQuestion } from './LetterClassQuestion';
@@ -56,6 +57,8 @@ export function QuestionRenderer({ question, onMarkWord, onCantNow, onPairsAnswe
           onPairsAnswered={onPairsAnswered}
         />
       );
+    case 'reply':
+      return <ReplyQuestion question={question} {...props} />;
     case 'rule':
       return <RuleQuestion question={question} {...props} />;
     case 'letter-class':

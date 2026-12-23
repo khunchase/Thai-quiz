@@ -79,7 +79,9 @@ export function weakestQuiz(dailyLog: DailyLog, now = Date.now()): { label: stri
   const days = recentDays(dailyLog, now);
   const sum = (type: QuestionType, i: 0 | 1) =>
     days.reduce((total, day) => total + (day.firstTries?.[type]?.[i] ?? 0), 0);
-  const scores = DRILLS.map(({ id, label }) => ({ label, asked: sum(id, 0), right: sum(id, 1) }))
+  // Replies are asked in the Sentences quiz.
+  const count = (type: QuestionType, i: 0 | 1) => sum(type, i) + (type === 'connector' ? sum('reply', i) : 0);
+  const scores = DRILLS.map(({ id, label }) => ({ label, asked: count(id, 0), right: count(id, 1) }))
     .filter((s) => s.asked >= MIN_ANSWERS)
     .sort((a, b) => a.right / a.asked - b.right / b.asked);
   return scores.length >= 2 ? scores[0] : null;
