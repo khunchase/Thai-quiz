@@ -162,9 +162,9 @@ export function ToneExplanation({ word }: { word: Word }) {
           onClick={() => setOpen((o) => (o.includes(i) ? o.filter((x) => x !== i) : [...o, i]))}
         >
           {open.includes(i) && (
-            <div className="px-3 pb-3">
+            <span className="block px-3 pb-3">
               <ToneReason s={s} thaiFont={thaiFont} />
-            </div>
+            </span>
           )}
         </SectionRow>
       ))}

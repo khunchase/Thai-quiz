@@ -29,6 +29,7 @@ interface RowProps {
   onClick?: () => void;
   /** For a row that folds open: whether `children` are showing. */
   expanded?: boolean;
+  /** Under the row and part of its button, so a tap there folds it and doesn't flip a flashcard. */
   children?: ReactNode;
 }
 
@@ -49,37 +50,37 @@ export function SectionRow({ thai, colored, english, sound, note, control, onCli
             onClick();
           },
         })}
-        className={`w-full min-h-16 flex items-center gap-2 pl-3 pr-2 py-2.5 text-left ${
-          onClick ? '-outline-offset-2! active:opacity-60 transition-opacity' : ''
-        }`}
+        className={`block w-full text-left ${onClick ? '-outline-offset-2! active:opacity-60 transition-opacity' : ''}`}
       >
-        <span className="@container shrink-0 w-18">
-          <span
-            className={`${singleThaiFontClass(fontStyle)} block font-medium leading-[1.5] wrap-anywhere`}
-            style={{ fontSize: fitThai(thai, '27px', 18) }}
-          >
-            {colored || thai}
-          </span>
-        </span>
-        <span className="flex-1 min-w-0 flex flex-col gap-1 leading-5 wrap-break-word">
-          {english && (
-            <span className="text-txt-primary">
-              <PosTag thai={thai} english={english} className="text-[0.75em]" />
-              {english}
+        <span className="min-h-16 flex items-center gap-2 pl-3 pr-2 py-2.5">
+          <span className="@container shrink-0 w-20">
+            <span
+              className={`${singleThaiFontClass(fontStyle)} block font-medium leading-[1.5] wrap-anywhere`}
+              style={{ fontSize: fitThai(thai, '27px', 18, 0.75) }}
+            >
+              {colored || thai}
             </span>
-          )}
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-txt-secondary">{sound}</span>
-          {note && <span className="text-sm leading-5 text-txt-secondary">{note}</span>}
-        </span>
-        {onClick ? (
-          <span className="shrink-0 w-11 flex justify-center text-txt-secondary">
-            <ChevronDownIcon className={`w-5 h-5 transition-transform ${turn}`} />
           </span>
-        ) : (
-          control
-        )}
+          <span className="flex-1 min-w-0 flex flex-col gap-1 leading-5 wrap-break-word">
+            {english && (
+              <span className="text-txt-primary">
+                <PosTag thai={thai} english={english} className="text-[0.75em]" />
+                {english}
+              </span>
+            )}
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-txt-secondary">{sound}</span>
+            {note && <span className="text-sm leading-5 text-txt-secondary">{note}</span>}
+          </span>
+          {onClick ? (
+            <span className="shrink-0 w-11 -ml-2 flex justify-center text-txt-secondary">
+              <ChevronDownIcon className={`w-5 h-5 transition-transform ${turn}`} />
+            </span>
+          ) : (
+            control
+          )}
+        </span>
+        {children}
       </Row>
-      {children}
     </li>
   );
 }

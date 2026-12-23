@@ -24,12 +24,13 @@ function useToneColors(): boolean {
   return useSettingsStore((s) => s.settings.toneColors);
 }
 
-/** Thai syllables, each in its tone's color. */
+/** Thai syllables, each in its tone's color. A word too long for one line breaks between them, not inside one. */
 function ToneSyllables({ syllables }: { syllables: SyllableTone[] }) {
   return (
     <>
       {syllables.map((s, i) => (
         <span key={i} className={TONE_STYLE[s.tone].text}>
+          {i > 0 && <wbr />}
           {s.thai}
         </span>
       ))}
@@ -82,7 +83,6 @@ function usePartWord(): (part: WordPart, pronunciation?: string) => Word {
 
 /** The smaller words a compound is made of, one row each. Tapping a row opens that word's card. */
 function MadeOf({ word, onOpen }: { word: Word; onOpen: (part: Word) => void }) {
-  const toneColors = useToneColors();
   const toWord = usePartWord();
   const groups = useMemo(() => partSyllables(word), [word]);
   if (!word.breakdown || word.breakdown.length < 2) return null;
@@ -95,7 +95,7 @@ function MadeOf({ word, onOpen }: { word: Word; onOpen: (part: Word) => void }) 
           <SectionRow
             key={i}
             thai={part.thai}
-            colored={toneColors && groups && <ToneSyllables syllables={groups[i]} />}
+            colored={groups && <ToneSyllables syllables={groups[i]} />}
             english={part.english}
             sound={
               pronunciation ? <TonedRomanization size="sm" text={part.thai} pronunciation={pronunciation} /> : part.romanization
