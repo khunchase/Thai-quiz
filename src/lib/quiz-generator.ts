@@ -7,6 +7,7 @@ import { ORDER_SENTENCES, isCorrectOrder, type OrderSentence } from '../data/wor
 import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX, toneQuizSyllables } from './tone';
 import { ruleQuizWords } from './tone-rules';
 import { classQuizWords } from './letter-classes';
+import { nextSentence } from './seen-sentences';
 import { shuffle } from './shuffle';
 import { buildContextOptions, contextSentences, typeableIds } from './word-questions';
 
@@ -146,8 +147,7 @@ export function buildQuestions(type: QuestionType, sessionWords: Word[], ctx: Bu
   switch (type) {
     case 'connector':
       return sessionWords.map((word, index) => {
-        const sentences = CONNECTOR_INFO[word.id].sentences;
-        const sentence = sentences[Math.floor(Math.random() * sentences.length)];
+        const sentence = nextSentence(CONNECTOR_INFO[word.id].sentences, reviewStates[word.id]);
         return {
           id: questionId(word, index),
           word,
@@ -160,8 +160,7 @@ export function buildQuestions(type: QuestionType, sessionWords: Word[], ctx: Bu
 
     case 'order':
       return sessionWords.map((word, index) => {
-        const sentences = ORDER_SENTENCES[word.id];
-        const orderSentence = sentences[Math.floor(Math.random() * sentences.length)];
+        const orderSentence = nextSentence(ORDER_SENTENCES[word.id], reviewStates[word.id]);
         return {
           id: questionId(word, index),
           word,

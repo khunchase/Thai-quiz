@@ -8,6 +8,7 @@ import { pauseListening } from '../../lib/listening-pause';
 import { drillTitle, type DrillMode } from '../../lib/practice-modes';
 import { baseId, buildRound, skipListening } from '../../lib/practice-round';
 import { LISTEN_ITEM_PREFIX, generateQuiz } from '../../lib/quiz-generator';
+import { askedSentenceKey } from '../../lib/seen-sentences';
 import { hasThaiVoice, stopSpeaking } from '../../lib/speech';
 import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX } from '../../lib/tone';
 import { isSetFinished } from '../../lib/use-daily-set';
@@ -121,7 +122,7 @@ export function PracticeSession({ mode, onExit }: Props) {
   function handleAnswered(grade: Grade, correct: boolean, _userAnswer?: string, options?: ScheduleOptions) {
     const question = questions[index];
     const wordId = question.word.id;
-    recordAnswer(wordId, grade, correct, options);
+    recordAnswer(wordId, grade, correct, { ...options, sentence: askedSentenceKey(question) });
     markAnswer();
     if (!retrying) {
       setAnswered((n) => n + 1);

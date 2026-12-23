@@ -36,6 +36,14 @@ function mergeDay(row: DailyLogEntry, local: DailyLogEntry): DailyLogEntry {
   return merged;
 }
 
+/** The newer review, with the sentences seen on either side. */
+function mergeReview(row: ReviewState, local: ReviewState): ReviewState {
+  const newer = (local.lastReviewedAt ?? 0) >= (row.lastReviewedAt ?? 0) ? local : row;
+  const seenSentences = { ...row.seenSentences };
+  for (const [key, at] of Object.entries(local.seenSentences ?? {})) seenSentences[key] = Math.max(at, seenSentences[key] ?? 0);
+  return Object.keys(seenSentences).length ? { ...newer, seenSentences } : newer;
+}
+
 /** What another device added to the row after this one was reset. XP has no dates, so none of it is kept. */
 function sinceReset(row: ProgressData, resetAt: number): ProgressData {
   const resetDay = todayKey(new Date(resetAt));
@@ -60,8 +68,7 @@ export function mergeProgress(row: ProgressData, local: ProgressData, resetAt?: 
 
   const reviewStates = { ...row.reviewStates };
   for (const [id, mine] of Object.entries(local.reviewStates)) {
-    const theirs = reviewStates[id];
-    if (!theirs || (mine.lastReviewedAt ?? 0) >= (theirs.lastReviewedAt ?? 0)) reviewStates[id] = mine;
+    reviewStates[id] = reviewStates[id] ? mergeReview(reviewStates[id], mine) : mine;
   }
 
   const dailyLog = { ...row.dailyLog };

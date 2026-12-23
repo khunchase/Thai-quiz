@@ -19,6 +19,18 @@ describe('mergeProgress', () => {
     expect(reviewStates).toEqual({ a: local.reviewStates.a, b: row.reviewStates.b, r: row.reviewStates.r, l: local.reviewStates.l, n: row.reviewStates.n });
   });
 
+  it('joins the sentences seen on both sides, latest time first, whichever review is newer', () => {
+    const seen = (lastReviewedAt: number, seenSentences?: Record<string, number>) => ({ ...review('a', lastReviewedAt), seenSentences });
+    const of = (state: ReviewState) => progress({ reviewStates: { a: state } });
+    const joined = seen(20, { x: 20, y: 15, z: 5 });
+    const older = of(seen(15, { x: 10, y: 15 }));
+    const newer = of(seen(20, { x: 20, z: 5 }));
+    expect(mergeProgress(older, newer).reviewStates.a).toEqual(joined);
+    expect(mergeProgress(newer, older).reviewStates.a).toEqual(joined);
+    // One side comes from a version that didn't save them.
+    expect(mergeProgress(older, of(seen(20))).reviewStates.a).toEqual(seen(20, { x: 10, y: 15 }));
+  });
+
   it('takes the larger reviewed/correct pair from one side, never a mix or a sum', () => {
     const row = progress({ dailyLog: { ...day('2026-12-20', 10, 3), ...day('2026-12-21', 5, 5), ...day('2026-12-22', 4, 2) } });
     const local = progress({ dailyLog: { ...day('2026-12-20', 8, 8), ...day('2026-12-21', 7, 1), ...day('2026-12-22', 4, 3), ...day('2026-12-23', 1, 1) } });
