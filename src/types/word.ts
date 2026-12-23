@@ -54,4 +54,8 @@ export interface ClozeSentence {
   english: string;
   /** Other word ids that would also fit here, so they're never offered as wrong answers. */
   alsoOk?: string[];
+  /** For a "Which one fits?" comparison: the only wrong answers to offer, the words it's easily confused with... */
+  against?: string[];
+  /** ...and why it isn't one of them. */
+  why?: string;
 }

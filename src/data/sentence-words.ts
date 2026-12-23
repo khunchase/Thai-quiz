@@ -1230,6 +1230,8 @@ export const SENTENCE_WORDS: [thai: string, pronunciation: string, english: stri
   ['ทั้งคู่', 'tháŋ khûu', 'both (of them)'],
   ['อย่าเพิ่ง', 'yàa phə̂ŋ', "don't … yet"],
   ['ถึงจะ', 'thɯ̌ŋ cà', 'even if, even though / only then'],
+  // Words of the connector comparisons.
+  ['สมศักดิ์', 'sǒm sàk', "Somsak (a man's name)"],
 ];
 
 /** Phrases in the sentences that splitting into the fewest words gets wrong, with spaces between their words. */

@@ -14,7 +14,7 @@ import {
 import { currentLevel, newWordRank, sentenceWords } from './learner-level';
 import { addCards, metWordsFirst } from './new-word-cards';
 import { baseId, isNewWord } from './practice-round';
-import { nextSentence } from './seen-sentences';
+import { nextConnectorSentence } from './seen-sentences';
 import { shuffle } from './shuffle';
 import { isDue } from './srs';
 import { buildContextOptions, contextSentences, tooClose } from './word-questions';
@@ -135,7 +135,7 @@ export function generateDailyQuiz(
       case 'connector': {
         const word = draw(type, isConnector);
         if (!word) return null;
-        const sentence = nextSentence(CONNECTOR_INFO[word.id].sentences, reviewStates[word.id]);
+        const sentence = nextConnectorSentence(word, reviewStates[word.id]);
         const options = buildConnectorOptions(word, sentence, words, reviewStates);
         return { id: questionId(word), word, type, direction: 'en-th', sentence, options };
       }
