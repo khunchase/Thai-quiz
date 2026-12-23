@@ -157,8 +157,7 @@ export function generateDailyQuiz(
         const word = draw((w) => !isConnector(w));
         if (!word) return null;
         const asks = direction !== 'both' ? direction : Math.random() < 0.5 ? 'th-en' : 'en-th';
-        const others = words.filter((w) => w.id === word.id || !tooClose(w, word));
-        const options = buildMultipleChoiceOptions(word, asks, others, reviewStates);
+        const options = buildMultipleChoiceOptions(word, asks, words, reviewStates);
         return { id: questionId(word), word, type: 'multiple-choice', direction: asks, options };
       }
     }

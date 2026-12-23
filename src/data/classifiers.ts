@@ -1,4 +1,5 @@
 import type { Word } from '../types/word';
+import { ADDED_WORD_CLASSIFIERS } from './added-word-facts';
 
 /**
  * Thai classifiers (ลักษณนาม): the counting word that follows a number
@@ -54,6 +55,12 @@ export const CLASSIFIERS: Record<string, Classifier> = {
   จาน: { thai: 'จาน', romanization: 'caan', pronunciation: 'caan', usedFor: 'a plate of food', example: { thai: 'ข้าวผัด หนึ่ง จาน', romanization: 'khaau phat nɯŋ caan', english: 'one plate of fried rice' } },
   ชาม: { thai: 'ชาม', romanization: 'chaam', pronunciation: 'chaam', usedFor: 'a bowl of food', example: { thai: 'ก๋วยเตี๋ยว สอง ชาม', romanization: 'kuay tiaw sɔɔŋ chaam', english: 'two bowls of noodle soup' } },
   รูป: { thai: 'รูป', romanization: 'ruup', pronunciation: 'rûup', usedFor: 'monks', example: { thai: 'พระ สาม รูป', romanization: 'phra saam ruup', english: 'three monks' } },
+  ทาง: { thai: 'ทาง', romanization: 'thaaŋ', pronunciation: 'thaaŋ', usedFor: 'ways in and out: entrances, exits', example: { thai: 'ทางเข้า สอง ทาง', romanization: 'thaaŋ khau sɔɔŋ thaaŋ', english: 'two entrances' } },
+  ไม้: { thai: 'ไม้', romanization: 'maai', pronunciation: 'máai', usedFor: 'food on a stick', example: { thai: 'หมูปิ้ง ห้า ไม้', romanization: 'muu piŋ haa maai', english: 'five grilled pork skewers' } },
+  มวน: { thai: 'มวน', romanization: 'muuan', pronunciation: 'muuan', usedFor: 'cigarettes', example: { thai: 'บุหรี่ หนึ่ง มวน', romanization: 'bu rii nɯŋ muuan', english: 'one cigarette' } },
+  งาน: { thai: 'งาน', romanization: 'ŋaan', pronunciation: 'ŋaan', usedFor: 'events: parties, weddings, festivals', example: { thai: 'งานเลี้ยง สอง งาน', romanization: 'ŋaan liiaŋ sɔɔŋ ŋaan', english: 'two parties' } },
+  เรื่อง: { thai: 'เรื่อง', romanization: 'rɯɯaŋ', pronunciation: 'rɯ̂ɯaŋ', usedFor: 'stories: news, films, novels', example: { thai: 'ข่าว สาม เรื่อง', romanization: 'khaau saam rɯɯaŋ', english: 'three news stories' } },
+  คำ: { thai: 'คำ', romanization: 'kham', pronunciation: 'kham', usedFor: 'words', example: { thai: 'คำศัพท์ สิบ คำ', romanization: 'kham sap sip kham', english: 'ten vocabulary words' } },
 };
 
 const by = (classifier: string, ids: string[]) => ids.map((id) => [id, classifier] as const);
@@ -162,6 +169,7 @@ const WORD_CLASSIFIERS: Record<string, string> = Object.fromEntries([
   ...by('ขวด', ['food-beer', 'food-liquor', 'household-shampoo']),
   ...by('จาน', ['food-fried-rice', 'food-papaya-salad', 'food-pork-basil']),
   ...by('ชาม', ['food-noodles']),
+  ...Object.entries(ADDED_WORD_CLASSIFIERS).flatMap(([classifier, ids]) => by(classifier, ids)),
 ]);
 
 /** The classifier used to count this word, when it's a countable noun we know one for. */
@@ -175,10 +183,12 @@ const LEVEL_1 = new Set(['ตัว', 'คน', 'อัน']);
 const LEVEL_3 = new Set(['ขบวน', 'ดวง', 'ข้าง', 'สาย', 'ผืน', 'วง', 'บาน', 'ก้อน', 'เม็ด', 'ฟอง', 'ซี่', 'ข้อ', 'ฉบับ', 'รูป', 'ด้าม', 'ลำ']);
 /** Already in the deck (shopping words ชิ้น and อัน, moved to this category with their ids kept). */
 const ALREADY_IN_DECK = new Set(['ชิ้น', 'อัน']);
+/** Only shown on the words they count; a card of their own would need its own example sentences. */
+const WITHOUT_CARD = new Set(['ทาง', 'ไม้', 'มวน', 'งาน', 'เรื่อง', 'คำ']);
 
 /** The classifiers themselves as study words, most common first, for the Classifiers category. */
 export const CLASSIFIER_WORDS: Word[] = Object.values(CLASSIFIERS)
-  .filter((c) => !ALREADY_IN_DECK.has(c.thai))
+  .filter((c) => !ALREADY_IN_DECK.has(c.thai) && !WITHOUT_CARD.has(c.thai))
   .map((c) => ({
     id: `clf-${c.romanization.replace(/\s+/g, '-')}`,
     thai: c.thai,

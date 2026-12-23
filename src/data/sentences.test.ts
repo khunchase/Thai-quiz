@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { ADDED_EXAMPLES } from './added-examples';
+import { ADDED_WORD_IDS } from './added-words';
 import { CONJUNCTION_WORDS, CONNECTOR_INFO, fillBlank } from './conjunctions';
 import { examplesOf, withExampleSentence } from './example-sentences';
 import { MORE_EXAMPLES } from './more-examples';
@@ -10,16 +12,19 @@ const spelled = new Set([...STARTER_WORDS.map((w) => w.thai.replace(/\s+/g, ''))
 const bare = (thai: string) => thai.replace(/\s/g, '');
 
 describe('added examples', () => {
-  /** Every sentence added to a word's first one: [word, thai]. */
-  const added = STARTER_WORDS.flatMap((w) =>
-    [SECOND_EXAMPLES[w.id], ...MORE_EXAMPLES[w.id]].map(([thai]) => [w, thai] as const)
-  );
+  const [later, first] = [true, false].map((isLater) => STARTER_WORDS.filter((w) => ADDED_WORD_IDS.has(w.id) === isLater));
+  /** Every sentence added to a first word's own one, and all of a later word's: [word, thai]. */
+  const added = [
+    ...first.flatMap((w) => [SECOND_EXAMPLES[w.id], ...MORE_EXAMPLES[w.id]].map(([thai]) => [w, thai] as const)),
+    ...later.flatMap((w) => ADDED_EXAMPLES[w.id].map(([thai]) => [w, thai] as const)),
+  ];
 
-  it('are three for every built-in word, with the word in each exactly once', () => {
-    const ids = STARTER_WORDS.map((w) => w.id).sort();
+  it('are three for every first word and four for every later one, with the word in each exactly once', () => {
+    const ids = first.map((w) => w.id).sort();
     expect(Object.keys(SECOND_EXAMPLES).sort()).toEqual(ids);
     expect(Object.keys(MORE_EXAMPLES).sort()).toEqual(ids);
-    expect(added).toHaveLength(ids.length * 3);
+    expect(Object.keys(ADDED_EXAMPLES).sort()).toEqual(later.map((w) => w.id).sort());
+    expect(added).toHaveLength(first.length * 3 + later.length * 4);
     expect(added.filter(([w, thai]) => thai.split(w.thai).length !== 2).map(([w, thai]) => `${w.id} ${thai}`)).toEqual([]);
   });
 

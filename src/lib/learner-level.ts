@@ -1,5 +1,6 @@
 import type { Word, WordLevel } from '../types/word';
 import type { ReviewState } from '../types/progress';
+import { ADDED_WORD_IDS } from '../data/added-words';
 import { LOCKED_CATEGORY_IDS } from '../data/categories';
 import { EVERYDAY_WORDS, LESS_COMMON_WORDS } from '../data/word-tiers';
 import { ALL_LEVELS } from './levels';
@@ -42,18 +43,23 @@ export function isExamUnlocked(words: Word[], states: States, setting: boolean):
   return total > 0 && known === total;
 }
 
-/** The lowest level that isn't 80% known yet; exam words never count toward it. */
+/**
+ * The lowest level that isn't 80% known yet; exam words never count toward it. Words added later count once they're
+ * known but don't make their level any bigger, so new words in the app never move anyone down.
+ */
 export function currentLevel(words: Word[], states: States): WordLevel {
   const counted = words.filter((w) => !isExamWord(w) && levelOf(w) !== undefined);
-  const byLevel = ALL_LEVELS.map((level) => counted.filter((w) => levelOf(w) === level));
+  const byLevel = ALL_LEVELS.map((level) => {
+    const list = counted.filter((w) => levelOf(w) === level);
+    return { level, known: knownCount(list, states), first: list.filter((w) => !ADDED_WORD_IDS.has(w.id)) };
+  });
 
-  for (const list of byLevel) {
-    if (list.length === 0) continue;
-    if (knownCount(list, states) / list.length < LEVEL_DONE_SHARE) return levelOf(list[0])!;
+  for (const { level, known, first } of byLevel) {
+    if (first.length > 0 && known / first.length < LEVEL_DONE_SHARE) return level;
   }
   // Every level is done: stay on the lowest one that still has something unseen.
-  for (const list of byLevel) {
-    if (list.some((w) => !states[w.id])) return levelOf(list[0])!;
+  for (const { level, first } of byLevel) {
+    if (first.some((w) => !states[w.id])) return level;
   }
   return 5;
 }
@@ -78,13 +84,18 @@ export function practicePool(
   });
 }
 
-/** Unseen words to introduce: the current level, the learner's own words at or below it, unlocked exam words. */
+/**
+ * Unseen words to introduce: the current level, the learner's own words at or below it, unlocked exam words. Once the
+ * level has none left, those added later to the levels below.
+ */
 export function newWords(words: Word[], states: States, level: WordLevel, examUnlocked: boolean): Word[] {
-  return words.filter((w) => {
+  const fresh = words.filter((w) => {
     if (states[w.id]) return false;
     if (isExamWord(w)) return examUnlocked;
     const l = levelOf(w);
     if (l === undefined) return false;
     return l === level || (!!w.custom && l < level);
   });
+  if (fresh.some((w) => !w.custom && !isExamWord(w))) return fresh;
+  return [...fresh, ...words.filter((w) => ADDED_WORD_IDS.has(w.id) && !states[w.id] && levelOf(w)! < level)];
 }

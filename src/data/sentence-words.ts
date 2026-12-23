@@ -1,8 +1,11 @@
+import { ADDED_SENTENCE_WORDS } from './added-sentence-words';
+
 /**
  * Common words of the example sentences that aren't in the deck, with their tone-marked pronunciation in the deck's
  * style and their meaning, so they can be tone colored and tapped too. They're never asked or listed.
  */
 export const SENTENCE_WORDS: [thai: string, pronunciation: string, english: string][] = [
+  ...ADDED_SENTENCE_WORDS,
   ['ชาย', 'chaai', 'male, man'],
   ['เกิน', 'kəən', 'over, more than'],
   ['เสาร์', 'sǎu', 'Saturday'],

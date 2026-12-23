@@ -1,9 +1,11 @@
+import { ADDED_EVERYDAY_WORDS } from './added-word-facts';
+
 /** How useful each word is in daily life, so the most useful new ones come first. */
 const ids = (list: string) => list.trim().split(/\s+/);
 
 /** Heard or needed nearly every day. */
-export const EVERYDAY_WORDS = new Set(
-  ids(`
+export const EVERYDAY_WORDS = new Set([
+  ...ids(`
   greet-hello greet-thanks greet-sorry greet-yes greet-no greet-noworries num-1 num-2 num-3 num-4 num-5 num-10 food-rice
   food-water food-spicy time-today time-tomorrow time-now verb-eat verb-go verb-come verb-speak verb-understand
   place-hospital place-airport place-bathroom adj-hot adj-good pron-i-f pron-i-m pron-you pron-he-she pron-we
@@ -66,8 +68,9 @@ export const EVERYDAY_WORDS = new Set(
   transport-u-turn transport-motorbike-taxi transport-queue transport-seat transport-depart work-civil-servant clf-khon
   clf-bai clf-khan clf-met clf-fɔɔŋ clf-kɛɛw clf-khuuat clf-caan conj-when-time conj-since conj-once conj-if
   conj-because conj-so conj-in-order-to conj-but conj-whereas conj-and conj-or
-`)
-);
+`),
+  ...ADDED_EVERYDAY_WORDS,
+]);
 
 /** Worth knowing, but not often needed. */
 export const LESS_COMMON_WORDS = new Set(

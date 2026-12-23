@@ -6,8 +6,9 @@ import type { ReviewState } from '../types/progress';
 import type { QuizQuestion } from '../types/quiz';
 import { isExamWord } from './learner-level';
 import { baseId, buildRound } from './practice-round';
-import { generateQuiz } from './quiz-generator';
+import { buildMultipleChoiceOptions, generateQuiz } from './quiz-generator';
 import { createInitialReviewState, scheduleNextReview } from './srs';
+import { tooClose } from './word-questions';
 
 /** The deck as the app has it, example sentences included. */
 const DECK = STARTER_WORDS.map(withExampleSentence);
@@ -80,5 +81,31 @@ describe('the typing quiz', () => {
     const missed = quiz('typed', seen(levelOne))[0].word.id;
     const states = { ...seen(levelOne), [missed]: scheduleNextReview(createInitialReviewState(missed), 0) };
     expect(quiz('typed', states)[0].word.id).toBe(missed);
+  });
+});
+
+describe('multiple choice', () => {
+  const byThai = (thai: string) => DECK.find((w) => w.thai === thai)!;
+
+  it('never offers two words that mean the same', () => {
+    const same = [
+      ['ฤดูร้อน', 'หน้าร้อน'], ['ฤดูหนาว', 'หน้าหนาว'], ['หมา', 'สุนัข'], ['โทรศัพท์', 'มือถือ'], ['ห้องน้ำ', 'สุขา'],
+      ['เสมอ', 'ตลอดเวลา'], ['ถอนเงิน', 'กดเงิน'], ['เจ็บ', 'ปวด'], ['ยาก', 'ลำบาก'], ['แล้วแต่', 'ขึ้นอยู่กับ'],
+      ['สบายดีไหม', 'เป็นไงบ้าง'], ['ไม่เป็นไร', 'ไม่มีปัญหา'], ['ขนม', 'ของหวาน'], ['กังวล', 'เป็นห่วง'],
+    ];
+    for (const [a, b] of same) {
+      expect([a, b, tooClose(byThai(a), byThai(b))]).toEqual([a, b, true]);
+      // With nearly nothing else to offer, it's left out rather than used.
+      const words = [a, b, 'ข้าว', 'แมว', 'ภูเขา', 'เร็ว'].map(byThai);
+      for (const direction of ['th-en', 'en-th'] as const) {
+        const options = buildMultipleChoiceOptions(byThai(a), direction, words, {});
+        expect(options).toHaveLength(4);
+        expect(options.map((o) => o.word.thai)).not.toContain(b);
+      }
+    }
+  });
+
+  it('still finds four choices for every word', () => {
+    for (const w of DECK) expect([w.id, buildMultipleChoiceOptions(w, 'th-en', DECK, {}).length]).toEqual([w.id, 4]);
   });
 });

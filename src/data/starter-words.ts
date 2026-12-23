@@ -1,4 +1,5 @@
 import type { Word } from '../types/word';
+import { ADDED_WORDS } from './added-words';
 import { CONJUNCTION_WORDS } from './conjunctions';
 import { CLASSIFIERS, CLASSIFIER_WORDS } from './classifiers';
 
@@ -1621,4 +1622,7 @@ export const STARTER_WORDS: Word[] = [
 
   // Conjunctions & Connectors — see conjunctions.ts, which also holds their fill-in-the-blank sentences.
   ...CONJUNCTION_WORDS,
+
+  // Last, so a spelling two words share still opens the one that was here first, and the flashcard books keep their words.
+  ...ADDED_WORDS,
 ];

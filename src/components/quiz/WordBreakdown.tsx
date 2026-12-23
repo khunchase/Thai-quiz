@@ -1,6 +1,7 @@
 import { useContext, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Word, WordPart } from '../../types/word';
+import { OTHER_WORDS } from '../../data/added-word-facts';
 import { useAllWords } from '../../stores/deck-store';
 import { AudioButton } from './AudioButton';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
@@ -74,7 +75,7 @@ function usePartWord(): (part: WordPart, pronunciation?: string) => Word {
     return map;
   }, [words]);
   return (part, pronunciation) =>
-    byThai.get(part.thai) ?? {
+    (!OTHER_WORDS.has(`${part.thai}|${part.english}`) && byThai.get(part.thai)) || {
       id: `part:${part.thai}`,
       thai: part.thai,
       romanization: part.romanization,

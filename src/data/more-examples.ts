@@ -2997,7 +2997,7 @@ export const MORE_EXAMPLES: Record<string, [string, string, string][]> = {
     ['เขาวิ่งห้ากิโลทุกเช้า', 'khau wiŋ haa ki loo thuk chau', 'He runs five kilometers every morning.'],
   ],
   'body-breathe': [
-    ['ใจเย็นๆ หายใจเข้าช้าๆแล้วบอกว่าเจ็บตรงไหน', 'cai yen cai yen haai cai khau chaa chaa lɛɛw bɔɔk waa cep troŋ nai', 'Calm down. Breathe in slowly, and tell me where it hurts.'],
+    ['ใจเย็นๆ หายใจเข้าช้าๆแล้วบอกว่าเจ็บตรงไหน', 'cai yen yen haai cai khau chaa chaa lɛɛw bɔɔk waa cep troŋ nai', 'Calm down. Breathe in slowly, and tell me where it hurts.'],
     ['ปลาวาฬอยู่ในทะเล แต่ต้องขึ้นมาหายใจบนผิวน้ำ', 'plaa waan yuu nai tha lee tɛɛ tɔɔŋ khɯn maa haai cai bon phiw naam', 'Whales live in the sea, but they have to come up to the surface to breathe.'],
   ],
   'body-smile': [
@@ -4021,7 +4021,7 @@ export const MORE_EXAMPLES: Record<string, [string, string, string][]> = {
     ['ทุกคืนหลังปิดร้าน แม่จะนั่งนับเงินที่ขายได้', 'thuk khɯɯn laŋ pit raan mɛɛ ca naŋ nap ŋən thii khaai dai', 'Every night after closing the shop, Mom sits and counts the money she has made.'],
   ],
   'verb-should': [
-    ['ผมควรให้ทิปไกด์เท่าไหร่ครับ', 'phom khuuan hai tip kai thau rai khrap', 'How much should I tip the guide?'],
+    ['ผมควรให้ทิปไกด์เท่าไหร่ครับ', 'phom khuuan hai thip kai thau rai khrap', 'How much should I tip the guide?'],
     ['เวลาเข้าบ้านคนไทย เราควรถอดรองเท้าก่อน', 'wee laa khau baan khon thai rau khuuan thɔɔt rɔɔŋ thau kɔɔn', 'When you go into a Thai home, you should take off your shoes first.'],
   ],
   'verb-able': [

@@ -1,4 +1,5 @@
 import type { Word } from '../types/word';
+import { OTHER_WORDS } from '../data/added-word-facts';
 import { OTHER_MEANINGS, SENTENCE_WORDS } from '../data/sentence-words';
 import { TONE_SET_EXTRAS } from '../data/tone-sets';
 import { BLOCK_GLOSSARY } from '../data/word-order';
@@ -29,8 +30,8 @@ export function buildWordLookup(words: Word[]): WordLookup {
     const [when, pronunciation, english] = OTHER_MEANINGS[thai] ?? [];
     if (sentence && when?.test(sentence)) return relatedCard([thai, pronunciation!, english!], words);
     const found = byThai.get(keyOf(thai));
-    if (found) return found;
     const gloss = GLOSSES.get(keyOf(thai));
+    if (found && !OTHER_WORDS.has(`${thai}|${gloss?.english}`)) return found;
     // เด็กๆ: the word, said twice. A set phrase like อยู่ดีๆ has its own entry.
     if (!gloss && /.ๆ$/.test(thai)) {
       const word = lookup(thai.slice(0, -1));

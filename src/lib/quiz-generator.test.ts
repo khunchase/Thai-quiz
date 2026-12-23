@@ -7,7 +7,7 @@ import { createInitialReviewState } from './srs';
 
 const DAY = 24 * 60 * 60 * 1000;
 
-const word = (id: string): Word => ({ id, thai: `ท${id}`, romanization: id, english: `meaning ${id}`, categoryId: 'food', level: 1 });
+const word = (id: string): Word => ({ id, thai: `ท${id}`, romanization: id, english: `meaning${id}`, categoryId: 'food', level: 1 });
 
 describe('generateQuiz', () => {
   const asked = [word('1'), word('2')];
