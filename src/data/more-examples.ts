@@ -5488,14 +5488,6 @@ export const MORE_EXAMPLES: Record<string, [string, string, string][]> = {
     ['คุณไม่อยู่บ้าน เพื่อนบ้านเลยรับพัสดุไว้ให้ครับ', 'khun mai yuu baan phɯɯan baan ləəi rap phat sa du wai hai khrap', "You weren't home, so your neighbor took the parcel for you."],
     ['เพื่อนบ้านปลูกมะม่วงไว้เยอะ พอสุกก็เอามาแบ่งเราทุกปี', 'phɯɯan baan pluuk ma muuaŋ wai yə phɔɔ suk kɔɔ au maa bɛŋ rau thuk pii', "Our neighbor grows a lot of mangoes and shares them with us every year when they're ripe."],
   ],
-  'maimuan-yai': [
-    ['เลือกลูกใหญ่เลยค่ะ แตงโมวันนี้หวาน', 'lɯɯak luuk yai ləəi kha tɛɛŋ moo wan nii waan', 'Go ahead and pick a big one. The watermelons are sweet today.'],
-    ['เขาเลี้ยงหมาตัวใหญ่สองตัวไว้เฝ้าบ้าน', 'khau liiaŋ maa tuua yai sɔɔŋ tuua wai fau baan', 'He keeps two big dogs to guard the house.'],
-  ],
-  'maimuan-mai': [
-    ['เบอร์นี้เป็นเบอร์ใหม่ของผมครับ', 'bəə nii pen bəə mai khɔɔŋ phom khrap', 'This is my new number.'],
-    ['บ้านใหม่ของเขาอยู่ไกลกว่าบ้านเก่า', 'baan mai khɔɔŋ khau yuu klai kwaa baan kau', 'His new house is farther away than his old one.'],
-  ],
   'maimuan-sai-put': [
     ['ลืมใส่น้ำตาลหรือเปล่า กาแฟขมมาก', 'lɯɯm sai naam taan rɯɯ plau kaa fɛɛ khom maak', 'Did you forget to put sugar in? The coffee is very bitter.'],
     ['ในโรงงาน ทุกคนต้องใส่หมวกกับแว่นตลอดเวลา', 'nai rooŋ ŋaan thuk khon tɔɔŋ sai muuak kap wɛɛn ta lɔɔt wee laa', 'In the factory, everyone has to wear a helmet and goggles at all times.'],
@@ -5507,10 +5499,6 @@ export const MORE_EXAMPLES: Record<string, [string, string, string][]> = {
   'maimuan-jai': [
     ['ทำใจให้สบายนะ พรุ่งนี้ก็รู้ผลแล้ว', 'tham cai hai sa baai na phruŋ nii kɔɔ ruu phon lɛɛw', "Put your mind at ease. You'll know the result tomorrow."],
     ['ปากเขาบอกว่าไม่โกรธแต่ใจยังเจ็บอยู่', 'paak khau bɔɔk waa mai kroot tɛɛ cai yaŋ cep yuu', "His mouth says he isn't angry, but his heart is still hurting."],
-  ],
-  'maimuan-khrai': [
-    ['ใครกดกริ่งหน้าบ้านเมื่อเช้าคะ', 'khrai kot kriŋ naa baan mɯɯa chau kha', 'Who rang the doorbell this morning?'],
-    ['แม่ถามว่าจะชวนใครมางานวันเกิดบ้าง', 'mɛɛ thaam waa ca chuuan khrai maa ŋaan wan kəət baaŋ', 'Mom asked who I was going to invite to my birthday party.'],
   ],
   'maimuan-khrai-wish': [
     ['กระผมใคร่ทราบว่าโครงการนี้จะแล้วเสร็จเมื่อใดครับ', 'kra phom khrai saap waa khrooŋ kaan nii ca lɛɛw set mɯɯa dai khrap', 'I wish to know when this project will be completed.'],
@@ -5540,10 +5528,6 @@ export const MORE_EXAMPLES: Record<string, [string, string, string][]> = {
     ['ในห้องมีตู้เย็นไหมคะ', 'nai hɔɔŋ mii tuu yen mai kha', 'Is there a refrigerator in the room?'],
     ['ในซอยนี้มีร้านอร่อยสามร้าน', 'nai sɔy nii mii raan a rɔɔy saam raan', 'There are three good restaurants in this soi.'],
   ],
-  'maimuan-klai': [
-    ['สถานีไหนใกล้สวนสัตว์ที่สุดคะ', 'sa thaa nii nai klai suuan sat thii sut kha', 'Which station is nearest to the zoo?'],
-    ['เขานั่งใกล้ประตูเพราะต้องกลับก่อน', 'khau naŋ klai pra tuu phrɔ tɔɔŋ klap kɔɔn', 'He sat near the door because he had to leave early.'],
-  ],
   'maimuan-bai-mute': [
     ['อย่าเพิ่งใบ้นะ ขอลองเดาเองอีกครั้ง', 'yaa phəŋ bai na khɔɔ lɔɔŋ dau eeŋ iik khraŋ', "Don't give me a hint yet. Let me try to guess one more time."],
     ['แม้เขาจะเป็นใบ้มาตั้งแต่เกิด ก็สื่อสารด้วยภาษามือได้คล่อง', 'mɛɛ khau ca pen bai maa taŋ tɛɛ kəət kɔɔ sɯɯ saan duay phaa saa mɯɯ dai khlɔŋ', 'Although he has been mute since birth, he communicates fluently in sign language.'],
@@ -5555,10 +5539,6 @@ export const MORE_EXAMPLES: Record<string, [string, string, string][]> = {
   'maimuan-lai': [
     ['ผมหลงใหลรถโบราณมากครับ เงินเดือนเลยหมดไปกับค่าซ่อม', 'phom loŋ lai rot boo raan maak khrap ŋən dɯɯan ləəi mot pai kap khaa sɔɔm', "I'm infatuated with vintage cars, so my whole salary goes on repairs."],
     ['นักท่องเที่ยวต่างหลงใหลความงามของทะเลหมอกบนดอยแห่งนี้', 'nak thɔɔŋ thiaw taaŋ loŋ lai khwaam ŋaam khɔɔŋ tha lee mɔɔk bon dɔɔi hɛŋ nii', 'Tourists are all captivated by the beauty of the sea of mist on this mountain.'],
-  ],
-  'maimuan-chai-yes': [
-    ['ใช่เลย หนังสือเล่มนี้แหละที่ฉันหาอยู่', 'chai ləəi naŋ sɯɯ lem nii lɛ thii chan haa yuu', "Yes, exactly. This is the book I've been looking for."],
-    ['คำตอบนี้ไม่ใช่ ลองคิดใหม่นะ', 'kham tɔɔp nii mai chai lɔɔŋ khit mai na', "This answer isn't correct. Try thinking again."],
   ],
   'maimuan-hai': [
     ['อย่าให้ขนมหมานะคะ', 'yaa hai kha nom maa na kha', "Please don't give the dog any snacks."],
