@@ -5,7 +5,7 @@ import { CONNECTOR_INFO } from '../data/conjunctions';
 import { STARTER_WORDS } from '../data/starter-words';
 import { isThaiAnswerCorrect } from './answer';
 import { generateDailyQuiz, type DailyQuizOptions } from './daily-quiz';
-import { isExamWord } from './learner-level';
+import { isExamWord, newWordRank } from './learner-level';
 import { createInitialReviewState } from './srs';
 
 const OPEN = STARTER_WORDS.filter((w) => !isExamWord(w));
@@ -35,6 +35,11 @@ describe('generateDailyQuiz', () => {
       for (const q of questions) expect(isThaiAnswerCorrect(q.word.thai, q.word.thai)).toBe(true);
     }
     expect(typed('th-en')).toEqual([]);
+  });
+
+  it('starts with the everyday words of the easiest level', () => {
+    const fresh = questions().filter((q) => q.type === 'multiple-choice' || q.type === 'context');
+    for (const q of fresh) expect(newWordRank(q.word)).toBe(1);
   });
 
   it('asks multiple choice both ways unless a direction is set', () => {

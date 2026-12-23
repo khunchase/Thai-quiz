@@ -1,7 +1,7 @@
 import type { Word, WordLevel } from '../types/word';
 import type { ReviewState } from '../types/progress';
 import type { Direction, QuestionType, QuizQuestion } from '../types/quiz';
-import { isExamWord, levelOf, newWords, practicePool } from './learner-level';
+import { isExamWord, levelOf, newWordRank, newWords, practicePool } from './learner-level';
 import { LISTEN_ITEM_PREFIX, buildQuestions, classifyWords, listeningQuizWords } from './quiz-generator';
 import { rankKnownSentenceWords, sentencesOf, type SentenceType } from './seen-sentences';
 import { shuffle } from './shuffle';
@@ -94,7 +94,7 @@ function pickRound(options: RoundOptions): RoundPicks {
   const learning = mix(pool.learning);
   const due = mix(pool.reviews);
   const unseen = shuffle(newWords(words, reviewStates, level, examUnlocked));
-  const fresh = previousLast([...unseen.filter((w) => w.custom), ...unseen.filter((w) => !w.custom)]);
+  const fresh = previousLast(unseen.sort((a, b) => newWordRank(a) - newWordRank(b)));
 
   /** Sentence words at any level: due or learning, then unseen, then known, then fully learned ones. */
   function rankSentenceWords(type: SentenceType): Word[] {
