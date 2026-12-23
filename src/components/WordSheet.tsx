@@ -6,7 +6,7 @@ import { useCardFocus } from '../lib/use-card-focus';
 import { ProgressBar } from './ui/ProgressBar';
 import { CloseIcon } from './ui/icons';
 import { AudioButton } from './quiz/AudioButton';
-import { FontToggle } from './quiz/FontToggle';
+import { ReadingButtons } from './quiz/ReadingButtons';
 import { WordDetails } from './quiz/ItemSheet';
 import { SwipeToMark, SwipeHint } from './quiz/SwipeToMark';
 
@@ -42,7 +42,7 @@ export function WordSheet({ word, onClose }: { word: Word; onClose: () => void }
             <ProgressBar value={percent} className="flex-1" />
             <span className="w-10 shrink-0 text-right text-[15px] font-semibold">{percent}%</span>
           </div>
-          <FontToggle className="-mr-3" />
+          <ReadingButtons className="-mr-3" />
           <button
             type="button"
             onClick={onClose}

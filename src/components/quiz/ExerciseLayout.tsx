@@ -6,7 +6,7 @@ import { isSpeechSupported } from '../../lib/speech';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { BackIcon, LightbulbIcon } from '../ui/icons';
 import { AudioButton } from './AudioButton';
-import { FontToggle } from './FontToggle';
+import { ReadingButtons } from './ReadingButtons';
 import { ItemSheet } from './ItemSheet';
 import { ToneColoredThai } from './ThaiWord';
 import { fitThai } from './thai-size';
@@ -24,7 +24,7 @@ interface HeaderProps extends ExerciseFrame {
   playSpeed?: number;
 }
 
-/** Back, the title over the count, and the Thai font switch. */
+/** Back, the title over the count, and how Thai is shown. */
 export function ExerciseHeader({ title, subtitle, onExit, playText, playSpeed }: HeaderProps) {
   return (
     <div className="shrink-0 h-13 px-2 flex items-center">
@@ -36,14 +36,11 @@ export function ExerciseHeader({ title, subtitle, onExit, playText, playSpeed }:
       >
         <BackIcon className="w-[26px] h-[26px]" />
       </button>
-      <div className="flex-1 min-w-0 text-center">
+      <div className="flex-1 min-w-0 pl-1">
         <div className="text-base leading-5 font-semibold truncate">{title}</div>
         {subtitle && <div className="text-txt-secondary text-sm leading-[18px]">{subtitle}</div>}
       </div>
-      {/* As wide as Back, so the title stays centered. */}
-      <div className="w-12 shrink-0">
-        {playText ? <AudioButton text={playText} speed={playSpeed} variant="bare" /> : <FontToggle />}
-      </div>
+      {playText ? <AudioButton text={playText} speed={playSpeed} variant="bare" /> : <ReadingButtons />}
     </div>
   );
 }
