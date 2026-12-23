@@ -16,6 +16,8 @@ export interface QuizSettings {
   voiceBaselineHz: number | null;
   /** "Can't listen now" leaves listening questions out until this time (ms); 0 when it isn't in use. */
   listeningPausedUntil: number;
+  /** The same for "Can't type now" and typed questions. */
+  typingPausedUntil: number;
   /** In Speak, also check the word's sounds with the browser's speech recognition. */
   speakWordCheck: boolean;
   /** CU-TEP exam words become quizzable once every level 1–4 word is known; stays true after. */
@@ -36,6 +38,7 @@ const DEFAULT_SETTINGS: QuizSettings = {
   toneColors: true,
   voiceBaselineHz: null,
   listeningPausedUntil: 0,
+  typingPausedUntil: 0,
   speakWordCheck: true,
   examWordsUnlocked: false,
   quizDirection: 'both',

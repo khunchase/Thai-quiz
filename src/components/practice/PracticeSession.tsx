@@ -4,10 +4,10 @@ import type { ScheduleOptions } from '../../lib/srs';
 import { retryQuestion } from '../../lib/daily-quiz';
 import { todayKey } from '../../lib/date-utils';
 import { isExamWord, practicePool } from '../../lib/learner-level';
-import { pauseListening } from '../../lib/listening-pause';
 import { drillTitle, type DrillMode } from '../../lib/practice-modes';
-import { baseId, buildRound, skipListening } from '../../lib/practice-round';
-import { LISTEN_ITEM_PREFIX, generateQuiz } from '../../lib/quiz-generator';
+import { baseId, buildRound, skipType } from '../../lib/practice-round';
+import { pauseQuestions, type PausableType } from '../../lib/question-pause';
+import { LISTEN_ITEM_PREFIX, TYPE_ITEM_PREFIX, generateQuiz } from '../../lib/quiz-generator';
 import { askedSentenceKey } from '../../lib/seen-sentences';
 import { hasThaiVoice, stopSpeaking } from '../../lib/speech';
 import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX } from '../../lib/tone';
@@ -34,6 +34,7 @@ const RECENT_GAP = 3;
 /** Drills that keep their progress apart from the word's own. */
 const ITEM_PREFIX: Partial<Record<DrillMode, string>> = {
   listening: LISTEN_ITEM_PREFIX,
+  typed: TYPE_ITEM_PREFIX,
   tone: TONE_ITEM_PREFIX,
   speak: SPEAK_ITEM_PREFIX,
 };
@@ -144,15 +145,15 @@ export function PracticeSession({ mode, onExit }: Props) {
     else play(nextQuestions(questions.map((q) => q.word.id)));
   }
 
-  /** Leaves this question and the round's other listening questions unanswered; nothing is recorded for them. */
-  function handleCantListen() {
+  /** Leaves this question and the round's others of its type unanswered; nothing is recorded for them. */
+  function handleCantNow(type: PausableType) {
     stopSpeaking();
-    pauseListening();
-    if (mode === 'listening') {
+    pauseQuestions(type);
+    if (mode === type) {
       onExit();
       return;
     }
-    const left = skipListening(questions, index, total);
+    const left = skipType(type, questions, index, total);
     if (index < left.questions.length) {
       setQuestions(left.questions);
       setTotal(left.total);
@@ -217,7 +218,7 @@ export function PracticeSession({ mode, onExit }: Props) {
       onExit={onExit}
       onNext={handleNext}
       onAnswered={handleAnswered}
-      onCantListen={handleCantListen}
+      onCantNow={handleCantNow}
       // Only swipes mark other words, so a correct one is a "known" swipe.
       onMarkWord={(wordId, grade, correct) =>
         recordAnswer(wordId, grade, correct, { countActivity: false, markedKnown: correct })

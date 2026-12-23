@@ -5,9 +5,9 @@ import { STARTER_WORDS } from '../data/starter-words';
 import type { ReviewState } from '../types/progress';
 import type { QuizQuestion } from '../types/quiz';
 import { isExamWord } from './learner-level';
-import { buildRound } from './practice-round';
+import { baseId, buildRound } from './practice-round';
 import { generateQuiz } from './quiz-generator';
-import { createInitialReviewState } from './srs';
+import { createInitialReviewState, scheduleNextReview } from './srs';
 
 /** The deck as the app has it, example sentences included. */
 const DECK = STARTER_WORDS.map(withExampleSentence);
@@ -24,7 +24,7 @@ const learning = (id: string): ReviewState => ({
 const seen = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, learning(id)]));
 const levelOne = OPEN.filter((w) => w.level === 1).map((w) => w.id);
 const round = (states: Record<string, ReviewState>) =>
-  buildRound({ words: DECK, reviewStates: states, level: 1, examUnlocked: false, direction: 'both', listening: false, now });
+  buildRound({ words: DECK, reviewStates: states, level: 1, examUnlocked: false, direction: 'both', listening: false, typing: false, now });
 const quiz = (type: QuizQuestion['type'], states: Record<string, ReviewState>) =>
   generateQuiz({ words: OPEN, reviewStates: states, sessionLength: 20, direction: 'both', forceType: type });
 
@@ -64,14 +64,21 @@ describe('fill-in questions', () => {
 });
 
 describe('the typing quiz', () => {
-  it('asks only words met before', () => {
+  it('asks only words met before, each under its own typing score', () => {
     expect(quiz('typed', {})).toEqual([]);
     const states = seen(levelOne);
     const questions = quiz('typed', states);
     expect(questions.length).toBeGreaterThan(10);
     for (const q of questions) {
       expect(q).toMatchObject({ type: 'typed', direction: 'en-th' });
-      expect(states).toHaveProperty(q.word.id);
+      expect(q.word.id).toBe(`type:${baseId(q.word.id)}`);
+      expect(states).toHaveProperty(baseId(q.word.id));
     }
+  });
+
+  it('brings a missed word back before the ones not typed yet', () => {
+    const missed = quiz('typed', seen(levelOne))[0].word.id;
+    const states = { ...seen(levelOne), [missed]: scheduleNextReview(createInitialReviewState(missed), 0) };
+    expect(quiz('typed', states)[0].word.id).toBe(missed);
   });
 });

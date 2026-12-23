@@ -8,11 +8,14 @@ import {
   buildMultipleChoiceOptions,
   classifyWords,
   shuffleBlocks,
+  wordsToType,
 } from './quiz-generator';
 import { newWordRank } from './learner-level';
+import { baseId } from './practice-round';
 import { nextSentence } from './seen-sentences';
 import { shuffle } from './shuffle';
-import { buildContextOptions, contextSentences, tooClose, typeableIds } from './word-questions';
+import { isDue } from './srs';
+import { buildContextOptions, contextSentences, tooClose } from './word-questions';
 
 export const DAILY_QUIZ_LENGTH = 20;
 
@@ -57,6 +60,8 @@ export interface DailyQuizOptions {
   now?: number;
   /** Which way multiple choice asks. The other types only work one way; Thai to English leaves out typing, which is in Thai. */
   direction?: Direction | 'both';
+  /** False while typing is paused. */
+  typing?: boolean;
   /** New words come from this level first; null or left out, the easiest come first. */
   pinnedLevel?: WordLevel | null;
 }
@@ -69,7 +74,7 @@ export interface DailyQuizOptions {
 export function generateDailyQuiz(
   words: Word[],
   reviewStates: Record<string, ReviewState>,
-  { now = Date.now(), direction = 'both', pinnedLevel = null }: DailyQuizOptions = {}
+  { now = Date.now(), direction = 'both', typing = true, pinnedLevel = null }: DailyQuizOptions = {}
 ): QuizQuestion[] {
   const { reviews, learning, unseen } = classifyWords(words, reviewStates, now);
   const elsewhere = new Set([...reviews, ...learning, ...unseen].map((w) => w.id));
@@ -89,10 +94,9 @@ export function generateDailyQuiz(
   const usedThai = new Set<string>();
   let turn = 0;
 
-  function draw(fits: (w: Word) => boolean, allowNew = true): Word | null {
+  function draw(fits: (w: Word) => boolean): Word | null {
     const wanted = BUCKET_PATTERN[turn % BUCKET_PATTERN.length];
     for (const bucket of [wanted, ...BUCKET_FALLBACK]) {
-      if (bucket === 'new' && !allowNew) continue;
       const word = buckets[bucket].find((w) => !usedIds.has(w.id) && !usedThai.has(w.thai) && fits(w));
       if (!word) continue;
       turn++;
@@ -103,7 +107,11 @@ export function generateDailyQuiz(
     return null;
   }
 
-  const typeable = typeableIds(words);
+  // Typing doesn't count as a review of the word itself, so words due for one are left to the other questions.
+  const toType =
+    typing && direction !== 'th-en'
+      ? wordsToType(words, reviewStates, now).filter((w) => !isDue(reviewStates[baseId(w.id)], now))
+      : [];
   const isConnector = (w: Word) => !!CONNECTOR_INFO[w.id];
 
   function build(type: QuestionType): QuizQuestion | null {
@@ -122,10 +130,12 @@ export function generateDailyQuiz(
         return { id: questionId(word), word, type, direction: 'en-th', orderSentence, blockOrder: shuffleBlocks(orderSentence) };
       }
       case 'typed': {
-        if (direction === 'th-en') return null;
-        // Nobody can type a word they've never seen.
-        const word = draw((w) => typeable.has(w.id), false);
-        return word && { id: questionId(word), word, type, direction: 'en-th' };
+        // Typed questions are picked first and no two share their Thai, so none of these is used yet.
+        const word = toType.shift();
+        if (!word) return null;
+        usedIds.add(baseId(word.id));
+        usedThai.add(word.thai);
+        return { id: questionId(word), word, type, direction: 'en-th' };
       }
       case 'context': {
         const word = draw((w) => !isConnector(w) && contextSentences(w).length > 0);

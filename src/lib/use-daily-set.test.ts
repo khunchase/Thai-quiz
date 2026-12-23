@@ -3,7 +3,10 @@ import { STARTER_WORDS } from '../data/starter-words';
 import { useDailyStore } from '../stores/daily-store';
 import { useProgressStore } from '../stores/progress-store';
 import { useSettingsStore } from '../stores/settings-store';
+import type { QuizQuestion } from '../types/quiz';
 import { todayKey } from './date-utils';
+import { pauseQuestions, resumeQuestions } from './question-pause';
+import { createInitialReviewState } from './srs';
 import { isSetFinished, openDailySet } from './use-daily-set';
 
 const session = () => useDailyStore.getState().session!;
@@ -61,6 +64,32 @@ describe('openDailySet', () => {
     useDailyStore.setState({ session: { ...session(), date: '2020-01-01', answered: 7 } });
     openDailySet(STARTER_WORDS, false);
     expect(session()).toMatchObject({ date: todayKey(), answered: 0 });
+  });
+});
+
+describe("Can't type now", () => {
+  const known = (id: string) => ({ ...createInitialReviewState(id), intervalDays: 6, dueAt: Date.now() + 86_400_000 });
+  const typed = () => session().queue.filter((q) => q.type === 'typed');
+
+  it('leaves typed questions out of a new set until the pause ends', () => {
+    useProgressStore.setState({ reviewStates: Object.fromEntries(STARTER_WORDS.map((w) => [w.id, known(w.id)])) });
+    pauseQuestions('typed');
+    openDailySet(STARTER_WORDS, false);
+    expect(session().total).toBe(20);
+    expect(typed()).toEqual([]);
+    useDailyStore.getState().clear();
+    resumeQuestions('typed');
+    openDailySet(STARTER_WORDS, false);
+    expect(typed()).toHaveLength(3);
+  });
+
+  it('shortens the set by the typed questions not answered yet, and by no retries', () => {
+    const queue = ['typed', 'context', 'typed', 'match', 'typed'].map((type, i) => ({ id: `${i}`, type }) as QuizQuestion);
+    // Two first tries are left: one of them typed. Of the three retries behind them, two are.
+    useDailyStore.setState({ session: { date: todayKey(), total: 9, queue, answered: 7, correct: 4, missedWordIds: ['a'] } });
+    useDailyStore.getState().skip('typed');
+    expect(session()).toMatchObject({ total: 8, answered: 7, correct: 4, missedWordIds: ['a'] });
+    expect(session().queue.map((q) => q.id)).toEqual(['1', '3']);
   });
 });
 

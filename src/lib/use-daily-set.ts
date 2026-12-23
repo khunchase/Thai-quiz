@@ -6,6 +6,7 @@ import { useSettingsStore } from '../stores/settings-store';
 import { generateDailyQuiz } from './daily-quiz';
 import { todayKey } from './date-utils';
 import { isExamWord } from './learner-level';
+import { isPaused } from './question-pause';
 
 /** Today's date key, refreshed when the app comes back to the front, since it can stay open overnight. */
 export function useToday(): string {
@@ -33,8 +34,9 @@ export function openDailySet(words: Word[], examUnlocked: boolean): void {
   const { session, start } = useDailyStore.getState();
   if (session?.date === today && session.queue.length) return;
   const open = examUnlocked ? words : words.filter((w) => !isExamWord(w));
-  const { quizDirection: direction, pinnedLevel } = useSettingsStore.getState().settings;
-  start(today, generateDailyQuiz(open, useProgressStore.getState().reviewStates, { direction, pinnedLevel }));
+  const { quizDirection: direction, pinnedLevel, typingPausedUntil } = useSettingsStore.getState().settings;
+  const typing = !isPaused(typingPausedUntil);
+  start(today, generateDailyQuiz(open, useProgressStore.getState().reviewStates, { direction, typing, pinnedLevel }));
 }
 
 /** How far today's set is: its score once finished, and this device's own copy if it has one. */

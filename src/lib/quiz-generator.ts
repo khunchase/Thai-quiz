@@ -14,6 +14,9 @@ import { buildContextOptions, contextSentences, typeableIds } from './word-quest
 /** Prefix for listening progress, so knowing a word by ear is scheduled apart from knowing it on sight. */
 export const LISTEN_ITEM_PREFIX = 'listen:';
 
+/** Prefix for typing progress, so a typed answer never changes how well the word is known on sight. */
+export const TYPE_ITEM_PREFIX = 'type:';
+
 export interface GenerateQuizOptions {
   words: Word[];
   reviewStates: Record<string, ReviewState>;
@@ -50,8 +53,9 @@ export function classifyWords(words: Word[], reviewStates: Record<string, Review
 
 /**
  * Learned words due on their review date first (capped at a third of the
- * session), then never-seen words, then words still being learned. Learned
- * words that aren't due don't appear at all, except in connector and order
+ * session), then never-seen words, then words still being learned. Typing
+ * swaps those two, or a missed word would wait behind every word not typed
+ * yet. Learned words that aren't due don't appear at all, except in connector and order
  * quizzes, which go on with them so there's always another sentence.
  */
 export function selectSessionWords(options: GenerateQuizOptions): Word[] {
@@ -61,7 +65,8 @@ export function selectSessionWords(options: GenerateQuizOptions): Word[] {
 
   const reviewSlots = Math.ceil(sessionLength * MAX_REVIEW_SHARE);
   const due = shuffle(reviews);
-  const ranked = [...due.slice(0, reviewSlots), ...shuffle(unseen), ...shuffle(learning)];
+  const [next, last] = forceType === 'typed' ? [learning, unseen] : [unseen, learning];
+  const ranked = [...due.slice(0, reviewSlots), ...shuffle(next), ...shuffle(last)];
   if (forceType === 'connector' || forceType === 'order') {
     ranked.push(...due.slice(reviewSlots));
     const rest = pool.filter((w) => !ranked.includes(w));
@@ -240,7 +245,7 @@ function quizWords({ words, forceType, reviewStates, distractorWords = words }: 
     // Nobody can type a word they've never seen.
     case 'typed': {
       const typeable = typeableIds(distractorWords);
-      return words.filter((w) => reviewStates[w.id] && typeable.has(w.id));
+      return typingQuizWords(words.filter((w) => reviewStates[w.id] && typeable.has(w.id)));
     }
     // Connector questions only ask words that have fill-in-the-blank sentences.
     case 'connector':
@@ -297,6 +302,26 @@ function soundsSame(a: Word, b: Word): boolean {
 /** Every word, re-keyed so listening progress is separate from the word quiz. */
 export function listeningQuizWords(words: Word[]): Word[] {
   return words.map((w) => ({ ...w, id: `${LISTEN_ITEM_PREFIX}${w.id}` }));
+}
+
+/** These words, re-keyed so typing progress is separate from the word quiz. */
+export function typingQuizWords(words: Word[]): Word[] {
+  return words.map((w) => ({ ...w, id: `${TYPE_ITEM_PREFIX}${w.id}` }));
+}
+
+/**
+ * The words to type outside the Typing quiz: only ones known on sight. Due for typing first, then still being
+ * learned, then never typed. Words due for review on sight go last, so typing doesn't hold those reviews back.
+ */
+export function wordsToType(words: Word[], reviewStates: Record<string, ReviewState>, now = Date.now()): Word[] {
+  const typeable = typeableIds(words);
+  const known = words.filter((w) => typeable.has(w.id) && isKnown(reviewStates[w.id], now));
+  const rank = (list: Word[]) => {
+    const { reviews, learning, unseen } = classifyWords(typingQuizWords(list), reviewStates, now);
+    return [...shuffle(reviews), ...shuffle(learning), ...shuffle(unseen)];
+  };
+  const dueOnSight = (w: Word) => isDue(reviewStates[w.id], now);
+  return [...rank(known.filter((w) => !dueOnSight(w))), ...rank(known.filter(dueOnSight))];
 }
 
 /** Words the tone quiz can ask, re-keyed so their progress is separate from the word quiz. */
