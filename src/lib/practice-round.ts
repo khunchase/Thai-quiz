@@ -194,6 +194,12 @@ export function buildRound(options: RoundOptions): QuizQuestion[] {
   return round;
 }
 
+/** Takes out the listening questions still to come, retries included. The first `total` questions are first tries. */
+export function skipListening(questions: QuizQuestion[], index: number, total: number) {
+  const stays = (q: QuizQuestion, i: number) => i < index || q.type !== 'listening';
+  return { questions: questions.filter(stays), total: questions.slice(0, total).filter(stays).length };
+}
+
 /**
  * The numbers on the Continue card: words waiting for review, and new words the next round brings.
  * `fresh` comes from a trial pick, and picks are partly random, so the round that follows can be one off it.
