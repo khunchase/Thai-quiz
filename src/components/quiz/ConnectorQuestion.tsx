@@ -34,6 +34,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
   const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
   const { word, sentence, options = [] } = question;
   if (!sentence) return null;
+  const { english } = sentence;
 
   const answered = selected !== null;
   const correct = selected === word.id;
@@ -68,13 +69,13 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
 
   // One of the choices opens the card its row does, where swiping grades this question.
   function openWord(tapped: Word) {
-    const option = options.find((o) => o.word.thai === tapped.thai);
+    const option = options.find((o) => o.word.id === tapped.id);
     if (option) setDetailWord(option.word);
     else setPeek(tapped);
   }
 
   const clause = (text: string) =>
-    answered ? <TappableSentence colored text={text} onOpen={openWord} /> : <ToneColoredSentence text={text} />;
+    answered ? <TappableSentence colored text={text} english={english} onOpen={openWord} /> : <ToneColoredSentence text={text} />;
 
   return (
     <ExerciseLayout

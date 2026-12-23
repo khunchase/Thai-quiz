@@ -11,7 +11,7 @@ import { ChevronDownIcon, CloseIcon } from '../ui/icons';
 import { AudioButton } from './AudioButton';
 import { ReadingButtons } from './ReadingButtons';
 import { BreakdownHeadword, WordPopup, WordSections } from './WordBreakdown';
-import { SentenceWord, TappableSentence } from './ThaiWord';
+import { TappableSentence } from './ThaiWord';
 import { ClassifierNote } from './ClassifierNote';
 import { examplesOf } from '../../data/example-sentences';
 import { PosTag } from './PosTag';
@@ -270,22 +270,12 @@ export function ExamplesSection({ word }: { word: Word }) {
 /** An example sentence, with the word itself standing out from the rest. Tapping a word opens its card. */
 export function ExampleLine({ word, example, onOpen }: { word: Word; example: ExampleSentence; onOpen: (word: Word) => void }) {
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
-  const pieces = example.thai.split(word.thai);
 
   return (
     <li className="flex items-start gap-2 pl-3 pr-2 py-3">
       <div className="flex-1 min-w-0">
         <div className={`${singleThaiFontClass(fontStyle)} text-2xl leading-normal text-txt-secondary`}>
-          {pieces.map((piece, i) => (
-            <span key={i}>
-              {i > 0 && (
-                <SentenceWord onOpen={() => onOpen(word)} className="text-txt-primary font-semibold">
-                  {word.thai}
-                </SentenceWord>
-              )}
-              <TappableSentence text={piece} onOpen={onOpen} />
-            </span>
-          ))}
+          <TappableSentence text={example.thai} english={example.english} headword={word} onOpen={onOpen} />
         </div>
         <div className="text-txt-secondary text-[15px] leading-5 mt-1">{example.romanization}</div>
         <div className="text-base mt-1">{example.english}</div>

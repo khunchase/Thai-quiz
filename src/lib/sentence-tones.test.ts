@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SENTENCE_WORDS } from '../data/sentence-words';
+import { SENTENCE_SPLITS, SENTENCE_WORDS } from '../data/sentence-words';
 import { STARTER_WORDS } from '../data/starter-words';
 import { examplesOf, withExampleSentence } from '../data/example-sentences';
 import { buildToneDictionary, sentencePieces } from './sentence-tones';
@@ -37,6 +37,22 @@ describe('sentencePieces', () => {
   it('takes a chunk apart when known words spell all of it', () => {
     const few = new Map([['ไม่', 'mâi'], ['มี', 'mii'], ['เด็ก', 'dèk']]);
     expect(sentencePieces(['ไม่มี', 'เด็กๆ'], few).map((p) => p.pronunciation)).toEqual(['mâi', 'mii', 'dèk', undefined]);
+  });
+
+  it('joins the words that make the fewest, not the first that fit', () => {
+    const words = (text: string) => split(text).map((p) => p.thai);
+    expect(words('ทุกวันเกิด')).toEqual(['ทุก', 'วันเกิด']);
+    expect(words('ซื้อของขวัญ')).toEqual(['ซื้อ', 'ของขวัญ']);
+    // The word breaker puts นอนโรง in one piece.
+    expect(words('ต้องนอนโรงพยาบาล')).toEqual(['ต้อง', 'นอน', 'โรงพยาบาล']);
+  });
+
+  it('splits the phrases that rule gets wrong into known words', () => {
+    for (const phrase of SENTENCE_SPLITS) {
+      const words = phrase.split(' ');
+      expect(words.filter((w) => !dict.has(w)), phrase).toEqual([]);
+      expect(sentencePieces(words, dict).map((p) => p.thai), phrase).toEqual(words);
+    }
   });
 
   it('keeps every letter of every example sentence, and colors words the way the sentence is read', () => {

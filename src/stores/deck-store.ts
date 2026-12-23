@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Word, Category, WordLevel } from '../types/word';
@@ -71,7 +70,18 @@ export const useDeckStore = create<DeckStore>()(
   )
 );
 
+/** Remembers what `build` makes of a list of words, as every sentence on a card asks for it. */
+export function oncePer<T>(build: (words: Word[]) => T): (words: Word[]) => T {
+  const built = new WeakMap<Word[], T>();
+  return (words) => {
+    if (!built.has(words)) built.set(words, build(words));
+    return built.get(words)!;
+  };
+}
+
+const withBuiltin = oncePer((customWords) => [...BUILTIN_WORDS, ...customWords.map(withExtraBreakdown)]);
+
+/** Every word of the deck: the same array for all who ask, until the user's own words change. */
 export function useAllWords(): Word[] {
-  const customWords = useDeckStore((s) => s.customWords);
-  return useMemo(() => [...BUILTIN_WORDS, ...customWords.map(withExtraBreakdown)], [customWords]);
+  return withBuiltin(useDeckStore((s) => s.customWords));
 }

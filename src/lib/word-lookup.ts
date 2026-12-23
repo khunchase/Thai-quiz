@@ -1,7 +1,8 @@
 import type { Word } from '../types/word';
-import { SENTENCE_WORDS } from '../data/sentence-words';
+import { OTHER_MEANINGS, SENTENCE_WORDS } from '../data/sentence-words';
 import { TONE_SET_EXTRAS } from '../data/tone-sets';
 import { BLOCK_GLOSSARY } from '../data/word-order';
+import { relatedCard } from './related-words';
 import type { SentencePiece } from './sentence-tones';
 
 const keyOf = (thai: string) => thai.replace(/\s+/g, '').normalize('NFC');
@@ -16,12 +17,17 @@ for (const [thai, pronunciation, english] of [
   if (!GLOSSES.has(keyOf(thai))) GLOSSES.set(keyOf(thai), { pronunciation, english });
 }
 
+/** `sentence` is the English of the sentence the word is in, if any: it can tell which of the spelling's meanings it has. */
+export type WordLookup = (thai: string, sentence?: string) => Word;
+
 /** Finds the deck word with a spelling (the first, if several), or a stand-in: without a meaning when nothing knows it. */
-export function buildWordLookup(words: Word[]): (thai: string) => Word {
+export function buildWordLookup(words: Word[]): WordLookup {
   const byThai = new Map<string, Word>();
   for (const w of words) if (!byThai.has(keyOf(w.thai))) byThai.set(keyOf(w.thai), w);
 
-  const lookup = (thai: string): Word => {
+  const lookup = (thai: string, sentence?: string): Word => {
+    const [when, pronunciation, english] = OTHER_MEANINGS[thai] ?? [];
+    if (sentence && when?.test(sentence)) return relatedCard([thai, pronunciation!, english!], words);
     const found = byThai.get(keyOf(thai));
     if (found) return found;
     const gloss = GLOSSES.get(keyOf(thai));
@@ -58,8 +64,8 @@ export interface TappablePiece extends SentencePiece {
   repeated?: boolean;
 }
 
-/** Gives each piece of a sentence the word it opens. */
-export function tappablePieces(pieces: SentencePiece[], lookup: (thai: string) => Word): TappablePiece[] {
+/** Gives each piece of a sentence, whose English is `english`, the word it opens. */
+export function tappablePieces(pieces: SentencePiece[], lookup: WordLookup, english?: string): TappablePiece[] {
   const out: TappablePiece[] = [];
   for (const piece of pieces) {
     const last = out.at(-1);
@@ -67,8 +73,25 @@ export function tappablePieces(pieces: SentencePiece[], lookup: (thai: string) =
       last.repeated = true;
       continue;
     }
-    const word = lookup(piece.thai);
+    const word = lookup(piece.thai, english);
     out.push(word.english ? { ...piece, word } : piece);
   }
   return out;
+}
+
+/** The same for an example sentence of `headword`, which opens that word itself. `split` cuts a text into pieces. */
+export function examplePieces(
+  { thai, english }: { thai: string; english: string },
+  headword: Word,
+  split: (text: string) => SentencePiece[],
+  lookup: WordLookup
+): TappablePiece[] {
+  const own = headword.thai.normalize('NFC');
+  const text = thai.normalize('NFC');
+  const pieces = split(text);
+  // Usually a word of its own: ตา, but not the ตา in น้ำตาล. Otherwise part of a longer one: ใบ in ใบไม้.
+  const cut = pieces.some((p) => p.thai === own)
+    ? pieces
+    : text.split(own).flatMap((rest, i) => [...(i > 0 ? [{ thai: own }] : []), ...(rest ? split(rest) : [])]);
+  return tappablePieces(cut, (piece, sentence) => (piece === own ? headword : lookup(piece, sentence)), english);
 }

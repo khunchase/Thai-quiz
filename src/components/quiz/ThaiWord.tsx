@@ -1,7 +1,7 @@
 import { Fragment, useMemo, type ReactNode } from 'react';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { explainTones } from '../../lib/tone';
-import { tappablePieces } from '../../lib/word-lookup';
+import { examplePieces, tappablePieces } from '../../lib/word-lookup';
 import type { Word } from '../../types/word';
 import { TONE_LABEL, TONE_STYLE } from './tone-style';
 import { useSentenceTones } from './use-sentence-tones';
@@ -82,16 +82,30 @@ export function ToneColoredSentence({ text }: { text: string }) {
   );
 }
 
-/** A Thai sentence whose words open their cards. `colored` is for one that shows tone colors, when they're on. */
-export function TappableSentence({ text, colored = false, onOpen }: { text: string; colored?: boolean; onOpen: (word: Word) => void }) {
+interface TappableSentenceProps {
+  text: string;
+  /** The whole sentence in English, which tells apart words with the same spelling. */
+  english: string;
+  /** For a sentence that shows tone colors, when they're on. */
+  colored?: boolean;
+  /** The word the sentence is an example of: it stands out from the rest. */
+  headword?: Word;
+  onOpen: (word: Word) => void;
+}
+
+/** A Thai sentence whose words open their cards. */
+export function TappableSentence({ text, english, colored = false, headword, onOpen }: TappableSentenceProps) {
   const split = useSentenceTones();
   const lookup = useWordLookup();
-  const pieces = useMemo(() => tappablePieces(split(text), lookup), [split, lookup, text]);
+  const pieces = useMemo(
+    () => (headword ? examplePieces({ thai: text, english }, headword, split, lookup) : tappablePieces(split(text), lookup, english)),
+    [split, lookup, text, english, headword]
+  );
   return (
     <>
       {pieces.map(({ thai, pronunciation, word, repeated }, i) =>
         word ? (
-          <SentenceWord key={i} onOpen={() => onOpen(word)}>
+          <SentenceWord key={i} onOpen={() => onOpen(word)} className={word === headword ? 'text-txt-primary font-semibold' : ''}>
             {colored ? <ToneColoredThai text={thai} pronunciation={pronunciation} /> : thai}
             {repeated && 'ๆ'}
           </SentenceWord>
@@ -107,7 +121,7 @@ export function TappableSentence({ text, colored = false, onOpen }: { text: stri
  * One word of a sentence, as a button. Not a <button>: that's a box, which would change where the Thai wraps.
  * It needs no padding: the Thai fonts already make it as tall as the line.
  */
-export function SentenceWord({ onOpen, className = '', children }: { onOpen: () => void; className?: string; children: ReactNode }) {
+function SentenceWord({ onOpen, className = '', children }: { onOpen: () => void; className?: string; children: ReactNode }) {
   return (
     <span
       role="button"
