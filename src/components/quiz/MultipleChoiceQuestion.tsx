@@ -140,6 +140,9 @@ export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, onCan
               state={answerState(answered, option.text === correctText, option.text === selected)}
               marked={reviewed[option.word.id]}
               audio={direction === 'en-th' ? option.text : undefined}
+              meaning={
+                direction === 'en-th' ? option.word.english : <span className={`${thaiFont} text-xl leading-normal`}>{option.word.thai}</span>
+              }
               // Before answering a tap picks it; after, a tap opens its card.
               onClick={() => (answered ? setDetailWord(option.word) : choose(option))}
             >

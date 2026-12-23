@@ -5,7 +5,6 @@ import { gradeForMultipleChoice, GRADE_GIVE_UP, GRADE_KNOWN, type ScheduleOption
 import { CONNECTOR_GROUP_LABELS, CONNECTOR_INFO, fillBlank } from '../../data/conjunctions';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
-import { CheckIcon, CloseIcon } from '../ui/icons';
 import { AnswerRow } from './AnswerRow';
 import { answerState, spokenResult } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
@@ -77,11 +76,6 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
     setDetailWord(null);
   }
 
-  // The blank isn't filled in; it just gets a ✓ or a ✕.
-  let blankStyle = 'border-dashed border-edge text-txt-secondary';
-  if (answered) blankStyle = correct ? 'border-right bg-right text-on-right' : 'border-edge text-txt-secondary';
-  const BlankIcon = correct ? CheckIcon : CloseIcon;
-
   return (
     <ExerciseLayout
       {...frame}
@@ -98,11 +92,14 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
       <WordStage label="Which word fits?">
         <div className={`${thaiFont} pt-1 text-[28px] font-medium leading-normal`}>
           <ToneColoredSentence text={before} />
-          <span
-            className={`inline-flex align-middle items-center justify-center w-14 h-9 mx-1 rounded-[10px] border-2 text-xl font-semibold ${blankStyle}`}
-          >
-            {answered ? <BlankIcon className="w-5 h-5 [stroke-width:2.6]" /> : '?'}
-          </span>
+          {answered ? (
+            // A block of its own, so the word stays in one piece when it doesn't fit on the line.
+            <span className="inline-block max-w-full mx-1 px-1.5 py-0.5 rounded-[10px] bg-right text-on-right leading-tight">{word.thai}</span>
+          ) : (
+            <span className="inline-flex align-middle items-center justify-center w-14 h-9 mx-1 rounded-[10px] border-2 border-dashed border-edge text-txt-secondary text-xl font-semibold">
+              ?
+            </span>
+          )}
           <ToneColoredSentence text={after ?? ''} />
         </div>
         <div className="mt-1 text-[17px] leading-6 text-txt-secondary text-balance">
@@ -118,6 +115,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
               state={answerState(answered, option.word.id === word.id, option.word.id === selected)}
               marked={reviewed[option.word.id]}
               audio={option.text}
+              meaning={option.word.english}
               // Before answering a tap picks it; after, a tap opens its card.
               onClick={() => (answered ? setDetailWord(option.word) : choose(option.word.id))}
             >
