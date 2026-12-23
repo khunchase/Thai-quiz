@@ -21,9 +21,10 @@ const SIZE_CLASSES = {
 
 /**
  * Thai text with each syllable in its tone's color, when tone colors are on
- * and the syllables can be worked out. Otherwise the plain text.
+ * and the syllables can be worked out. Otherwise the plain text. With
+ * `breaks`, what's too long for one line wraps between syllables.
  */
-export function ToneColoredThai({ text, pronunciation }: { text: string; pronunciation?: string }) {
+export function ToneColoredThai({ text, pronunciation, breaks = false }: { text: string; pronunciation?: string; breaks?: boolean }) {
   const enabled = useSettingsStore((s) => s.settings.toneColors);
   const syllables = useMemo(() => {
     if (!enabled || !pronunciation || /\s/.test(text)) return null;
@@ -38,6 +39,7 @@ export function ToneColoredThai({ text, pronunciation }: { text: string; pronunc
     <>
       {syllables.map((s, i) => (
         <span key={i} className={TONE_STYLE[s.tone].text} title={`${TONE_LABEL[s.tone]} tone`}>
+          {breaks && i > 0 && <wbr />}
           {s.thai}
         </span>
       ))}

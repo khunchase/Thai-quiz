@@ -21,7 +21,8 @@ function useSiblingSets(word: Word): SiblingSet[] {
   const lookup = useToneSiblingLookup();
   return useMemo(() => {
     const own = lookup(word.thai, word.pronunciation);
-    if (own.length) return [{ piece: null, siblings: own }];
+    // The spelling can have another meaning in the deck; the card's own row keeps the card's.
+    if (own.length) return [{ piece: null, siblings: own.map((s) => (s.isSelf ? { ...s, english: word.english } : s)) }];
     if (!word.pronunciation) return [];
     // The word's parts, or else its syllables.
     const groups = partSyllables(word);

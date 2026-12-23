@@ -17,6 +17,7 @@ import { PosTag } from './PosTag';
 import { WordSection } from './WordSection';
 import { Romanization } from './Romanization';
 import { TonesHidden, useHiddenToneClasses } from './tones-hidden';
+import { Unanswered } from './unanswered';
 
 interface Props {
   word: Word;
@@ -176,7 +177,9 @@ export function ItemSheet({ word, open, onOpenChange, answered, hideTones = fals
           inert={!open}
           className="flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
         >
-          <TonesHidden value={hideTones}>{details ?? <WordDetails word={word} />}</TonesHidden>
+          <Unanswered value={!answered}>
+            <TonesHidden value={hideTones}>{details ?? <WordDetails word={word} />}</TonesHidden>
+          </Unanswered>
         </motion.div>
       </motion.div>
     </>

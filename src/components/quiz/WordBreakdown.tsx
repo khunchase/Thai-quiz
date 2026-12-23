@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useContext, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Word, WordPart } from '../../types/word';
 import { useAllWords } from '../../stores/deck-store';
@@ -14,11 +14,14 @@ import { Romanization } from './Romanization';
 import { TonedRomanization } from './TonedRomanization';
 import { ToneExplanation } from './ToneExplanation';
 import { partsSpellWord, partSyllables } from '../../lib/word-parts';
+import { relatedCard } from '../../lib/related-words';
+import { RELATED_WORDS, type RelatedWord } from '../../data/related-words';
 import { ToneSiblingsSection } from './ToneSiblings';
 import { PosTag } from './PosTag';
 import { SectionRow, WordSection } from './WordSection';
 import { SwipeToMark, SwipeHint } from './SwipeToMark';
 import { useHiddenToneClasses } from './tones-hidden';
+import { Unanswered } from './unanswered';
 
 function useToneColors(): boolean {
   return useSettingsStore((s) => s.settings.toneColors);
@@ -108,17 +111,48 @@ function MadeOf({ word, onOpen }: { word: Word; onOpen: (part: Word) => void }) 
   );
 }
 
+/** "Similar words" or "Opposites". Tapping a row opens that word's card. */
+function RelatedSection({ title, rows, onOpen }: { title: string; rows?: RelatedWord[]; onOpen: (word: Word) => void }) {
+  const words = useAllWords();
+  // One of these can be the answer, or one of the choices.
+  const unanswered = useContext(Unanswered);
+  if (!rows || unanswered) return null;
+  return (
+    <WordSection title={title}>
+      {rows.map((row) => {
+        const [thai, pronunciation, english, note] = row;
+        return (
+          <SectionRow
+            key={thai}
+            thai={thai}
+            colored={<ToneColoredThai text={thai} pronunciation={pronunciation} breaks />}
+            english={english}
+            sound={<TonedRomanization size="sm" text={thai} pronunciation={pronunciation} />}
+            note={note}
+            onClick={() => onOpen(relatedCard(row, words))}
+          />
+        );
+      })}
+    </WordSection>
+  );
+}
+
 /**
  * Everything under a word's meaning, as equal sections: what it's made of, its tones, the words that differ only in
- * tone, then any more passed as children. A part opens in a popup, unless `onOpen` takes it.
+ * tone, similar words and opposites, then any more passed as children. A tapped word opens in a popup, unless `onOpen`
+ * takes it.
  */
 export function WordSections({ word, onOpen, children }: { word: Word; onOpen?: (part: Word) => void; children?: ReactNode }) {
   const [opened, setOpened] = useState<Word | null>(null);
+  const open = onOpen ?? setOpened;
+  const related = RELATED_WORDS[word.id];
   return (
     <div className="w-full flex flex-col gap-6">
-      <MadeOf word={word} onOpen={onOpen ?? setOpened} />
+      <MadeOf word={word} onOpen={open} />
       <ToneExplanation key={word.id} word={word} />
       <ToneSiblingsSection word={word} />
+      <RelatedSection title="Similar words" rows={related?.similar} onOpen={open} />
+      <RelatedSection title="Opposites" rows={related?.opposite} onOpen={open} />
       {children}
       {opened && <WordPopup word={opened} onClose={() => setOpened(null)} />}
     </div>
