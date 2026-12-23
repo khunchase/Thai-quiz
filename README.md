@@ -93,6 +93,8 @@ account or backend required.
   and a small line under its romanization shows how the pitch moves. Settings
   can turn both off; only the places that teach tones keep the line, without
   color. A question never shows the tone it asks for before you answer.
+- **Spaces between words** — Thai is written without them; a button beside the
+  font button puts one between the words of every sentence. Off by default.
 - **Dark and light looks** — a warm dark look and a bright light one. Pick
   either in Settings, or let the app match your phone.
 - **Thai script first** — a question shows only the Thai script; the

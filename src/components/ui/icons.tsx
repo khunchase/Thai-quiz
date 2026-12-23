@@ -253,6 +253,15 @@ export function TrashIcon(props: IconProps) {
   );
 }
 
+/** The space bar's mark. */
+export function SpaceIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M3 10v5h18v-5" />
+    </LineIcon>
+  );
+}
+
 export function BookmarkIcon(props: IconProps) {
   return (
     <LineIcon {...props}>

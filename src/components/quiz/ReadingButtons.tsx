@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { singleThaiFontClass, useSettingsStore } from '../../stores/settings-store';
+import { SpaceIcon } from '../ui/icons';
 
-/** How Thai is shown everywhere: its tone colors on or off, and looped or modern letters. */
+/** How Thai is shown everywhere: its tone colors and the spaces between words on or off, and looped or modern letters. */
 export function ReadingButtons({ className = '' }: { className?: string }) {
-  const { toneColors, thaiFontStyle } = useSettingsStore((s) => s.settings);
+  const { toneColors, wordSpaces, thaiFontStyle } = useSettingsStore((s) => s.settings);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
   const other = thaiFontStyle === 'looped' ? 'loopless' : 'looped';
   return (
@@ -13,6 +14,9 @@ export function ReadingButtons({ className = '' }: { className?: string }) {
           <span className={toneColors ? 'text-tone-falling' : ''}>ก</span>
           <span className={toneColors ? 'text-tone-low' : ''}>ข</span>
         </span>
+      </ReadingButton>
+      <ReadingButton label="Spaces between words" pressed={wordSpaces} onClick={() => updateSettings({ wordSpaces: !wordSpaces })}>
+        <SpaceIcon className={`w-[18px] h-[18px] ${wordSpaces ? 'text-txt-primary [stroke-width:2.8]' : ''}`} />
       </ReadingButton>
       {/* พ changes a lot between the two, and is drawn the way a tap would draw it. */}
       <ReadingButton label={`Show Thai in ${other} letters`} onClick={() => updateSettings({ thaiFontStyle: other })}>
