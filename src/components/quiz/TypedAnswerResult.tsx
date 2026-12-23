@@ -3,7 +3,7 @@ import type { Word } from '../../types/word';
 import { examplesOf } from '../../data/example-sentences';
 import { TONE_SET_EXTRAS } from '../../data/tone-sets';
 import { normalizeThai } from '../../lib/answer';
-import { compareSpelling, showLetter, vowelNote, type LetterPair } from '../../lib/spelling';
+import { compareSpelling, meaningNote, showLetter, vowelNote, type LetterPair } from '../../lib/spelling';
 import { explainTones } from '../../lib/tone';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { AnswerMark } from './AnswerRow';
@@ -42,7 +42,7 @@ export function TypedAnswerResult({ word, typed, correct }: Props) {
   if (more) notes.push(`and ${more} more`);
   const typedThai = normalizeThai(typed ?? '');
   const typedMeaning = typedThai && (lookup(typedThai).english || TONE_SET_EXTRAS.find((w) => w.thai === typedThai)?.english);
-  if (typedMeaning) notes.push(`${typedThai} ${typedMeaning === word.english ? 'also ' : ''}means ${typedMeaning}${/[.?!]$/.test(typedMeaning) ? '' : '.'}`);
+  if (typedMeaning) notes.push(meaningNote(typedThai, typedMeaning, typedMeaning === word.english));
 
   return (
     <>
@@ -60,7 +60,8 @@ export function TypedAnswerResult({ word, typed, correct }: Props) {
         <div className={`rounded-lg border px-4 py-2 ${ANSWER_STYLE.right}`}>
           <RowTitle mark="right">{correct || typed ? 'Correct' : 'Answer'}</RowTitle>
           {comparison && <Letters letters={comparison.letters} side="correct" thaiFont={thaiFont} />}
-          <div className="flex items-center gap-3">
+          {/* Room for a tone mark on top of a vowel (เสื้อ), which stands taller than the line. */}
+          <div className="mt-2 flex items-center gap-3">
             <div className="flex-1 min-w-0">
               <div className={`${thaiFont} text-3xl font-medium leading-normal wrap-anywhere`}>{word.thai}</div>
               <div className="text-lg leading-6 wrap-anywhere">{word.pronunciation ?? word.romanization}</div>

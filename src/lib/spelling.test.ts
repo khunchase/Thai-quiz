@@ -1,6 +1,6 @@
 import { describe, expect, it, test } from 'vitest';
 import { STARTER_WORDS } from '../data/starter-words';
-import { compareSpelling, vowelNote } from './spelling';
+import { compareSpelling, meaningNote, vowelNote } from './spelling';
 import { explainTones } from './tone';
 
 const inApp = (thai: string) => STARTER_WORDS.find((w) => w.thai === thai)!;
@@ -18,6 +18,13 @@ describe('compareSpelling', () => {
     });
     // A vowel is set against a vowel, so the extra letter is the ม.
     expect(notes('น้าม', 'น้ำ')).toEqual(['ำ, not า', 'Extra ม (m)']);
+    // The จ is right, and so is an ending that sounds right; only the silent letter is missing.
+    expect(notes('จัย', 'ใจ')).toEqual(['Missing ใ (ai)', 'Extra ◌ั', 'Extra ย']);
+    expect(notes('วันอาทิด', 'วันอาทิตย์')).toEqual([
+      'ต, not ด: same sound here (t), different letter',
+      'Missing ย (silent)',
+      'Missing ◌์ (silent mark)',
+    ]);
   });
 
   it('names tone marks', () => {
@@ -48,6 +55,8 @@ describe('compareSpelling', () => {
     expect(notes('ปุ', 'ปู')).toEqual(['◌ู (uu), not ◌ุ (u)']);
     expect(notes('เสิ้อ', 'เสื้อ')).toEqual(['◌ื, not ◌ิ']);
     expect(notes('เข้', 'เข้า')).toEqual(['Missing า']);
+    expect(notes('เจ้ของ', 'เจ้าของ')).toEqual(['Missing า']);
+    expect(notes('กรไกร', 'กรรไกร')).toEqual(['Missing ร']);
     expect(notes('แล้', 'และ')).toEqual(['ะ, not ◌้ (mai tho)']);
   });
 
@@ -81,4 +90,20 @@ test('vowelNote', () => {
   expect(vowels('เสื้อ')).toEqual(['ɯɯa']);
   expect(vowels('ตลาด')).toEqual(['a (short, not written)', 'aa (long)']);
   expect(vowels('ฝน')).toEqual(['o (short, not written)']);
+});
+
+test('vowelNote says nothing where the vowel is not said as written', () => {
+  const vowels = (thai: string, pronunciation: string) => explainTones(thai, pronunciation)!.map(vowelNote);
+  expect(vowels('แสดง', 'sà dɛɛŋ')).toEqual([undefined, undefined]);
+  expect(vowels('ก็', 'kɔ̂ɔ')).toEqual([undefined]);
+  expect(vowels('เจ้า', 'câau')).toEqual([undefined]);
+  expect(vowels('ร้อย', 'rɔ́y')).toEqual([undefined]);
+});
+
+test('meaningNote', () => {
+  expect(meaningNote('ขาว', 'white', false)).toBe('ขาว means white.');
+  expect(meaningNote('ทาน', 'to eat', true)).toBe('ทาน also means to eat.');
+  expect(meaningNote('นานเท่าไหร่', 'how long?', false)).toBe('นานเท่าไหร่ means how long?');
+  expect(meaningNote('คน', 'classifier: people', false)).toBe('คน is a classifier for people.');
+  expect(meaningNote('ครับ', 'polite particle (male speaker)', false)).toBe('ครับ is a polite particle (male speaker).');
 });

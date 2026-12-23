@@ -41,7 +41,7 @@ const VOWEL_SOUND: Record<string, string> = {
 };
 /** Vowels written in the same place, so one typed for another reads as its own sound. */
 const VOWEL_PLACES = ['ิีึืุู', 'เแโ', 'ใไ', 'าะ'];
-const MARK_NAMES: Record<string, string> = { ...TONE_MARK_NAMES, '็': 'mai tai khu', '์': 'silent mark' };
+const MARK_NAMES: Record<string, string> = { ...TONE_MARK_NAMES, '็': 'mai tai khu', '์': 'silent mark', 'ๆ': 'repeat sign' };
 
 const isConsonant = (ch = '') => /[ก-ฮ]/.test(ch);
 const isVowelLetter = (ch = '') => /[ะ-ฺเ-ๅ็อวย]/.test(ch);
@@ -54,11 +54,15 @@ function splitVowel(s: SyllableTone): { vowel: string; glide: string } {
   return vowel ? { vowel, glide } : { vowel: run, glide: '' };
 }
 
-/** A syllable's vowel in words, e.g. "uu (long)". */
-export function vowelNote(s: SyllableTone): string {
+/** A syllable's vowel in words, e.g. "uu (long)", or nothing where it isn't said the way it's written (ก็, or the แ of แสดง). */
+export function vowelNote(s: SyllableTone): string | undefined {
   const { vowel } = splitVowel(s);
+  const long = /^(.)\1$/.test(vowel);
+  const asWritten = /^[เแ]/.test(s.thai) ? !/^aa?$/.test(vowel) : !/^[eɛə]/.test(vowel);
+  const lengthAsWritten = long ? !s.thai.includes('็') : vowel !== 'ɔ' || /[ะ็]/.test(s.thai);
+  if (!asWritten || !lengthAsWritten) return undefined;
   const unwritten = /^[ก-ฮ่-๋์]+$/.test(s.thai) && (s.hiddenA || vowel === 'o');
-  const length = /^(.)\1$/.test(vowel) ? 'long' : vowel.length === 1 ? 'short' : '';
+  const length = long ? 'long' : vowel.length === 1 ? 'short' : '';
   const about = [length, unwritten ? 'not written' : ''].filter(Boolean).join(', ');
   return about ? `${vowel} (${about})` : vowel;
 }
@@ -99,11 +103,19 @@ function letterRoles(correct: string, pronunciation: string | undefined): (Role 
         const ch = correct[k];
         if (k > i && isConsonant(ch)) {
           if (/^[ก-ฮ][ิุ]?์/.test(correct.slice(k, to))) at(k, 'silent', 'silent');
-          else if (shared && END_SOUND[ch] === end) {
+          else if (ch === 'ร' && s.thai.includes('รร')) {
+            // รร is one vowel, with an n of its own when nothing else ends the syllable.
+            if (end === 'n') shared = false;
+          } else if (shared && END_SOUND[ch] === end) {
             at(k, s.final || glide, 'end');
             shared = false;
           }
-        } else if (ch === 'ำ' ? vowel === 'a' && end === 'm' : VOWEL_SOUND[ch] === vowel) at(k, VOWEL_SOUND[ch], 'vowel');
+        } else if (ch === 'ำ') {
+          if (vowel === 'a' && end === 'm') at(k, 'am', 'vowel');
+        } else if (VOWEL_SOUND[ch] === vowel && !(ch === 'า' && s.thai[0] === 'เ')) {
+          // The า of เ-า is only part of that vowel, however it's said.
+          at(k, vowel, 'vowel');
+        }
       }
     } else shared = false;
     from = to;
@@ -116,8 +128,10 @@ type Edit = { typed?: number; correct?: number; swapped?: 'first' | 'second' };
 
 /** The fewest changes that turn one spelling into the other; two neighbours in the wrong order are one change. */
 function align(typed: string, correct: string): Edit[] {
-  // Between equally short ways, one that sets a vowel against a vowel wins over a vowel against a consonant.
-  const replace = (t: string, c: string) => (t === c ? 0 : kind(t) === kind(c) ? 100 : 101);
+  // Between equally short ways, the one that keeps the most letters wins (จัย for ใจ has its จ right), then one that sets
+  // letters against others that can sound the same, or at least a vowel against a vowel.
+  const soundsLike = (t: string, c: string) => [START_SOUND, END_SOUND].some((sounds) => sounds[t] && sounds[t] === sounds[c]);
+  const replace = (t: string, c: string) => (t === c ? 0 : soundsLike(t, c) ? 1010 : kind(t) === kind(c) ? 1011 : 1012);
   const swapped = (i: number, j: number) =>
     i > 1 && j > 1 && typed[i - 1] !== typed[i - 2] && typed[i - 1] === correct[j - 2] && typed[i - 2] === correct[j - 1];
   const cost: number[][] = [];
@@ -125,10 +139,10 @@ function align(typed: string, correct: string): Edit[] {
     cost.push([]);
     for (let j = 0; j <= correct.length; j++) {
       const ways = [i || j ? Infinity : 0];
-      if (i) ways.push(cost[i - 1][j] + 100);
-      if (j) ways.push(cost[i][j - 1] + 100);
+      if (i) ways.push(cost[i - 1][j] + 1000);
+      if (j) ways.push(cost[i][j - 1] + 1000);
       if (i && j) ways.push(cost[i - 1][j - 1] + replace(typed[i - 1], correct[j - 1]));
-      if (swapped(i, j)) ways.push(cost[i - 2][j - 2] + 100);
+      if (swapped(i, j)) ways.push(cost[i - 2][j - 2] + 1000);
       cost[i].push(Math.min(...ways));
     }
   }
@@ -137,9 +151,9 @@ function align(typed: string, correct: string): Edit[] {
   let j = correct.length;
   while (i || j) {
     if (i && j && cost[i][j] === cost[i - 1][j - 1] + replace(typed[i - 1], correct[j - 1])) edits.push({ typed: --i, correct: --j });
-    else if (swapped(i, j) && cost[i][j] === cost[i - 2][j - 2] + 100)
+    else if (swapped(i, j) && cost[i][j] === cost[i - 2][j - 2] + 1000)
       edits.push({ typed: --i, correct: --j, swapped: 'second' }, { typed: --i, correct: --j, swapped: 'first' });
-    else if (j && cost[i][j] === cost[i][j - 1] + 100) edits.push({ correct: --j });
+    else if (j && cost[i][j] === cost[i][j - 1] + 1000) edits.push({ correct: --j });
     else edits.push({ typed: --i });
   }
   return edits.reverse();
@@ -183,8 +197,10 @@ export function compareSpelling(typedRaw: string, word: Pick<Word, 'thai' | 'pro
       return START_SOUND[t];
     }
     if (role.place === 'end') {
-      // ย and ว can join the vowel, and with something new after it the letter may start a syllable instead.
-      return 'ยว'.includes(t) || (edits[n + 1] && !isOk(edits[n + 1])) ? undefined : END_SOUND[t];
+      // ย and ว can join the vowel, and unless the next letter typed is as it should be, this one may start a syllable instead.
+      const next = edits.slice(n + 1).find((e) => e.typed !== undefined);
+      const ends = !next || (isOk(next) && (next === edits[n + 1] || next.correct! >= role.to));
+      return ends && !'ยว'.includes(t) ? END_SOUND[t] : undefined;
     }
     const syllable = edits.slice(
       edits.findIndex((e) => e.correct === role.from),
@@ -229,4 +245,13 @@ export function compareSpelling(typedRaw: string, word: Pick<Word, 'thai' | 'pro
     })),
     notes,
   };
+}
+
+/** Says what the typed word means when it's a word too, e.g. "ขาว means white." */
+export function meaningNote(thai: string, english: string, sameAsAsked: boolean): string {
+  const uses = english.match(/^classifier: (.*)$/)?.[1];
+  // A word like ครับ has no meaning to give, only a job.
+  const job = uses ? `classifier for ${uses}` : /(particle|polite word|softening word)( \(|$)/.test(english) && english;
+  const says = job ? `is a ${job}` : `${sameAsAsked ? 'also ' : ''}means ${english}`;
+  return `${thai} ${says}${/[.?!]$/.test(english) ? '' : '.'}`;
 }

@@ -150,6 +150,8 @@ function candidatesFor(thai: string, from: number, r: Romanized): Candidate[] {
   for (let i = from; i < thai.length; i++) {
     const ch = thai[i];
     if (!isConsonant(ch) || !letters.includes(ch)) continue;
+    // A letter before a silenced one ends its syllable (the first ต of อาทิตย์ตก), unless a vowel in front starts one (เมล์).
+    if (/^[ก-ฮ][ก-ฮ]์/.test(thai.slice(i)) && !LEADING_VOWELS.includes(thai[i - 1] ?? '')) continue;
     let start = i;
     let leader: Candidate['leader'];
     if (r.onset !== 'h' && SONORANTS.includes(ch) && thai[i - 1] === 'ห' && i - 1 >= from) {
