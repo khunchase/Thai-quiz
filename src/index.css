@@ -85,7 +85,6 @@
   --font-sans: 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
   --font-thai: 'Kanit', 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
   --font-thai-looped: 'Sarabun', 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
-  --font-thai-book: 'Taviraj', 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
 }
 
 :root {
@@ -209,11 +208,6 @@ body {
 .font-thai-looped {
   --thai-line: 1.21em;
   font-family: var(--font-thai-looped);
-}
-
-.font-thai-book {
-  --thai-line: 1.1em;
-  font-family: var(--font-thai-book);
 }
 
 ::-webkit-scrollbar {
