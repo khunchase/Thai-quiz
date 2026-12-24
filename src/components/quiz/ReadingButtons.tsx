@@ -1,14 +1,13 @@
 import type { ReactNode } from 'react';
-import { singleThaiFontClass, THAI_FONT_STYLES, useSettingsStore, type ThaiFontStyle } from '../../stores/settings-store';
+import { singleThaiFontClass, useSettingsStore } from '../../stores/settings-store';
 import { SpaceIcon } from '../ui/icons';
-
-const FONT_LABEL: Record<ThaiFontStyle, string> = { looped: 'traditional', book: 'old book', loopless: 'modern' };
 
 /** How Thai is shown everywhere: its tone colors and the spaces between words on or off, and the font. */
 export function ReadingButtons({ className = '' }: { className?: string }) {
   const { toneColors, wordSpaces, thaiFontStyle } = useSettingsStore((s) => s.settings);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
-  const next = THAI_FONT_STYLES[(THAI_FONT_STYLES.indexOf(thaiFontStyle) + 1) % THAI_FONT_STYLES.length];
+  // Anything but loopless shows as looped, the old book style (Taviraj) included.
+  const other = thaiFontStyle === 'loopless' ? 'looped' : 'loopless';
   return (
     <div className={`shrink-0 flex ${className}`}>
       <ReadingButton label="Tone colors" pressed={toneColors} onClick={() => updateSettings({ toneColors: !toneColors })}>
@@ -21,8 +20,8 @@ export function ReadingButtons({ className = '' }: { className?: string }) {
         <SpaceIcon className={`w-[18px] h-[18px] ${wordSpaces ? 'text-txt-primary [stroke-width:2.8]' : ''}`} />
       </ReadingButton>
       {/* Drawn the way a tap would draw it. */}
-      <ReadingButton label={`Show Thai in ${FONT_LABEL[next]} letters`} onClick={() => updateSettings({ thaiFontStyle: next })}>
-        <span className={`text-lg font-medium ${singleThaiFontClass(next)}`}>พ</span>
+      <ReadingButton label={`Show Thai in ${other === 'looped' ? 'traditional' : 'modern'} letters`} onClick={() => updateSettings({ thaiFontStyle: other })}>
+        <span className={`text-lg font-medium ${singleThaiFontClass(other)}`}>พ</span>
       </ReadingButton>
     </div>
   );
