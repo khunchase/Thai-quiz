@@ -35,7 +35,7 @@ export interface SyllableTone {
    * ส of สนุก, lends this syllable its class.
    */
   ledBy?: string;
-  /** True when the syllable ends in a short a that isn't written (ส in สบาย). */
+  /** True when the syllable ends in a short a that isn't written (ส in สบาย, เส in เสมอ). */
   hiddenA: boolean;
   /** The second letter of a true cluster, e.g. ร in ครอบ. */
   clusterWith?: string;
@@ -213,7 +213,7 @@ export function explainTones(thaiRaw: string, pronunciation: string | undefined)
   const spans = chosen.map((c, s) => thai.slice(c.start, s + 1 < chosen.length ? chosen[s + 1].start : thai.length));
   const hiddenA = (s: number) => {
     const base = sylls[s].normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    return /a$/.test(base) && !/aa$/.test(base) && /^[ก-ฮ]+$/.test(spans[s]);
+    return /a$/.test(base) && !/aa$/.test(base) && /^[เแโ]?[ก-ฮ]+$/.test(spans[s]);
   };
   const result = chosen.map((c, s): SyllableTone => {
     const r = roms[s];
@@ -224,28 +224,38 @@ export function explainTones(thaiRaw: string, pronunciation: string | undefined)
       | ToneMark
       | undefined;
     let cls: ConsonantClass = c.leader === 'ห' ? 'high' : c.leader === 'อ' ? 'mid' : consonantClass(thai[c.index]);
+    const tone = toneOf(sylls[s]);
     let ledBy: string | undefined;
-    if (!c.leader && !r.clusterSound && s > 0 && SONORANTS.includes(thai[c.index]) && c.start === c.index) {
+    // Its own class comes first: a letter in front only counts as leading it when that's what explains the tone
+    // (ลาด in ตลาด is low because of ต, but ยาน in จักรยาน is mid by itself).
+    if (
+      !c.leader &&
+      !r.clusterSound &&
+      s > 0 &&
+      SONORANTS.includes(thai[c.index]) &&
+      ruleTone(cls, mark, r.live, r.longVowel) !== tone
+    ) {
       const prev = chosen[s - 1];
       const prevCls = consonantClass(thai[prev.index]);
       const prevRom = roms[s - 1];
       const prevBase = sylls[s - 1].normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       // The led syllable needs a long vowel or a final (นุ of อนุ isn't led),
-      // and the leader is a lone consonant (ส of สนุก) or a cluster (ปร of ประวัติ).
-      const leaderShape = prevRom.clusterSound ? /^[ก-ฮ]{2}ะ?$/ : /^[ก-ฮ]$/;
+      // and the leader is a lone consonant (ส of สนุก), which may have the led syllable's vowel in front (เส of เสมอ),
+      // or a cluster (ปร of ประวัติ).
+      const leaderShape = prevRom.clusterSound ? /^[ก-ฮ]{2}ะ?$/ : /^[เแโ]?[ก-ฮ]$/;
       if (
         prevCls !== 'low' &&
         !prev.leader &&
         (r.final !== '' || r.live || spans[s].endsWith('ะ')) &&
         leaderShape.test(spans[s - 1]) &&
         /a$/.test(prevBase) &&
-        !prevRom.final
+        !prevRom.final &&
+        ruleTone(prevCls, mark, r.live, r.longVowel) === tone
       ) {
         ledBy = thai[prev.index];
         cls = prevCls;
       }
     }
-    const tone = toneOf(sylls[s]);
     const rt = ruleTone(cls, mark, r.live, r.longVowel);
     return {
       thai: span,
