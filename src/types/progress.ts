@@ -15,11 +15,14 @@ export interface ReviewState {
   seenSentences?: Record<string, number>;
 }
 
+/** The question's type, or 'said' for a typed one answered by speaking. */
+export type AnswerType = QuestionType | 'said';
+
 /** A question answered wrong the first time it was asked. The names are short because hundreds are saved. */
 export interface Mistake {
   /** The word, by the id its progress is saved under. */
   w: string;
-  t: QuestionType;
+  t: AnswerType;
   /** For an Order question, whose progress is its grammar point's: the word the sentence is for. */
   o?: string;
   /**
@@ -31,7 +34,7 @@ export interface Mistake {
 }
 
 /** How many questions of each type were asked, and how many of those were right. */
-export type FirstTryCounts = Partial<Record<QuestionType, [asked: number, right: number]>>;
+export type FirstTryCounts = Partial<Record<AnswerType, [asked: number, right: number]>>;
 
 export interface DailyLogEntry {
   date: string;

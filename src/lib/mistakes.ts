@@ -1,12 +1,11 @@
-import type { DailyLogEntry, FirstTryCounts, Mistake } from '../types/progress';
-import type { QuestionType } from '../types/quiz';
+import type { AnswerType, DailyLogEntry, FirstTryCounts, Mistake } from '../types/progress';
 
 /** The whole log is sent on every sync, so the list can't grow for ever. */
 const MAX_MISTAKES = 500;
 
 /** A question answered for the first time, as opposed to a missed one asked again. */
 export interface FirstTry {
-  type: QuestionType;
+  type: AnswerType;
   /** See `Mistake.a`. */
   answer?: string;
   /** See `Mistake.o`. */
@@ -49,7 +48,7 @@ export function joinMistakes(a: Mistake[] = [], b: Mistake[] = []): Mistake[] {
 /** For each question type, the side that asked more. Never a sum: both sides may hold the same answers. */
 export function joinFirstTries(a: FirstTryCounts = {}, b: FirstTryCounts = {}): FirstTryCounts {
   const joined = { ...a };
-  for (const [type, theirs] of Object.entries(b) as [QuestionType, [number, number]][]) {
+  for (const [type, theirs] of Object.entries(b) as [AnswerType, [number, number]][]) {
     const mine = joined[type];
     if (!mine || (theirs[0] - mine[0] || theirs[1] - mine[1]) > 0) joined[type] = theirs;
   }

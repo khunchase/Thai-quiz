@@ -22,9 +22,9 @@ export function scoreId({ word, orderSentence }: QuizQuestion): string {
 }
 
 /** What to log for a question's first answer; an Order question's says which word the sentence is for. */
-export function firstTryOf(question: QuizQuestion, answer?: string): FirstTry {
+export function firstTryOf(question: QuizQuestion, answer?: string, spoken = false): FirstTry {
   const { type, word } = question;
-  return { type, answer, ...(scoreId(question) !== word.id && { orderWord: word.id }) };
+  return { type: spoken ? 'said' : type, answer, ...(scoreId(question) !== word.id && { orderWord: word.id }) };
 }
 
 /** The grammar points among these ids of progress. */

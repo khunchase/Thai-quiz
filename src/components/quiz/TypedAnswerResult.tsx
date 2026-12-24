@@ -18,17 +18,19 @@ const NOTES_SHOWN = 4;
 
 interface Props {
   word: Word;
-  /** What was typed, when it was wrong. */
+  /** What was typed, or heard, when it was wrong. */
   typed?: string;
+  /** Dictation wrote it, so its spelling isn't the learner's. */
+  spoken?: boolean;
   correct: boolean;
 }
 
 /** What shows once a typed answer is checked: the word, how the typed spelling differs, and why it's spelled that way. */
-export function TypedAnswerResult({ word, typed, correct }: Props) {
+export function TypedAnswerResult({ word, typed, spoken = false, correct }: Props) {
   const top = useRef<HTMLDivElement>(null);
   const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
   const lookup = useWordLookup();
-  const comparison = useMemo(() => (typed ? compareSpelling(typed, word) : null), [typed, word]);
+  const comparison = useMemo(() => (typed && !spoken ? compareSpelling(typed, word) : null), [typed, spoken, word]);
   const syllables = useMemo(() => (correct ? null : explainTones(word.thai, word.pronunciation)), [correct, word]);
   const example = examplesOf(word)[0];
   /** A word of the example, tapped to see its card. */
@@ -52,7 +54,7 @@ export function TypedAnswerResult({ word, typed, correct }: Props) {
       <div ref={top} className="flex flex-col gap-2">
         {typed && (
           <div className={`rounded-lg border px-4 py-2 ${ANSWER_STYLE.wrong}`}>
-            <RowTitle mark="wrong">You typed</RowTitle>
+            <RowTitle mark="wrong">{spoken ? 'Heard' : 'You typed'}</RowTitle>
             {comparison ? (
               <Letters letters={comparison.letters} side="typed" thaiFont={thaiFont} />
             ) : (
