@@ -7,7 +7,7 @@ import { GhostButton } from '../ui/Button';
 import { AnswerRow } from './AnswerRow';
 import { answerState, spokenResult } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
-import { TappableSentence, ToneColoredSentence, WithThai } from './ThaiWord';
+import { SentenceRomanization, TappableSentence, ToneColoredSentence, WithThai } from './ThaiWord';
 import { WordPopup } from './WordBreakdown';
 
 interface Props extends ExerciseFrame {
@@ -52,13 +52,15 @@ export function ReplyQuestion({ question, onAnswered, ...frame }: Props) {
         label: 'Hint: show what they said',
         content: (
           <div className="flex flex-col gap-5 pt-4 pb-6 text-center">
-            {(answered ? [line, answer] : [line]).map(({ thai, romanization, english }) => (
-              <div key={thai}>
+            {(answered ? [line, answer] : [line]).map((sentence) => (
+              <div key={sentence.thai}>
                 <div className={`${thaiFont} text-2xl leading-normal`}>
-                  <ToneColoredSentence text={thai} />
+                  <ToneColoredSentence text={sentence.thai} />
                 </div>
-                <div className="text-[15px] text-txt-secondary">{romanization}</div>
-                <div className="mt-1 text-lg">{english}</div>
+                <div className="text-[15px] text-txt-secondary">
+                  <SentenceRomanization sentence={sentence} />
+                </div>
+                <div className="mt-1 text-lg">{sentence.english}</div>
               </div>
             ))}
           </div>
@@ -69,7 +71,7 @@ export function ReplyQuestion({ question, onAnswered, ...frame }: Props) {
         <div className="text-[15px] leading-5 text-txt-secondary">{situation}</div>
         <div className={`${thaiFont} pt-1 text-[28px] font-medium leading-normal`}>
           {answered ? (
-            <TappableSentence colored text={line.thai} english={line.english} onOpen={setPeek} />
+            <TappableSentence text={line.thai} english={line.english} onOpen={setPeek} />
           ) : (
             <ToneColoredSentence text={line.thai} />
           )}

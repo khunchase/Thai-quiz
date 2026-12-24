@@ -80,7 +80,28 @@ export function tappablePieces(pieces: SentencePiece[], lookup: WordLookup, engl
   return out;
 }
 
-/** The same for an example sentence of `headword`, which opens that word itself. `split` cuts a text into pieces. */
+/** Cards of two words where a ๆ repeats only the second: ตอนเด็กๆ is tɔɔn dèk dèk. */
+const LAST_WORD_TWICE: Record<string, { thai: string; pronunciation: string }> = {
+  ตอนเด็ก: { thai: 'เด็ก', pronunciation: 'dèk' },
+  คนเยอะ: { thai: 'เยอะ', pronunciation: 'yə́' },
+  เส้นเล็ก: { thai: 'เล็ก', pronunciation: 'lék' },
+  เด็กเล็ก: { thai: 'เล็ก', pronunciation: 'lék' },
+};
+
+/** How a sentence is said, word by word with tone marks; null when it has a word whose sound nobody knows. */
+export function sentenceSounds(pieces: TappablePiece[]): { thai: string; pronunciation: string }[] | null {
+  const sounds: { thai: string; pronunciation: string }[] = [];
+  for (const { thai, word, repeated, ...piece } of pieces) {
+    if (!/[\p{L}\p{N}]/u.test(thai)) continue;
+    const pronunciation = word?.pronunciation ?? piece.pronunciation;
+    if (!pronunciation) return null;
+    sounds.push({ thai, pronunciation });
+    if (repeated) sounds.push(LAST_WORD_TWICE[thai] ?? { thai, pronunciation });
+  }
+  return sounds;
+}
+
+/** Gives each piece of an example sentence of `headword` the word it opens, the headword itself included. `split` cuts a text into pieces. */
 export function examplePieces(
   { thai, english }: { thai: string; english: string },
   headword: Word,

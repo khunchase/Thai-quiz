@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { OTHER_MEANINGS, SENTENCE_WORDS } from '../data/sentence-words';
+import { examplesOf, withExampleSentence } from '../data/example-sentences';
+import { REPLIES } from '../data/replies';
 import { STARTER_WORDS } from '../data/starter-words';
 import { buildToneDictionary, sentencePieces } from './sentence-tones';
-import { buildWordLookup, examplePieces, tappablePieces } from './word-lookup';
+import { buildWordLookup, examplePieces, sentenceSounds, tappablePieces } from './word-lookup';
 
 const dict = buildToneDictionary(STARTER_WORDS);
 const lookup = buildWordLookup(STARTER_WORDS);
@@ -74,5 +76,28 @@ describe('examplePieces', () => {
 
   it('marks it inside a longer word when it never stands alone', () => {
     expect(example('ใบไม้ร่วง', 'ใบ')).toEqual(['[ใบ]', 'ไม้', 'ร่วง']);
+  });
+});
+
+describe('sentenceSounds', () => {
+  const said = (text: string) => sentenceSounds(tap(text))?.map((s) => s.pronunciation).join(' ');
+
+  it('gives the tone marks, says a ๆ word twice and skips spaces', () => {
+    expect(said('เด็กอาเจียนหลังกินข้าว')).toBe('dèk aa ciian lǎŋ kin khâau');
+    expect(said('ตอนเด็กๆ ไปบ่อยๆ')).toBe('tɔɔn dèk dèk pai bɔ̀ɔy bɔ̀ɔy');
+    expect(sentenceSounds([{ thai: 'ไป', pronunciation: 'pai' }, { thai: 'ตระหนก' }])).toBeNull();
+  });
+
+  it('knows every example and reply, and repeats as much for a ๆ as they do', () => {
+    const letters = (text: string) => text.normalize('NFD').replace(/\p{M}|[^\p{L}]/gu, '').replace(/y/g, 'i').replace(/w/g, 'u').replace(/(.)\1+/g, '$1');
+    const sentences = [
+      ...STARTER_WORDS.flatMap((w) => examplesOf(withExampleSentence(w)).map((e) => ({ ...e, pieces: examplePieces(e, w, split, lookup) }))),
+      ...REPLIES.flatMap((r) => [r.line, r.answer]).map((e) => ({ ...e, pieces: tap(e.thai, e.english) })),
+    ];
+    const wrong = sentences.filter(({ thai, romanization, pieces }) => {
+      const sounds = sentenceSounds(pieces);
+      return !sounds || (thai.includes('ๆ') && letters(sounds.map((s) => s.pronunciation).join('')) !== letters(romanization));
+    });
+    expect(wrong.map((s) => s.thai)).toEqual([]);
   });
 });

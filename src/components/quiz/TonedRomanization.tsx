@@ -11,12 +11,14 @@ interface Props {
   pronunciation: string;
   /** Draws each syllable's pitch line under it, centred in the space given. */
   lines?: boolean;
-  size?: 'lg' | 'sm';
+  /** 'inherit' is for running text, without lines. */
+  size?: 'lg' | 'sm' | 'inherit';
 }
 
 const SIZES = {
   lg: { text: 'text-[22px] leading-7 font-medium', gap: 'gap-x-4 gap-y-2', syllable: 'min-w-12 gap-1', line: 'w-12 h-5' },
   sm: { text: 'text-base leading-5', gap: 'gap-x-3 gap-y-1', syllable: 'min-w-8 gap-0.5', line: 'w-8 h-3.5' },
+  inherit: { text: '', gap: '', syllable: '', line: '' },
 };
 
 /**

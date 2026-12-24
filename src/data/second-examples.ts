@@ -905,7 +905,7 @@ export const SECOND_EXAMPLES: Record<string, [string, string, string]> = {
   'animal-monkey': ['อย่าให้อาหารลิงนะ เดี๋ยวมันกัด', 'yaa hai aa haan liŋ na diiau man kat', "Don't feed the monkeys, or they'll bite."],
   'animals-horse': ['ม้าตัวสีดำวิ่งเร็วกว่าตัวสีขาว', 'maa tuua sii dam wiŋ rew kwaa tuua sii khaau', 'The black horse runs faster than the white one.'],
   'animals-mouse': ['แมวบ้านนี้จับหนูไม่เป็น', 'mɛɛw baan nii cap nuu mai pen', "The cat in this house doesn't know how to catch mice."],
-  'animals-frog': ['ตอนเด็กๆ พ่อพาพวกเราไปจับกบในนา', 'tɔɔn dek tɔɔn dek phɔɔ phaa phuuak rau pai cap kop nai naa', 'When we were kids, Dad took us to catch frogs in the rice fields.'],
+  'animals-frog': ['ตอนเด็กๆ พ่อพาพวกเราไปจับกบในนา', 'tɔɔn dek dek phɔɔ phaa phuuak rau pai cap kop nai naa', 'When we were kids, Dad took us to catch frogs in the rice fields.'],
   'animals-turtle': ['เต่าทะเลขึ้นมาวางไข่บนหาดนี้ทุกปี', 'tau tha lee khɯn maa waaŋ khai bon haat nii thuk pii', 'Sea turtles come up to lay eggs on this beach every year.'],
   'animals-bee': ['ผึ้งบินจากดอกไม้ดอกหนึ่งไปอีกดอกหนึ่งเพื่อหาน้ำหวาน', 'phɯŋ bin caak dɔɔk mai dɔɔk nɯŋ pai iik dɔɔk nɯŋ phɯɯa haa naam waan', 'Bees fly from one flower to another to look for nectar.'],
   'animals-animal': ['สัตว์อะไรตัวใหญ่ที่สุดในโลก', 'sat a rai tuua yai thii sut nai look', 'What is the biggest animal in the world?'],
