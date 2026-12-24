@@ -8,6 +8,7 @@ import { orderPicker, pointIds, scoreId, type OrderPick } from './grammar-points
 import type { PausableType } from './question-pause';
 import {
   LISTEN_ITEM_PREFIX,
+  SAY_ITEM_PREFIX,
   TYPE_ITEM_PREFIX,
   buildOrderQuestion,
   buildQuestions,
@@ -73,9 +74,9 @@ interface RoundPicks {
 }
 
 /** What Continue asks with a score apart from the word's own. */
-const OWN_SCORE_PREFIXES = [LISTEN_ITEM_PREFIX, TYPE_ITEM_PREFIX];
+const OWN_SCORE_PREFIXES = [LISTEN_ITEM_PREFIX, TYPE_ITEM_PREFIX, SAY_ITEM_PREFIX];
 
-/** The word's own id, whether it was asked by ear, typed or on sight. A grammar point isn't a word, so its id stays as it is. */
+/** The word's own id, whether it was asked by ear, typed, spoken or on sight. A grammar point isn't a word, so its id stays as it is. */
 export function baseId(id: string): string {
   const prefix = OWN_SCORE_PREFIXES.find((p) => id.startsWith(p)) ?? '';
   return id.slice(prefix.length);

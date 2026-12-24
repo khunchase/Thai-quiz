@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Grade, QuizQuestion } from '../../types/quiz';
 import { GRAMMAR_POINTS } from '../../data/grammar-points';
 import type { GrammarTag } from '../../data/word-order';
-import { GRADE_KNOWN, type ScheduleOptions } from '../../lib/srs';
+import { GRADE_KNOWN } from '../../lib/srs';
 import { retryQuestion } from '../../lib/daily-quiz';
 import { todayKey } from '../../lib/date-utils';
 import { firstTryOf, scoreId } from '../../lib/grammar-points';
@@ -11,7 +11,7 @@ import { isCard, passCards, replaceQuestion } from '../../lib/new-word-cards';
 import { drillTitle, type DrillMode } from '../../lib/practice-modes';
 import { askedIds, baseId, buildRound, skipType, spareQuestion } from '../../lib/practice-round';
 import { pauseQuestions, type PausableType } from '../../lib/question-pause';
-import { LISTEN_ITEM_PREFIX, TYPE_ITEM_PREFIX, generateQuiz } from '../../lib/quiz-generator';
+import { LISTEN_ITEM_PREFIX, TYPE_ITEM_PREFIX, generateQuiz, sayId } from '../../lib/quiz-generator';
 import { mixReplies } from '../../lib/replies';
 import { askedSentenceKey } from '../../lib/seen-sentences';
 import { hasThaiVoice, stopSpeaking } from '../../lib/speech';
@@ -25,7 +25,7 @@ import { useQuizActive } from '../../stores/navigation-store';
 import { displayedStreak, useProgressStore, type SavedAnswer } from '../../stores/progress-store';
 import { useSettingsStore } from '../../stores/settings-store';
 import { DailyQuiz } from '../quiz/DailyQuiz';
-import { QuestionRenderer } from '../quiz/QuestionRenderer';
+import { QuestionRenderer, type AnswerOptions } from '../quiz/QuestionRenderer';
 import { AccentButton } from '../ui/Button';
 import { RoundCard } from './RoundCard';
 import { StreakNote } from './StreakNote';
@@ -138,14 +138,14 @@ export function PracticeSession({ mode, point, onExit }: Props) {
     play(nextQuestions(stage === 'daily-set' ? undefined : askedIds(questions)));
   }
 
-  function handleAnswered(grade: Grade, correct: boolean, answer?: string, options?: ScheduleOptions) {
+  function handleAnswered(grade: Grade, correct: boolean, answer?: string, { spoken, ...options }: AnswerOptions = {}) {
     const question = questions[index];
     // "Can't speak now" is no mistake, though it does bring the word back sooner.
     const cantSpeak = question.type === 'speak' && !answer;
-    const saved = recordAnswer(scoreId(question), grade, correct, {
+    const saved = recordAnswer(spoken ? sayId(question.word.id) : scoreId(question), grade, correct, {
       ...options,
       sentence: askedSentenceKey(question),
-      firstTry: retrying || cantSpeak ? undefined : firstTryOf(question, answer),
+      firstTry: retrying || cantSpeak ? undefined : firstTryOf(question, answer, spoken),
       replaces: given ?? undefined,
     });
     if (!given) markAnswer();

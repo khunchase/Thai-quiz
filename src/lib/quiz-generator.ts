@@ -18,6 +18,14 @@ export const LISTEN_ITEM_PREFIX = 'listen:';
 /** Prefix for typing progress, so a typed answer never changes how well the word is known on sight. */
 export const TYPE_ITEM_PREFIX = 'type:';
 
+/** Prefix for typed questions answered by speaking: saying a word doesn't prove the learner can spell it. */
+export const SAY_ITEM_PREFIX = 'say:';
+
+/** The id a typed question's answer is saved under when it was spoken. */
+export function sayId(typedId: string): string {
+  return SAY_ITEM_PREFIX + typedId.slice(TYPE_ITEM_PREFIX.length);
+}
+
 export interface GenerateQuizOptions {
   words: Word[];
   reviewStates: Record<string, ReviewState>;
@@ -64,7 +72,7 @@ export function classifyWords(words: Word[], reviewStates: Record<string, Review
 export function selectSessionWords(options: GenerateQuizOptions): Word[] {
   const { words, reviewStates, sessionLength, excludeWordIds = [], forceType } = options;
   const pool = words.filter((w) => !excludeWordIds.includes(w.id));
-  const { reviews, unseen, learning } = classifyWords(pool, reviewStates);
+  const { reviews, unseen, learning } = classifyWords(pool, forceType === 'typed' ? typingStates(reviewStates) : reviewStates);
 
   const reviewSlots = Math.ceil(sessionLength * MAX_REVIEW_SHARE);
   const due = shuffle(reviews);
@@ -313,14 +321,33 @@ export function typingQuizWords(words: Word[]): Word[] {
 }
 
 /**
+ * The scores typed questions are picked by: for each word the latest of typing and speaking, or a word that's always
+ * spoken would come straight back. One learned by speaking alone counts as never typed, so it comes last, not never.
+ */
+export function typingStates(reviewStates: Record<string, ReviewState>, now = Date.now()): Record<string, ReviewState> {
+  const states = { ...reviewStates };
+  for (const [id, said] of Object.entries(reviewStates)) {
+    if (!id.startsWith(SAY_ITEM_PREFIX)) continue;
+    const typeId = TYPE_ITEM_PREFIX + id.slice(SAY_ITEM_PREFIX.length);
+    const typed = reviewStates[typeId];
+    if (isFullyLearned(typed, now) && isFullyLearned(said, now)) continue;
+    if ((typed?.lastReviewedAt ?? 0) > (said.lastReviewedAt ?? 0)) continue;
+    if (isFullyLearned(said, now)) delete states[typeId];
+    else states[typeId] = said;
+  }
+  return states;
+}
+
+/**
  * The words to type outside the Typing quiz: only ones known on sight. Due for typing first, then still being
  * learned, then never typed. Words due for review on sight go last, so typing doesn't hold those reviews back.
  */
 export function wordsToType(words: Word[], reviewStates: Record<string, ReviewState>, now = Date.now()): Word[] {
   const typeable = typeableIds(words);
   const known = words.filter((w) => typeable.has(w.id) && isKnown(reviewStates[w.id], now));
+  const states = typingStates(reviewStates, now);
   const rank = (list: Word[]) => {
-    const { reviews, learning, unseen } = classifyWords(typingQuizWords(list), reviewStates, now);
+    const { reviews, learning, unseen } = classifyWords(typingQuizWords(list), states, now);
     return [...shuffle(reviews), ...shuffle(learning), ...shuffle(unseen)];
   };
   const dueOnSight = (w: Word) => isDue(reviewStates[w.id], now);

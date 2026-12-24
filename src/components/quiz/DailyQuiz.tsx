@@ -4,9 +4,10 @@ import { firstTryOf, scoreId } from '../../lib/grammar-points';
 import { isCard } from '../../lib/new-word-cards';
 import { baseId, spareQuestion } from '../../lib/practice-round';
 import { pauseQuestions, type PausableType } from '../../lib/question-pause';
+import { sayId } from '../../lib/quiz-generator';
 import { askedSentenceKey } from '../../lib/seen-sentences';
 import { hasThaiVoice } from '../../lib/speech';
-import { GRADE_KNOWN, gradeForMultipleChoice, type ScheduleOptions } from '../../lib/srs';
+import { GRADE_KNOWN, gradeForMultipleChoice } from '../../lib/srs';
 import { openDailySet } from '../../lib/use-daily-set';
 import { roundOptions } from '../../lib/use-learner';
 import { usePracticeClock } from '../../lib/use-practice-clock';
@@ -20,7 +21,7 @@ import { StreakNote } from '../practice/StreakNote';
 import { AccentButton, GhostButton } from '../ui/Button';
 import { ProgressBar } from '../ui/ProgressBar';
 import type { MissedPairs } from './MatchQuestion';
-import { QuestionRenderer } from './QuestionRenderer';
+import { QuestionRenderer, type AnswerOptions } from './QuestionRenderer';
 
 interface Props {
   onExit: () => void;
@@ -89,11 +90,11 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
     else saveIfFinished();
   }
 
-  function handleAnswered(grade: Grade, correct: boolean, answer?: string, options?: ScheduleOptions) {
-    const saved = recordAnswer(scoreId(question), grade, correct, {
+  function handleAnswered(grade: Grade, correct: boolean, answer?: string, { spoken, ...options }: AnswerOptions = {}) {
+    const saved = recordAnswer(spoken ? sayId(question.word.id) : scoreId(question), grade, correct, {
       ...options,
       sentence: askedSentenceKey(question),
-      firstTry: retrying ? undefined : firstTryOf(question, answer),
+      firstTry: retrying ? undefined : firstTryOf(question, answer, spoken),
       replaces: given?.saved,
     });
     // A swipe replaces the word's grade only: right or wrong, the set has already counted it.

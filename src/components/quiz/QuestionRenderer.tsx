@@ -15,10 +15,15 @@ import { MatchQuestion, type MissedPairs } from './MatchQuestion';
 import { LetterClassQuestion } from './LetterClassQuestion';
 import { NewWordCard } from './NewWordCard';
 
+export interface AnswerOptions extends ScheduleOptions {
+  /** A typed question was answered by speaking, which has a score of its own. */
+  spoken?: boolean;
+}
+
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
   /** Called as soon as it's answered, and again when a swipe or another try replaces that result. */
-  onAnswered: (grade: Grade, correct: boolean, userAnswer?: string, options?: ScheduleOptions) => void;
+  onAnswered: (grade: Grade, correct: boolean, userAnswer?: string, options?: AnswerOptions) => void;
   onMarkWord?: (wordId: string, grade: Grade, correct: boolean) => void;
   /** The learner can't listen, or type, now. */
   onCantNow: (type: PausableType) => void;

@@ -37,6 +37,10 @@ account or backend required.
   met before. Each Continue round also has two typed questions, for words you
   already know on sight. Typing has its own score, so a typed answer never
   changes the word's own percentage.
+  **Say it**, beside the typing, answers with the mic of the phone's Thai
+  keyboard instead. A word that sounds the same counts as right, the first miss
+  is free in case it misheard, and speaking has a score of its own. Typed
+  questions are picked by whichever of the two was used last.
   **Can't type now** skips it and leaves typed questions out of Continue and
   new daily sets for 30 minutes. They're also left out when the question
   direction is Thai → English.
