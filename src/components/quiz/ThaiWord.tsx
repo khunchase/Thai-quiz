@@ -1,9 +1,11 @@
-import { Fragment, useMemo, type ReactNode } from 'react';
+import { Fragment, useContext, useMemo, type ReactNode } from 'react';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { explainTones } from '../../lib/tone';
-import { examplePieces, tappablePieces } from '../../lib/word-lookup';
-import type { Word } from '../../types/word';
+import { examplePieces, sentenceSounds, tappablePieces } from '../../lib/word-lookup';
+import type { ExampleSentence, Word } from '../../types/word';
 import { TONE_LABEL, TONE_STYLE } from './tone-style';
+import { TonedRomanization } from './TonedRomanization';
+import { TonesHidden } from './tones-hidden';
 import { useSentenceTones } from './use-sentence-tones';
 import { useWordLookup } from './use-word-lookup';
 
@@ -111,26 +113,46 @@ export function ToneColoredSentence({ text }: { text: string }) {
   );
 }
 
+function useTappablePieces(text: string, english: string, headword?: Word) {
+  const split = useSentenceTones();
+  const lookup = useWordLookup();
+  return useMemo(
+    () => (headword ? examplePieces({ thai: text, english }, headword, split, lookup) : tappablePieces(split(text), lookup, english)),
+    [split, lookup, text, english, headword]
+  );
+}
+
+/** How a sentence is said, with tone marks and colors; plain while the tones are the question, or when one of its words isn't known. */
+export function SentenceRomanization({ sentence, headword }: { sentence: ExampleSentence; headword?: Word }) {
+  const hidden = useContext(TonesHidden);
+  const pieces = useTappablePieces(sentence.thai, sentence.english, headword);
+  const sounds = useMemo(() => (hidden ? null : sentenceSounds(pieces)), [hidden, pieces]);
+  if (!sounds) return <>{sentence.romanization}</>;
+  return (
+    <>
+      {sounds.map(({ thai, pronunciation }, i) => (
+        <Fragment key={i}>
+          {i > 0 && ' '}
+          <TonedRomanization text={thai} pronunciation={pronunciation} size="inherit" />
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 interface TappableSentenceProps {
   text: string;
   /** The whole sentence in English, which tells apart words with the same spelling. */
   english: string;
-  /** For a sentence that shows tone colors, when they're on. */
-  colored?: boolean;
   /** The word the sentence is an example of: it stands out from the rest. */
   headword?: Word;
   onOpen: (word: Word) => void;
 }
 
 /** A Thai sentence whose words open their cards. */
-export function TappableSentence({ text, english, colored = false, headword, onOpen }: TappableSentenceProps) {
-  const split = useSentenceTones();
-  const lookup = useWordLookup();
+export function TappableSentence({ text, english, headword, onOpen }: TappableSentenceProps) {
   const whole = useWholeWord();
-  const pieces = useMemo(
-    () => (headword ? examplePieces({ thai: text, english }, headword, split, lookup) : tappablePieces(split(text), lookup, english)),
-    [split, lookup, text, english, headword]
-  );
+  const pieces = useTappablePieces(text, english, headword);
   return (
     <>
       {pieces.map(({ thai, pronunciation, word, repeated }, i) => (
@@ -138,7 +160,7 @@ export function TappableSentence({ text, english, colored = false, headword, onO
           <Gap left={pieces[i - 1]?.thai} right={thai} />
           {word ? (
             <SentenceWord onOpen={() => onOpen(word)} className={`${whole(thai)} ${word === headword ? 'text-txt-primary font-semibold' : ''}`}>
-              {colored ? <ToneColoredThai text={thai} pronunciation={pronunciation} /> : thai}
+              <ToneColoredThai text={thai} pronunciation={pronunciation} />
               {repeated && 'ๆ'}
             </SentenceWord>
           ) : (

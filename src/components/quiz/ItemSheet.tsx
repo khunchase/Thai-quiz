@@ -11,7 +11,7 @@ import { ChevronDownIcon, CloseIcon } from '../ui/icons';
 import { AudioButton } from './AudioButton';
 import { ReadingButtons } from './ReadingButtons';
 import { BreakdownHeadword, WordPopup, WordSections } from './WordBreakdown';
-import { TappableSentence } from './ThaiWord';
+import { SentenceRomanization, TappableSentence } from './ThaiWord';
 import { ClassifierNote } from './ClassifierNote';
 import { examplesOf } from '../../data/example-sentences';
 import { PosTag } from './PosTag';
@@ -289,7 +289,9 @@ export function ExampleLine({ word, example, onOpen }: { word: Word; example: Ex
         <div className={`${singleThaiFontClass(fontStyle)} text-2xl leading-normal text-txt-secondary`}>
           <TappableSentence text={example.thai} english={example.english} headword={word} onOpen={onOpen} />
         </div>
-        <div className="text-txt-secondary text-[15px] leading-5 mt-1">{example.romanization}</div>
+        <div className="text-txt-secondary text-[15px] leading-5 mt-1">
+          <SentenceRomanization sentence={example} headword={word} />
+        </div>
         <div className="text-base mt-1">{example.english}</div>
       </div>
       <AudioButton text={example.thai} />

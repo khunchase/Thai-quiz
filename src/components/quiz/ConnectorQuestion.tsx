@@ -77,7 +77,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
   }
 
   const clause = (text: string) =>
-    answered ? <TappableSentence colored text={text} english={english} onOpen={openWord} /> : <ToneColoredSentence text={text} />;
+    answered ? <TappableSentence text={text} english={english} onOpen={openWord} /> : <ToneColoredSentence text={text} />;
 
   return (
     <ExerciseLayout

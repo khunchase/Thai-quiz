@@ -101,7 +101,8 @@ account or backend required.
 - **Audio pronunciation** via the browser's built-in speech synthesis
   (`th-TH` voice when available).
 - **Tone colors and pitch lines** — each Thai syllable is colored by its tone,
-  and a small line under its romanization shows how the pitch moves. Settings
+  and a small line under its romanization shows how the pitch moves. Example
+  sentences are colored too, with tone marks in their romanization. Settings
   can turn both off; only the places that teach tones keep the line, without
   color. A question never shows the tone it asks for before you answer.
 - **Two Thai fonts** — the font button switches between Sarabun (the loops of
