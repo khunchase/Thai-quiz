@@ -3,6 +3,7 @@ import type { Word } from '../types/word';
 import { STARTER_WORDS } from '../data/starter-words';
 import { generateQuiz } from './quiz-generator';
 import { CONNECTOR_INFO } from '../data/conjunctions';
+import { classQuizWords } from './letter-classes';
 import { sentenceKey } from './seen-sentences';
 import { createInitialReviewState } from './srs';
 
@@ -70,5 +71,20 @@ describe('generateQuiz', () => {
     // Three slots leave room for one review; the second one still comes before words that aren't due.
     expect(ask(3).slice(0, 2).sort()).toEqual([due, overflow].sort());
     expect(ask(5).slice(2)).toEqual([unseen, older, recent]);
+  });
+
+  it('goes on with the letters once all are learned, each before any comes again', () => {
+    const letters = classQuizWords();
+    const now = Date.now();
+    const reviewStates = Object.fromEntries(
+      letters.map(({ id }) => [id, { ...createInitialReviewState(id), intervalDays: 30, dueAt: now + 25 * DAY, lastReviewedAt: now - 5 * DAY }])
+    );
+    const asked: string[] = [];
+    while (asked.length < letters.length * 2) {
+      const batch = generateQuiz({ ...base, reviewStates, forceType: 'letter-class', excludeWordIds: asked.slice(-3) }).map((q) => q.word.id);
+      expect(batch).toHaveLength(5);
+      for (const id of batch) reviewStates[id] = { ...reviewStates[id], lastReviewedAt: now + asked.push(id) };
+    }
+    expect(new Set(asked.slice(0, letters.length)).size).toBe(letters.length);
   });
 });
