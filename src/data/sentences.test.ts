@@ -37,12 +37,12 @@ describe('added examples', () => {
 });
 
 describe('connector sentences', () => {
-  it('has eighteen different ones per connector, each with one blank and one bracketed answer', () => {
+  it('has twenty-four different ones per connector, each with one blank and one bracketed answer', () => {
     expect(CONJUNCTION_WORDS).toHaveLength(37);
     const all = CONJUNCTION_WORDS.flatMap((w) => CONNECTOR_INFO[w.id].sentences.map((s) => bare(fillBlank(s, w))));
-    expect(new Set(all).size).toBe(37 * 18);
+    expect(new Set(all).size).toBe(37 * 24);
     for (const { sentences } of Object.values(CONNECTOR_INFO)) {
-      expect(sentences).toHaveLength(18);
+      expect(sentences).toHaveLength(24);
       for (const s of sentences) {
         expect(s.thai.split('___')).toHaveLength(2);
         expect(s.english.match(/\[[^\]]+\]/g)).toHaveLength(1);
@@ -59,7 +59,7 @@ describe('connector notes and comparisons', () => {
     expect(Object.keys(CONNECTOR_COMPARISONS).sort()).toEqual(ids);
     const plain = new Set(ids.flatMap((id) => CONNECTOR_INFO[id].sentences.map((s) => s.thai)));
     const all = Object.entries(CONNECTOR_COMPARISONS).flatMap(([id, list]) => list.map((s) => ({ id, ...s })));
-    expect(new Set(all.map((s) => s.id + s.thai)).size).toBe(237);
+    expect(new Set(all.map((s) => s.id + s.thai)).size).toBe(348);
     for (const { id, thai, against, why } of all) {
       expect(thai.split('___'), thai).toHaveLength(2);
       expect(plain.has(thai), thai).toBe(false);
@@ -74,8 +74,8 @@ describe('connector notes and comparisons', () => {
 describe('word-order sentences', () => {
   const all = Object.values(ORDER_SENTENCES).flat();
 
-  it('has 546 different ones, each on a real word', () => {
-    expect(new Set(all.map((s) => s.chunks.join(''))).size).toBe(546);
+  it('has 759 different ones, each on a real word', () => {
+    expect(new Set(all.map((s) => s.chunks.join(''))).size).toBe(759);
     const ids = new Set(STARTER_WORDS.map((w) => w.id));
     expect(Object.keys(ORDER_SENTENCES).filter((id) => !ids.has(id))).toEqual([]);
   });

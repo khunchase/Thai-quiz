@@ -17,10 +17,10 @@ account or backend required.
   relationship ("[When] I was young…") and you pick the Thai word that fits;
   wrong options always express a different relationship. Once you know a
   connector, about one in three of its questions is a *Which one fits?*
-  comparison with only the ones it's easily confused with (237 in all), and the
+  comparison with only the ones it's easily confused with (348 in all), and the
   answer says why. A connector's card shows how to use it.
 - **What would you say back?** — someone says something in Thai and you pick the
-  reply, from four (200 everyday situations: hotel, taxi, clinic, small talk…).
+  reply, from four (350 everyday situations: hotel, taxi, clinic, small talk…).
   Mixed into the Sentences quiz and about every other Continue round, from
   level 2. Each has its own score.
 - **Listening quiz** — hear a word with nothing written and pick its meaning
@@ -48,7 +48,7 @@ account or backend required.
   match the English ("What do you like to eat?" → คุณ ชอบ กิน อะไร). Tap a
   block to add it, or drag it to exactly where it goes (and back out); used
   blocks leave a dotted gap so the word bank never shifts. Equally natural
-  orders (time words first or last) count as right. 546 sentences, each for one
+  orders (time words first or last) count as right. 759 sentences, each for one
   of 14 grammar points (counting, ให้, ที่, ว่า…). An answer counts toward the
   point's own score, not the word's: weak and due points come back first, then
   ones not tried yet.

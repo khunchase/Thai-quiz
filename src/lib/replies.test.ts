@@ -11,8 +11,8 @@ const DAY = 24 * 60 * 60 * 1000;
 const now = Date.now();
 const state = (id: string, over: Partial<ReviewState>) => ({ [id]: { ...createInitialReviewState(id), lastReviewedAt: now - DAY, ...over } });
 
-it('has 200 replies, each with four different choices and a reason', () => {
-  expect(new Set(REPLIES.map((r) => r.id)).size).toBe(200);
+it('has 350 replies, each with four different choices and a reason', () => {
+  expect(new Set(REPLIES.map((r) => r.id)).size).toBe(350);
   for (const r of REPLIES) {
     expect(new Set([r.answer, ...r.wrong].map((c) => c.thai)).size, r.id).toBe(4);
     expect(r.why && r.line.english && r.answer.english, r.id).toBeTruthy();
