@@ -61,7 +61,8 @@ account or backend required.
   or low. The answer shows the letter's name (ข ไข่, egg), every letter in
   that class, and the classic memory sentence (ไก่จิกเด็กตายบนปากโอ่ง for mid,
   ผีฝากถุงข้าวสารให้ฉัน for high). Each of the 42 consonants is its own
-  review item.
+  review item. It never runs out: letters you're due for, new to or still
+  learning come first, then the ones you answered longest ago.
 - **Practice** — one Continue button that decides what to ask. The first
   Continue of the day plays today's set: 20 questions mixing multiple choice,
   word in context (fill the blank in an example sentence), typed answers,
