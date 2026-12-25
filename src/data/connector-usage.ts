@@ -199,6 +199,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['เนื่องจากนักเรียนมีน้อย โรงเรียน___รวมสองห้องเป็นห้องเดียว', 'Since there were few students, the school combined two classes into one.', ['conj-therefore'], "เนื่องจาก [reason] + subject + จึง + verb is a set pair. ดังนั้น can't stand between โรงเรียน and its verb."],
     ['เขาจำรหัสบัตรไม่ได้ ___ถอนเงินไม่ได้', "They couldn't remember the card's PIN, so they couldn't withdraw any money.", ['conj-but'], 'No PIN, no cash: the second half is the natural result, so จึง. แต่ is for something that goes against the first half.'],
     ['ฝนยังไม่ตกเลย ชาวนา___ยังปลูกข้าวไม่ได้', "It still hasn't rained at all, so the farmers can't plant rice yet.", ['conj-therefore', 'conj-because'], 'After the subject ชาวนา only จึง works. ดังนั้น must come before ชาวนา, and เพราะ comes before a reason, not a result.'],
+    ['สำนักงานปิดทำการบ่ายวันศุกร์ คนที่มายื่นเอกสาร___ต้องกลับมาใหม่วันจันทร์', 'The office was closed on Friday afternoon, so people who came to hand in documents had to come back on Monday.', ['conj-therefore'], 'The subject is long (คนที่มายื่นเอกสาร), but the blank is still after it and before the verb: จึง. ดังนั้น would go in front of คน.'],
+    ['กระเป๋าหนักเกินยี่สิบกิโล ผู้โดยสาร___ต้องจ่ายเงินเพิ่ม', 'The suitcase was over twenty kilos, so the passenger had to pay extra.', ['conj-because'], 'Paying is the result of the weight, so จึง. The cause comes first here; เพราะ would need the cause after it.'],
+    ['ยานี้กินแล้วง่วง คนที่ต้องขับรถ___ไม่ควรกิน', "This medicine makes you sleepy, so people who have to drive shouldn't take it.", ['conj-due-to', 'conj-therefore'], 'Between a subject and its verb only จึง fits. เนื่องจาก opens the reason and ดังนั้น opens the result, both before the subject.'],
   ],
   'conj-therefore': [
     ['พรุ่งนี้ร้านหยุดหนึ่งวัน ___วันนี้เราต้องส่งของให้หมด', 'The shop is closed tomorrow, so today we have to send everything out.', ['conj-thus'], 'The blank opens a new clause, before วันนี้เรา. จึง would have to come later, right before the verb: วันนี้เราจึงต้อง…'],
@@ -208,6 +211,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['ตั๋วใบนี้ใช้ได้ถึงสิ้นเดือน ___คุณยังมีเวลาอีกสองสัปดาห์', 'This ticket is valid until the end of the month, so you still have two more weeks.', ['conj-otherwise'], "Having time left follows from the first half: ดังนั้น. มิฉะนั้น means 'or else' and brings in what goes wrong if you don't act."],
     ['ไกด์พูดภาษาไทยไม่ได้ ___พี่แนนจะช่วยแปลให้', "The guide can't speak Thai, so Nan will translate for us.", ['conj-thus', 'conj-so'], 'The blank is in front of the subject พี่แนน: ดังนั้น. จึง and ก็เลย would come after her name.'],
     ['ที่นั่งบนเรือมีจำกัด ___ผู้สนใจควรจองล่วงหน้า', 'Seats on the boat are limited, so anyone interested should book ahead.', ['conj-otherwise', 'conj-thus'], "Advice drawn from a fact, placed before the subject: ดังนั้น. มิฉะนั้น is 'or else'; จึง would follow the subject ผู้สนใจ."],
+    ['งานนี้ต้องยกของหนักทั้งวัน ___ผู้สมัครต้องแข็งแรง', 'This job means lifting heavy things all day, so applicants must be strong.', ['conj-because'], 'The heavy work is the cause, and the requirement follows from it: ดังนั้น. เพราะ would swap cause and result.'],
+    ['คืนนี้พายุจะเข้า ___เรือทุกลำควรกลับเข้าฝั่งก่อนค่ำ', 'A storm is coming tonight, so all boats should return to shore before dark.', ['conj-due-to'], 'The storm is the cause; going back is the result: ดังนั้น. เนื่องจาก would say the storm comes because boats should go back.'],
+    ['ที่จอดรถของคอนโดมีไม่พอ ___แต่ละห้องจะจอดได้แค่คันเดียว', "The condo doesn't have enough parking, so each unit may park only one car.", ['conj-so'], 'The blank is before the subject แต่ละห้อง: ดังนั้น. ก็เลย must come after it: แต่ละห้องก็เลยจอดได้….'],
   ],
   'conj-so': [
     ['น้ำไม่ไหลทั้งเช้า หนู___ยังไม่ได้อาบน้ำค่ะ', "The water's been off all morning, so I haven't showered yet.", ['conj-therefore'], 'ก็เลย goes after the subject หนู. ดังนั้น can only come before it.'],
@@ -216,6 +222,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['เสื้อที่สั่งมาตัวเล็กเกินไป พี่___ยกให้น้อง', 'The shirt I ordered was too small, so I gave it to my little sister.', ['conj-but'], 'Too small, so given away: a result, after the subject พี่. แต่ shows contrast and comes before the subject.'],
     ['น้องเพิ่งหลับ แม่___ปิดทีวี', 'The baby had just fallen asleep, so Mum turned off the TV.', ['conj-due-to'], 'Turning off the TV is the result. เนื่องจาก introduces a reason and stands before a whole clause, not after its subject.'],
     ['เมื่อคืนดูฟุตบอลจนดึก เช้านี้___ตื่นไม่ไหว', "I watched football till late last night, so I couldn't get up this morning.", ['conj-therefore'], 'ก็เลย goes right before the verb, after เช้านี้. ดังนั้น would have to open the clause: ดังนั้นเช้านี้…'],
+    ['แบตเตอรี่โทรศัพท์หมด ผม___โทรบอกคุณไม่ได้ครับ', "My phone battery died, so I couldn't call to tell you.", ['conj-because'], 'The dead battery is the cause and comes first. ก็เลย brings in the result, after ผม. เพราะ would have to stand before the battery.'],
+    ['น้ำมันใกล้หมดแล้ว พี่___แวะปั๊มก่อน', 'The petrol was nearly gone, so I stopped at a petrol station first.', ['conj-therefore'], 'After the subject พี่ and before the verb แวะ: ก็เลย. ดังนั้น would have to come before พี่.'],
+    ['พ่อจำวันผิด ___ไปถึงงานแต่งงานก่อนหนึ่งวัน', 'Dad got the date wrong, so he arrived at the wedding a day early.', ['conj-due-to'], 'Arriving early is the result of the mistake: ก็เลย. เนื่องจาก would make it the cause of the mistake.'],
   ],
   'conj-because': [
     ['ป้าปิดร้านเร็ว___ต้องไปรับหลานที่โรงเรียน', 'Auntie closed the shop early because she had to pick up her grandchild from school.', ['conj-so', 'conj-thus'], 'The reason comes second here, so เพราะ. ก็เลย and จึง are followed by the result, and the result (closing early) is already first.'],
@@ -225,6 +234,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['พี่ย้ายโต๊ะมาตรงนี้___ตรงนั้นแดดร้อน', 'I moved the table over here because the sun is hot over there.', ['conj-in-order-to'], "The hot sun is a fact that's already true, so it's a reason. เพื่อ is followed by an aim, something you want to happen."],
     ['หลานร้องไห้___ของเล่นพัง', 'My grandchild is crying because the toy broke.', ['conj-despite'], 'A broken toy explains the tears: เพราะ. ทั้งที่ is for a fact that makes the first half surprising.'],
     ['ฉันไม่ซื้อมะม่วงร้านนั้น ___แม่ค้าโกงตาชั่ง', "I don't buy mangoes from that stall because the seller cheats on the scales.", ['conj-in-order-to', 'conj-so'], 'The cheating is the reason. เพื่อ would make it my aim, and ก็เลย would make it the result of my not buying.'],
+    ['เขาไม่ได้มางานเลี้ยง___ต้องเฝ้าลูกที่โรงพยาบาล', "He didn't come to the party because he had to stay with his child in hospital.", ['conj-thus'], 'What follows is the reason for not coming: เพราะ. จึง would turn it round: he missed the party, so he had to be at the hospital.'],
+    ['หมู่บ้านนี้เงียบมาก___คนหนุ่มสาวไปทำงานในเมืองกันหมด', 'This village is very quiet because all the young people have gone to work in the city.', ['conj-but', 'conj-so'], 'Their leaving explains the quiet: เพราะ. แต่ needs a contrast, and ก็เลย would make their leaving a result of the quiet.'],
+    ['หมอให้ผมงดของหวาน___น้ำตาลในเลือดสูงครับ', 'The doctor told me to stop eating sweets because my blood sugar is high.', ['conj-therefore'], 'High blood sugar is why the doctor said it: เพราะ. ดังนั้น would make it the result of giving up sweets.'],
   ],
   'conj-due-to': [
     ['___วันนี้เป็นวันพระ ร้านนี้จึงไม่ขายเหล้า', "Since today is a Buddhist holy day, this shop isn't selling alcohol.", ['conj-since'], "This 'since' gives a reason: เนื่องจาก…จึง. ตั้งแต่ is only 'since' for time, counting from a starting point."],
@@ -233,6 +245,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['ตลาดปิดสามวัน___พบหนูจำนวนมาก', 'The market is closed for three days because a large number of rats were found.', ['conj-in-order-to'], "Rats are the cause, already there. เพื่อ gives an aim: the market didn't close so that there would be rats."],
     ['___ผู้สมัครมีไม่ถึงสิบคน ทางโรงเรียนจึงยกเลิกหลักสูตรนี้', 'Since fewer than ten people applied, the school cancelled this course.', ['conj-despite'], "เนื่องจาก [reason]…จึง [result]. ทั้งที่ sets up a surprise, not a reason, so it can't pair with จึง."],
     ['เที่ยวบินนี้ออกช้า___ต้องรอผู้โดยสารอีกสิบคน', 'This flight is leaving late since it has to wait for ten more passengers.', ['conj-thus'], 'Waiting is the cause of the delay: เนื่องจาก. จึง would make the waiting a result of the delay.'],
+    ['สระว่ายน้ำปิดชั่วคราว___กำลังเปลี่ยนน้ำ', 'The swimming pool is closed for now because the water is being changed.', ['conj-therefore'], "Changing the water is the reason for closing: เนื่องจาก. ดังนั้น would say they're changing the water because the pool is closed."],
+    ['___ถนนหน้าวัดปิด รถเมล์จึงต้องไปทางอื่น', 'Because the road in front of the temple is closed, the buses have to go another way.', ['conj-although'], 'จึง marks the expected result, so its partner is a cause: เนื่องจาก…จึง. แม้ว่า pairs with ก็ and an unexpected result.'],
+    ['โรงพยาบาลรับสมัครพยาบาลเพิ่ม___มีคนไข้มากขึ้นทุกปี', 'The hospital is recruiting more nurses because there are more patients every year.', ['conj-so'], 'The growing number of patients is the cause of the hiring: เนื่องจาก. ก็เลย would make it the result of hiring nurses.'],
   ],
   'conj-in-order-to': [
     ['พ่อเลิกสูบบุหรี่___ลูก', 'Dad quit smoking for his children.', ['conj-so-that'], 'A noun (ลูก) follows. เพื่อ can take a noun; เพื่อที่จะ must have a verb after it.'],
@@ -242,6 +257,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['ดิฉันโทรมา___เลื่อนนัดหมอค่ะ', "I'm calling to reschedule my doctor's appointment.", ['conj-because'], 'Rescheduling is what the caller wants to do: เพื่อ + aim. เพราะ would give something already true as the reason.'],
     ['เขายืนต่อคิวตั้งแต่ตีห้า___ซื้อตั๋วคอนเสิร์ต', "They've been queueing since five a.m. to buy concert tickets.", ['conj-because'], 'Buying tickets is still the goal: เพื่อ. เพราะ needs a reason, such as เพราะอยากได้ตั๋ว.'],
     ['พวกเราเก็บขยะบนหาด___ช่วยเต่าทะเล', 'We pick up litter on the beach to help sea turtles.', ['conj-instead'], "Helping turtles is the aim of the clean-up: เพื่อ. แทนที่จะ would say we do NOT help them ('instead of helping')."],
+    ['โรงแรมนี้มีกล้องทุกชั้น___ความปลอดภัยของแขก', 'This hotel has cameras on every floor for the safety of its guests.', ['conj-so-that'], "ความปลอดภัย ('safety') is a noun, so เพื่อ. เพื่อที่จะ would need a verb straight after it."],
+    ['กดรหัสสี่ตัว___เปิดประตู', 'Key in the four-digit code to open the door.', ['conj-because'], "The door isn't open yet; opening it is the aim: เพื่อ. เพราะ would give a reason that is already true."],
+    ['เขาขายรถ___เอาเงินไปจ่ายค่าผ่าตัดให้แม่', "He sold his car to get the money to pay for his mother's operation.", ['conj-instead'], "The money goes to the operation, so that's the aim: เพื่อ. แทนที่จะ would say he sold the car and did not pay."],
   ],
   'conj-so-that': [
     ['เธอเรียนทำขนม___เปิดร้านเล็กๆของตัวเอง', "She's learning to make desserts so that she can open a little shop of her own.", ['conj-because'], "The shop is her goal and doesn't exist yet: เพื่อที่จะ + verb. เพราะ is followed by a fact that explains."],
@@ -250,6 +268,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['นักวิ่งคนนี้ฝึกหนักทุกเช้า___ชนะการแข่งขันปีหน้า', "This runner trains hard every morning so that she can win next year's race.", ['conj-so', 'conj-because'], "Next year's win is an aim. ก็เลย would make it a result of the training, already won; เพราะ would make winning the reason she trains."],
     ['เราต้องเก็บหลักฐานไว้___ใช้ในศาล', 'We have to keep the evidence so that we can use it in court.', ['conj-because'], "Using it in court is the purpose of keeping it. เพราะ would mean it's already being used there."],
     ['พี่ทำโอทีทุกอาทิตย์___ส่งน้องเรียนมหาวิทยาลัย', 'I do overtime every week so that I can put my little brother through university.', ['conj-instead'], "The overtime pays for the studies, so it's the aim. แทนที่จะ would mean I work and do NOT pay for them."],
+    ['ผมจดชื่อทุกคนไว้___ได้ไม่เรียกผิด', "I wrote down everyone's names so that I wouldn't call anyone by the wrong one.", ['conj-otherwise'], 'Not making a mistake is the aim: เพื่อที่จะได้ไม่…. มิฉะนั้น brings in the bad result itself (จะเรียกผิด), not the result you want.'],
+    ['เธอลางานครึ่งวัน___พาพ่อไปหาหมอ', 'She took half a day off so that she could take her father to the doctor.', ['conj-instead'], 'Taking her father is why she took leave: เพื่อที่จะ. แทนที่จะ would mean she did not take him.'],
+    ['หมอฟันกลุ่มนี้ไปที่เกาะทุกเดือน___ตรวจฟันให้เด็กๆ', "This group of dentists goes to the island every month so that they can check the children's teeth.", ['conj-due-to'], "The check-ups happen once they get there; they're the aim of the trip: เพื่อที่จะ. เนื่องจาก needs a cause that is already there."],
   ],
   'conj-when': [
     ['ผมย้ายมาอยู่ที่นี่___สองปีก่อนครับ', 'I moved here two years ago.', ['conj-when-time'], 'เมื่อ can stand before a time expression: เมื่อสองปีก่อน = two years ago. ตอนที่ needs a whole clause with a verb.'],
@@ -259,6 +280,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['เมื่อวานคุณยายดีใจมาก___เห็นหลานมาเยี่ยม', 'Grandma was so happy yesterday when she saw her grandchildren had come to visit.', ['conj-if'], "It really happened yesterday, so it's a time: เมื่อ. ถ้า is for something that may or may not happen."],
     ['เขาโทรมาแค่ครั้งเดียว___สามวันก่อน', 'They called only once, three days ago.', ['conj-since'], 'One call at one point in the past: เมื่อ. ตั้งแต่ is for something that goes on or repeats from that point.'],
     ['ผมตกใจมาก___รู้ว่าตั๋วเป็นของปลอม', 'I was shocked when I found out the tickets were fake.', ['conj-if'], 'He did find out, so เมื่อ. ถ้า would leave it open whether he ever knew.'],
+    ['ผมเพิ่งเจอเขา___สองสามวันก่อนนี้เอง', 'I saw him just two or three days ago.', ['conj-after'], 'Only a time phrase follows (สองสามวันก่อน), and เมื่อ can take one. หลังจากที่ needs a clause saying what happened.'],
+    ['กรรมการจะประกาศผลก็ต่อ___ทุกทีมแข่งเสร็จแล้ว', 'The judges will announce the result only when every team has finished competing.', ['conj-as-soon-as', 'conj-after'], "ก็ต่อเมื่อ is one fixed phrase, 'only when'. Neither ทันทีที่ nor หลังจากที่ can follow ก็ต่อ."],
+    ['ปู่เริ่มทำงานที่โรงงานนี้___อายุสิบหก', 'Grandpa started working at this factory when he was sixteen.', ['conj-if'], "He really was sixteen then, so it's a time: เมื่อ. ถ้า would make his age a condition that may or may not be true."],
   ],
   'conj-when-time': [
     ['___ผมเป็นเด็ก บ้านเราไม่มีทีวี', 'When I was a child, we had no TV at home.', ['conj-if'], "Being a child was a real time in the past. ถ้า would make it imaginary: 'if I were a child'."],
@@ -268,6 +292,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['คุณอยู่ที่ไหน___เกิดแผ่นดินไหวเมื่อปีที่แล้วคะ', 'Where were you when the earthquake happened last year?', ['conj-every-time'], 'One particular event last year: ตอนที่. ทุกครั้งที่ is for things that happen again and again.'],
     ['___ผมขึ้นเครื่องบินครั้งแรก ผมกลัวมาก', 'When I flew for the first time, I was very scared.', ['conj-every-time'], 'ครั้งแรก, the first time, happens once. ทุกครั้งที่ means every time.'],
     ['___คุณปู่ยังหนุ่ม ท่านเคยเป็นทหาร', 'When Grandpa was young, he was a soldier.', ['conj-as-soon-as'], "Being young lasts for years: ตอนที่. ทันทีที่ needs a single moment ('the instant that')."],
+    ['โทรศัพท์ดัง___ผมกำลังจะหลับพอดี', 'The phone rang just when I was about to fall asleep.', ['conj-after'], "กำลังจะ…พอดี: he hadn't fallen asleep yet, and the phone rang at that moment. หลังจากที่ needs something already over."],
+    ['ช่วยเล่า___คุณเจอภรรยาครั้งแรกให้ฟังหน่อยค่ะ', 'Please tell us about the time when you first met your wife.', ['conj-when'], "เล่า needs something to tell, and ตอนที่… ('the time that…') is a noun phrase. A clause with เมื่อ can't be its object."],
+    ['___เกิดอุบัติเหตุ คนขับไม่ได้คาดเข็มขัดนิรภัย', "When the accident happened, the driver wasn't wearing a seat belt.", ['conj-if', 'conj-in-case'], 'The accident really happened: ตอนที่. ถ้า and ในกรณีที่ are for something that may or may not happen.'],
   ],
   'conj-once': [
     ['___โตขึ้น ฉันก็เริ่มชอบกินผัก', 'Once I got older, I started to like vegetables.', ['conj-as-soon-as'], "Growing up is gradual: พอ…ก็ fits. ทันทีที่ needs one exact moment, and there's no instant at which you 'grow up'."],
@@ -277,6 +304,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['___หมอตรวจแล้วบอกว่าไม่เป็นอะไร ทุกคนก็โล่งใจ', 'Once the doctor had checked and said it was nothing, everyone was relieved.', ['conj-although'], 'Good news, then relief: พอ…ก็. แม้ว่า…ก็ also has ก็, but needs the second half to be unexpected.'],
     ['___อยู่เมืองไทยนานขึ้น เขาก็กินเผ็ดได้', "Once they'd been in Thailand longer, they could eat spicy food.", ['conj-as-soon-as'], 'นานขึ้น is a slow change over time: พอ. ทันทีที่ is only for the very moment something happens.'],
     ['___ได้ยินเสียงระฆัง เด็กๆก็วิ่งมาเข้าแถว', 'Once they heard the bell, the children ran to line up.', ['conj-until'], 'The bell starts the action: พอ…ก็. จนกว่า marks where a wait ends and needs จะ.'],
+    ['___ครูเดินออกจากห้อง เด็กๆก็เริ่มคุยกัน', 'Once the teacher walked out of the room, the children started talking.', ['conj-before'], 'She leaves, and that starts the talking: พอ…ก็. ก่อนที่ would put the talking first, while she was still in the room.'],
+    ['___พระสวดเสร็จ แขกก็ลุกไปกินข้าว', 'Once the monks had finished chanting, the guests got up and went to eat.', ['conj-while-during'], 'เสร็จ is the moment the chanting ends, then the next thing starts: พอ…ก็. ระหว่างที่ would need the chanting to be still going on.'],
+    ['___ได้กลิ่นอาหาร แมวก็ตื่นทันที', 'Once it smelled food, the cat woke up at once.', ['conj-although'], 'The smell comes first and wakes the cat, as you would expect: พอ…ก็. แม้ว่า…ก็ needs a surprise, such as the cat sleeping on.'],
   ],
   'conj-as-soon-as': [
     ['___สอบเสร็จ เราจะไปทะเลกัน', "As soon as the exam is over, we're going to the beach.", ['conj-while'], 'สอบเสร็จ is the moment it ends, then the trip. ขณะที่ would put the trip during the exam.'],
@@ -286,6 +316,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['เธอจำผมได้___ผมเดินเข้ามาในร้าน', 'She recognised me as soon as I walked into the shop.', ['conj-as-long-as', 'conj-until'], 'Walking in is one moment: ทันทีที่. ตราบใดที่ needs a lasting state; จนกว่า needs จะ and an end point still to come.'],
     ['เมื่อคืน ___กรรมการประกาศผล เธอก็ร้องไห้', 'Last night, as soon as the judges announced the result, she burst into tears.', ['conj-every-time'], 'It happened once, last night. ทุกครั้งที่ is for things that repeat.'],
     ['___ไฟแดงเปลี่ยนเป็นไฟเขียว รถคันหลังก็บีบแตร', 'As soon as the red light turned green, the car behind honked.', ['conj-while-during', 'conj-before'], 'Honking follows the change at once. ระหว่างที่ needs a stretch of time, and ก่อนที่ puts the honk before the green.'],
+    ['โรงเรียนจะแจ้งผู้ปกครอง___ทราบผลสอบ', 'The school will let parents know as soon as it has the exam results.', ['conj-since'], 'One message, sent the moment the results are in: ทันทีที่. ตั้งแต่ is for something that goes on from a starting point.'],
+    ['กรุณาโทรกลับ___ได้รับข้อความนี้นะคะ', 'Please call back as soon as you get this message.', ['conj-as-long-as'], 'Getting a message happens in a moment: ทันทีที่. ตราบใดที่ needs a state that goes on, such as ยังมีเวลา.'],
+    ['___ประตูรถไฟฟ้าเปิด คนก็รีบเข้าไปหาที่นั่ง', 'As soon as the skytrain doors opened, people hurried in to find a seat.', ['conj-until'], 'The doors opening sets off the rush: ทันทีที่. จนกว่า marks where a wait ends and needs จะ.'],
   ],
   'conj-before': [
     ['ต้องถอดรองเท้า___จะเข้าโบสถ์นะคะ', 'You need to take off your shoes before you go into the temple hall.', ['conj-after'], "จะ shows that going in hasn't happened yet: ก่อนที่…จะ. หลังจากที่ is for something already done and doesn't take จะ."],
@@ -294,6 +327,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['กดปุ่มนี้หนึ่งครั้ง___จะเปิดฝา', 'Press this button once before you open the lid.', ['conj-until'], 'Pressing once is a single act, done first. จนกว่า needs an action that goes on, like รอ or กดค้างไว้.'],
     ['ผู้เช่าควรถ่ายรูปห้องไว้___จะย้ายเข้า', 'Tenants should take photos of the room before they move in.', ['conj-after'], "ก่อนที่…จะ goes with what comes later. หลังจากที่ can't take จะ like this."],
     ['ป้ารีบเก็บผ้า___ฝนจะตก', 'Auntie hurried to bring in the washing before it rained.', ['conj-as-soon-as'], "จะตก: the rain was still on its way. ทันทีที่ is for the moment it actually happens, so there'd be no จะ."],
+    ['ควรชั่งกระเป๋าให้เรียบร้อย___จะออกจากบ้านไปสนามบิน', 'You should weigh your bags before you leave home for the airport.', ['conj-as-soon-as'], "จะ shows that leaving comes later: ก่อนที่…จะ. ทันทีที่ is the moment it happens and doesn't take จะ here."],
+    ['เขย่าขวดยาให้ดี___จะเทใส่ช้อน', 'Shake the medicine bottle well before you pour it into the spoon.', ['conj-after'], "The pouring is still to come (จะเท), so ก่อนที่. หลังจากที่ would have you shake it when it's already poured."],
+    ['คุณสมชายขอตัวกลับ___งานจะเลิก', 'Somchai excused himself and went home before the party ended.', ['conj-until'], 'Going home is done once, earlier than the end: ก่อนที่. จนกว่า needs an action that goes on up to the end, such as อยู่ or รอ.'],
   ],
   'conj-after': [
     ['___ผ่าตัดแล้ว คุณปู่เดินได้ดีขึ้นมาก', 'After the operation, Grandpa could walk much better.', ['conj-before'], "แล้ว shows the operation is done: หลังจากที่…แล้ว. ก่อนที่ goes with จะ, for what hasn't happened yet."],
@@ -302,6 +338,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['___รออยู่ครึ่งชั่วโมง อาหารก็มาสักที', "After we'd waited half an hour, the food finally came.", ['conj-until'], 'The wait is over, then the food comes: หลังจากที่. จนกว่า goes before the end point (จนกว่าอาหารจะมา), not before the wait.'],
     ['___ทาสีเสร็จแล้ว อย่าให้ใครแตะผนังนะ', "After the painting's finished, don't let anyone touch the wall.", ['conj-while'], 'เสร็จแล้ว means the painting is over. ขณะที่ needs it to be still going on.'],
     ['พนักงานพบกระเป๋าใบนี้___รถทัวร์ออกไปแล้ว', 'The staff found this bag after the tour bus had left.', ['conj-before'], 'ออกไปแล้ว: the bus had already gone. ก่อนที่ would need จะ: ก่อนที่รถทัวร์จะออก.'],
+    ['กินยานี้___กินข้าวเสร็จแล้วสิบห้านาที', 'Take this medicine fifteen minutes after you have finished eating.', ['conj-while', 'conj-before'], 'เสร็จแล้ว shows the meal is over: หลังจากที่. ขณะที่ needs it still going on, and ก่อนที่ needs it still to come.'],
+    ['___แต่งงานกันมาสองปี ทั้งคู่ก็มีลูกคนแรก', 'After they had been married for two years, the couple had their first child.', ['conj-until-past'], 'Two years pass, then the baby: หลังจากที่…ก็. จนกระทั่ง needs something before it that goes on until that point.'],
+    ['ผลตรวจจะออก___เจาะเลือดไปแล้วสามวัน', 'The test results will come out three days after the blood is taken.', ['conj-before'], "ไปแล้วสามวัน counts three days from the blood test: หลังจากที่. Results can't come ก่อนที่ the blood is taken."],
   ],
   'conj-while': [
     ['อย่าเปิดประตู___รถไฟกำลังวิ่งอยู่', "Don't open the door while the train is moving.", ['conj-after'], 'กำลัง…อยู่ is action in progress: ขณะที่. หลังจากที่ is for an action that is finished.'],
@@ -310,6 +349,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['ครูเดินเข้ามา___นักเรียนกำลังคุยกันอยู่', 'The teacher walked in while the students were talking.', ['conj-as-soon-as'], 'กำลังคุยกันอยู่ was going on: ขณะที่. ทันทีที่ needs a moment, not an action in progress.'],
     ['เขาทำกุญแจตก___กำลังเดินข้ามสะพาน', 'They dropped their keys while they were crossing the bridge.', ['conj-before'], 'กำลัง puts the two at the same time. ก่อนที่ goes with จะ: ก่อนที่จะเดินข้ามสะพาน.'],
     ['___ฝนกำลังตกหนัก ไฟก็ดับทั้งซอย', 'While it was pouring, the power went out on the whole street.', ['conj-whereas', 'conj-after'], "Still pouring (กำลัง), so ขณะที่. ส่วน can't open the first half, and หลังจากที่ needs the rain to be over."],
+    ['ตำรวจจับคนขับได้___เขากำลังเติมน้ำมันอยู่', 'The police caught the driver while he was filling up with petrol.', ['conj-until-past'], 'กำลังเติมน้ำมันอยู่ is what was going on when they caught him: ขณะที่. จนกระทั่ง would need an action that went on until an end point.'],
+    ['อย่าดึงสายออก___โทรศัพท์กำลังส่งข้อมูลอยู่', "Don't pull the cable out while the phone is sending data.", ['conj-until'], 'กำลังส่งข้อมูลอยู่ is an action in progress: ขณะที่. จนกว่า needs the end point with จะ: จนกว่าโทรศัพท์จะส่งข้อมูลเสร็จ.'],
+    ['___นักข่าวกำลังพูดอยู่ แมวก็เดินผ่านหน้ากล้อง', 'While the reporter was speaking, a cat walked past the camera.', ['conj-as-soon-as'], 'กำลังพูดอยู่ is the background, still going on: ขณะที่. ทันทีที่ needs a single moment, not an action in progress.'],
   ],
   'conj-while-during': [
     ['___ผมไปจอดรถ คุณเข้าไปจองโต๊ะก่อนนะ', 'While I go and park the car, you go in and get us a table.', ['conj-whereas'], 'ระหว่างที่ opens the sentence and gives the time it takes. ส่วน comes with the second person, not the first: …ส่วนคุณ….'],
@@ -318,6 +360,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['___ผมนอนโรงพยาบาลห้าวัน เพื่อนมาเยี่ยมทุกวัน', 'While I was in hospital for five days, friends came to see me every day.', ['conj-since'], 'A period with a beginning and an end: ระหว่างที่. ตั้งแต่ gives only the start of something still going on.'],
     ['ช่วยดูลูกให้หน่อย___ฉันอาบน้ำ', 'Please watch the baby while I take a shower.', ['conj-before'], 'The watching fills the time of the shower: ระหว่างที่. ก่อนที่ would need จะ and would put it before the shower.'],
     ['ช่างมาซ่อมแอร์___เราไม่อยู่บ้าน', 'The repairman came to fix the air-con while we were out.', ['conj-until-past'], 'He came at some point during our absence: ระหว่างที่. จนกระทั่ง is for something that went on up to an end point.'],
+    ['___ลิฟต์ปิดซ่อม กรุณาใช้บันไดด้านหลัง', 'While the lift is closed for repairs, please use the stairs at the back.', ['conj-until-past'], "The closure is a period, and you use the stairs during it: ระหว่างที่. จนกระทั่ง marks a past end point and can't open this request."],
+    ['เด็กๆนั่งวาดรูป___แม่คุยกับหมอ', 'The children sat drawing while their mother talked to the doctor.', ['conj-instead'], 'A new subject (แม่) follows, and both things go on together: ระหว่างที่. แทนที่จะ must be followed straight away by a verb.'],
+    ['อย่าลุกจากที่นั่ง___รถยังไม่จอด', "Don't get up from your seat while the bus still hasn't stopped.", ['conj-until', 'conj-after'], "ยังไม่จอด is the period before the stop: ระหว่างที่. จนกว่า would be จนกว่ารถจะจอด, and หลังจากที่ can't go with 'not yet'."],
   ],
   'conj-until': [
     ['รอตรงนี้นะลูก ___แม่จะกลับมา', 'Wait here, sweetie, until I come back.', ['conj-until-past'], "She hasn't come back yet, and จะ is there: จนกว่า…จะ. จนกระทั่ง is for an end point that was really reached."],
@@ -328,6 +373,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['เราจะไม่ตัดเค้ก___ทุกคนจะมาครบ', "We won't cut the cake until everyone's here.", ['conj-when'], "ไม่…จนกว่า…จะ = not until. เมื่อ would say 'we won't cut it when everyone's here', and it doesn't take จะ here."],
     ['หนูยืมร่มคันนี้ได้___ฝนจะหยุด', 'You can borrow this umbrella until the rain stops.', ['conj-as-long-as'], 'The rain stopping is the end point: จนกว่า…จะ. With ตราบใดที่ it would be the state: ตราบใดที่ฝนยังตก.'],
     ['บัตรใบนี้ใช้ได้เรื่อยๆ___จะหมดอายุ', 'You can go on using this card until it expires.', ['conj-until-past'], "It hasn't expired yet, hence จะ: จนกว่า. จนกระทั่ง would be for a card that has already run out."],
+    ['ที่ประชุมจะไม่ลงคะแนน___ทุกคนจะอ่านเอกสารจบ', "The meeting won't vote until everyone has finished reading the document.", ['conj-after'], "ไม่…จนกว่า…จะ = not until. หลังจากที่ doesn't take จะ, and would mean no vote once they've read it."],
+    ['งดวิ่งไปก่อนนะครับ ___เข่าจะดีขึ้น', 'Stop running for now, until your knee gets better.', ['conj-as-soon-as'], "ไปก่อน is 'for the time being', and the knee getting better ends it: จนกว่า…จะ. ทันทีที่ would say to stop running once it is better."],
+    ['อย่าเพิ่งทิ้งใบเสร็จ เก็บไว้___จะได้ของครบ', "Don't throw the receipt away yet; keep it until you've received everything.", ['conj-until-past', 'conj-since'], 'The goods are still to come, with จะ: จนกว่า. จนกระทั่ง looks back at an end already reached; ตั้งแต่ marks a start.'],
   ],
   'conj-until-past': [
     ['เมื่อวานผมเดินหาร้านนี้___เจอ', 'Yesterday I walked around looking for this shop until I found it.', ['conj-until'], 'He found it, so the end was reached: จนกระทั่ง. จนกว่า is for an end still ahead and needs จะ.'],
@@ -336,6 +384,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['เธออ่านจดหมายฉบับนั้นซ้ำๆ___จำได้ทุกคำ', 'She read that letter over and over until she knew every word.', ['conj-until'], 'In the end she did know it: จนกระทั่ง. จนกว่า needs จะ and points to something not yet reached.'],
     ['รถคันนี้ไม่เคยเสียเลย___เมื่อวาน', 'This car had never broken down until yesterday.', ['conj-until', 'conj-since'], "Yesterday it broke down. จนกว่า can't take a past time word, and ตั้งแต่เมื่อวาน would mean 'since yesterday'."],
     ['ลุงเก็บเงินอยู่สิบปี___ซื้อที่ดินได้', 'Uncle saved for ten years until he was able to buy some land.', ['conj-until', 'conj-since'], 'He did buy it: จนกระทั่ง. จนกว่า needs จะ and an end still ahead. ตั้งแต่ would mean he started saving once he had the land.'],
+    ['ป้าทำงานที่เดิมมาตลอด___เกษียณเมื่อปีที่แล้ว', 'Auntie worked at the same place the whole time until she retired last year.', ['conj-until', 'conj-since'], 'She has already retired, so the end was reached: จนกระทั่ง. จนกว่า needs จะ, and ตั้งแต่ would make retirement the start.'],
+    ['สงกรานต์ปีที่แล้ว เด็กๆเล่นน้ำกัน___น้ำหมดถัง', 'Last Songkran, the children splashed water until the barrel was empty.', ['conj-as-long-as'], 'The barrel running out is one event, the end point: จนกระทั่ง. ตราบใดที่ needs a state that lasts, such as ยังมีน้ำอยู่.'],
+    ['ไม่มีใครรู้ว่าท่อแตก___น้ำไหลเข้าห้องข้างล่าง', 'Nobody knew the pipe had burst until water ran into the room below.', ['conj-since'], 'The water is what ended the not knowing: จนกระทั่ง. ตั้งแต่ would make it the start: nobody has known since the water came in.'],
   ],
   'conj-since': [
     ['ผมรู้จักเขามา___เรียนประถม', "I've known them since primary school.", ['conj-due-to'], "This 'since' counts time from a starting point: ตั้งแต่. เนื่องจาก is 'since' only when it gives a reason."],
@@ -344,6 +395,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['ฝนตกไม่หยุด___วันพุธ', "It's been raining nonstop since Wednesday.", ['conj-after'], 'ตั้งแต่ can take just a day. หลังจากที่ must be followed by a clause, something that happened.'],
     ['ผมรอรถเมล์___บ่ายสองโมง ป่านนี้ก็ยังไม่มา', "I've been waiting for the bus since two in the afternoon, and it still hasn't come.", ['conj-until-past'], "Two o'clock is when the wait began: ตั้งแต่. จนกระทั่ง would make it the end, but he's still waiting."],
     ['พี่ทำงานที่นี่มา___เดือนมกราคม', "I've been working here since January.", ['conj-when-time', 'conj-after'], 'เดือนมกราคม is only a noun, which ตั้งแต่ allows. ตอนที่ and หลังจากที่ both need a clause with a verb.'],
+    ['เธอเป็นครูมา___อายุยี่สิบสอง', 'She has been a teacher since she was twenty-two.', ['conj-when-time'], 'มา shows it goes on from then up to now, so you need the starting point: ตั้งแต่. ตอนที่ only points to one time in the past.'],
+    ['เขาไม่พูดกับผมเลย___ทะเลาะกันวันนั้น', "He hasn't spoken to me at all since we argued that day.", ['conj-every-time'], 'One argument (วันนั้น) started a silence that goes on: ตั้งแต่. ทุกครั้งที่ needs something that happens many times.'],
+    ['อาการของคุณตาดีขึ้นมาก___เปลี่ยนยา', 'Grandpa has been much better since he changed his medicine.', ['conj-until-past'], 'The new medicine is where the improvement begins: ตั้งแต่. จนกระทั่ง would make it the point where he stopped being better.'],
   ],
   'conj-every-time': [
     ['ไปร้านนี้มาห้าครั้งแล้ว ___ไป ต้องรอคิวนาน', "I've been to this restaurant five times, and every time I go I have to queue for ages.", ['conj-when-time'], 'Five visits, the same thing each time: ทุกครั้งที่. ตอนที่ points to one particular visit.'],
@@ -352,6 +406,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['แมวตัวนี้วิ่งมา___ได้ยินเสียงเปิดตู้เย็น', 'This cat comes running every time it hears the fridge open.', ['conj-as-long-as'], 'A short event that repeats: ทุกครั้งที่. ตราบใดที่ is for a state that goes on, usually with ยัง.'],
     ['ผมเวียนหัว___นั่งเรือไปเกาะ', 'I get dizzy every time I take the boat to the island.', ['conj-since'], "It comes back with each trip: ทุกครั้งที่. ตั้งแต่ would mean one trip started a dizziness that hasn't stopped."],
     ['ลองโทรไปสามรอบแล้ว ___โทร ไม่มีคนรับเลยค่ะ', "I've tried calling three times, and every time I call nobody answers.", ['conj-when-time'], 'Three calls, always the same: ทุกครั้งที่. ตอนที่ is about one of those calls.'],
+    ['___มีงานวัด ป้าคนนี้จะมาขายขนมหน้าประตู', "Every time there's a temple fair, this lady comes to sell sweets at the gate.", ['conj-until-past'], 'She comes again for each fair: ทุกครั้งที่. จนกระทั่ง marks one past end point, and nothing before it is there to end.'],
+    ['เขาซื้อแก้วมาฝาก___ไปต่างประเทศ ตอนนี้มียี่สิบใบแล้ว', 'He brings me back a mug every time he goes abroad; I have twenty now.', ['conj-when-time'], 'Twenty mugs mean many trips: ทุกครั้งที่. ตอนที่ would point to one particular trip.'],
+    ['กรุณาแสดงบัตร___เข้าอาคาร', 'Please show your card every time you enter the building.', ['conj-since'], 'You show it again at each entry: ทุกครั้งที่. ตั้งแต่ would mean you came in once and have been showing it ever since.'],
   ],
   'conj-if': [
     ['___ผมถูกหวย ผมจะพาทุกคนไปญี่ปุ่น', "If I win the lottery, I'll take everyone to Japan.", ['conj-when'], 'Winning is only possible, not certain: ถ้า. เมื่อ would sound as if the win were already on its way.'],
@@ -361,6 +418,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['___เจอตู้เอทีเอ็ม ช่วยจอดให้หน่อยนะครับ', 'If you see an ATM, please stop for me.', ['conj-as-long-as'], 'Spotting an ATM is a single event that may happen: ถ้า. ตราบใดที่ needs a state that continues.'],
     ['เราจะเล่นฟุตบอลไม่ได้___ฝนตกหนัก', "We won't be able to play football if it rains hard.", ['conj-unless'], 'Rain is what stops the game: ถ้า. เว้นแต่ means the opposite: no game, except when it pours.'],
     ['___พรุ่งนี้ยังไม่หายป่วย ก็ไม่ต้องมาทำงานนะ', "If you're still not better tomorrow, you don't have to come to work.", ['conj-although'], "Being ill is a condition that leads to staying home: ถ้า…ก็. แม้ว่า…ก็ needs a second half you wouldn't expect."],
+    ['___ใส่แล้วไม่พอดี เปลี่ยนได้ภายในเจ็ดวันค่ะ', "If it doesn't fit, you can exchange it within seven days.", ['conj-otherwise', 'conj-unless'], "Not fitting is the condition for an exchange: ถ้า. มิฉะนั้น can't open a sentence, and เว้นแต่ would rule out just this case."],
+    ['___วันนั้นผมขึ้นรถทัน เราคงไม่ได้เจอกัน', 'If I had caught the bus that day, we would never have met.', ['conj-when-time'], 'They did meet, so he missed the bus: this is imagined, with คง. ตอนที่ would say he really caught it.'],
+    ['___กระเป๋าหนักไม่เกินเจ็ดกิโล ถือขึ้นเครื่องได้เลยค่ะ', 'If your bag weighs no more than seven kilos, you can carry it onto the plane.', ['conj-even-though'], "Being under the limit is the condition for taking it on board: ถ้า. ถึงแม้ว่า needs a second half you wouldn't expect."],
   ],
   'conj-if-formal': [
     ['___ย้อนเวลาได้ ผมจะตั้งใจเรียนมากกว่านี้', "If I could turn back time, I'd study harder.", ['conj-when'], "No one can turn back time, so it's imaginary: หาก. เมื่อ is for things that really happen."],
@@ -369,6 +429,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['ท่านจะไม่ได้เงินคืน___ยกเลิกหลังวันเข้าพัก', "You won't get your money back if you cancel after the check-in date.", ['conj-unless'], "Cancelling late is why there's no refund: หาก. เว้นแต่ would mean the opposite, a refund only if you cancel late."],
     ['___ไม่มีน้ำสะอาด คนในหมู่บ้านอาจป่วยกันหมด', 'If there is no clean water, everyone in the village may fall ill.', ['conj-despite'], 'A possible situation and its result: หาก. ทั้งที่ states a real fact that makes the other half surprising.'],
     ['___คุณเป็นผม คุณจะตัดสินใจอย่างไร', 'If you were me, what would you decide?', ['conj-although', 'conj-when'], "You can't be me, so it's imaginary: หาก. เมื่อ is for real events, and แม้ว่า for a contrast, usually with ก็."],
+    ['___มีไข้เกินสามวัน ควรไปพบแพทย์', 'If you have a fever for more than three days, you should see a doctor.', ['conj-no-matter'], 'One definite condition follows: หาก. ไม่ว่า needs a question word or a choice, such as มีไข้หรือไม่.'],
+    ['___ท่านมีประสบการณ์ด้านบัญชี กรุณาส่งประวัติมาที่บริษัท', 'If you have experience in accounting, please send your CV to the company.', ['conj-even-though'], 'Experience is the condition for applying: หาก. ถึงแม้ว่า would make it an obstacle, as if it should stop you.'],
+    ['บ้านคงไม่ไหม้ทั้งหลัง___วันนั้นมีคนอยู่', "The whole house wouldn't have burned down if someone had been there that day.", ['conj-because'], 'Nobody was there; คงไม่ imagines another past: หาก. เพราะ would state as a fact that someone was at home.'],
   ],
   'conj-as-long-as': [
     ['___ยังไม่มีใบอนุญาต ร้านนี้ก็เปิดขายไม่ได้', "As long as it has no licence, this shop can't open.", ['conj-until'], 'ยังไม่มี is a state that lasts: ตราบใดที่. จนกว่า needs the event that ends it, with จะ: จนกว่าจะมีใบอนุญาต.'],
@@ -377,6 +440,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['เราจะไม่ขายบ้านหลังนี้___ยายยังมีชีวิตอยู่', "We won't sell this house as long as Grandma is alive.", ['conj-as-soon-as'], 'ยัง…อยู่ is a lasting state: ตราบใดที่. ทันทีที่ is for the instant something happens.'],
     ['คุณใช้ห้องนี้ได้___ยังเป็นสมาชิกอยู่', "You can use this room as long as you're still a member.", ['conj-as-much-as', 'conj-until'], 'ยังเป็นสมาชิกอยู่ is a state that must continue. เท่าที่ measures an amount, and จนกว่า needs จะ and an end point.'],
     ['___ไฟยังไม่มา เราก็ใช้ลิฟต์ไม่ได้', "As long as the power isn't back, we can't use the lift.", ['conj-as-soon-as'], 'ยังไม่มา describes a situation going on: ตราบใดที่. ทันทีที่ would need the event itself: ทันทีที่ไฟมา.'],
+    ['___ลมยังแรงอยู่ เรือก็ออกจากเกาะไม่ได้', "As long as the wind is still strong, the boat can't leave the island.", ['conj-before'], 'ยัง…อยู่ is a state that goes on: ตราบใดที่. ก่อนที่ points to an event still to come and goes with จะ, not ยัง…อยู่.'],
+    ['คุณกินยานี้ต่อได้___ไม่มีอาการแพ้', 'You can go on taking this medicine as long as you have no allergic reaction.', ['conj-unless'], 'No reaction means you may carry on: ตราบใดที่. เว้นแต่ would say the opposite, that you must stop if you have no reaction.'],
+    ['ผมจะทำงานที่นี่ต่อไป___ยังมีแรง', "I'll go on working here as long as I still have the strength.", ['conj-until-past'], 'ยังมีแรง is the state that keeps him working: ตราบใดที่. จนกระทั่ง needs an end point already reached, not จะ and ยัง.'],
   ],
   'conj-unless': [
     ['ป้าจะไม่ขึ้นราคา ___ไข่จะแพงขึ้นมาก', "Auntie won't put her prices up unless eggs get a lot more expensive.", ['conj-if'], 'Dearer eggs are the one exception: เว้นแต่. ถ้า would say she keeps prices the same because eggs went up.'],
@@ -386,6 +452,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['ยานี้ซื้อเองไม่ได้ ___มีใบสั่งยา', "You can't buy this medicine yourself unless you have a prescription.", ['conj-otherwise'], "The prescription is the exception to the rule. มิฉะนั้น would introduce a bad result, 'or else you'll have a prescription'."],
     ['เขาไม่ใส่สูทไปทำงาน ___มีประชุมใหญ่', "They don't wear a suit to work unless there's a big meeting.", ['conj-because'], 'The big meeting is when they do wear one: เว้นแต่. เพราะ would make it the reason for not wearing one.'],
     ['พิพิธภัณฑ์เปิดทุกวัน ___วันปีใหม่', "The museum is open every day except New Year's Day.", ['conj-but'], 'วันปีใหม่ is just the day left out: เว้นแต่ + noun. แต่ alone needs a clause: แต่วันปีใหม่ปิด.'],
+    ['ห้ามนำของเหลวขึ้นเครื่อง ___นมสำหรับเด็ก', 'Liquids are not allowed on board, except milk for babies.', ['conj-and'], 'The milk is the one thing you may take: เว้นแต่. และ would add milk to the list of forbidden things.'],
+    ['ผมไม่กินยาแก้ปวด ___ปวดมากจนนอนไม่หลับ', "I don't take painkillers unless the pain is so bad that I can't sleep.", ['conj-when'], "Bad pain is the exception, the time I do take them: เว้นแต่. เมื่อ would say that's exactly when I don't."],
+    ['นักเรียนทุกคนต้องเข้าสอบ ___มีใบรับรองแพทย์', 'All students must come to the exam unless they have a medical certificate.', ['conj-in-case'], 'The certificate frees you from the rule: เว้นแต่. ในกรณีที่ would say you must come in the case that you have one.'],
   ],
   'conj-in-case': [
     ['ใช้ประตูนี้ได้เฉพาะ___เกิดไฟไหม้เท่านั้น', 'This door may be used only in the event of a fire.', ['conj-if', 'conj-if-formal'], "เฉพาะในกรณีที่ is a set phrase, 'only in the case that'. เฉพาะ ('only') can't be followed by ถ้า or หาก."],
@@ -394,6 +463,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['___เด็กหาย ให้แจ้งเจ้าหน้าที่ของห้างทันที', 'In the event that a child goes missing, tell the shopping centre staff at once.', ['conj-unless'], 'A missing child is the case where you act. เว้นแต่ would mean act in every case except that one.'],
     ['___ลิฟต์หยุดกลางทาง ให้กดปุ่มสีแดงค้างไว้', 'In the event that the lift stops partway, hold down the red button.', ['conj-otherwise'], "The possible situation comes first: ในกรณีที่. มิฉะนั้น can't open a sentence; it comes after an instruction."],
     ['___ผู้เช่าจ่ายช้า จะมีค่าปรับวันละร้อยบาท', 'In the event that the tenant pays late, there is a fine of one hundred baht a day.', ['conj-despite'], 'This is a rule for something that may happen. ทั้งที่ is for a real fact that makes the rest surprising.'],
+    ['ประกันจะจ่ายเงินเฉพาะ___รถหายหรือไฟไหม้', 'The insurance will pay only in cases where the car is stolen or catches fire.', ['conj-as-long-as'], "เฉพาะในกรณีที่ = 'only in cases where'. ตราบใดที่ can't follow เฉพาะ, and theft is an event, not a lasting state."],
+    ['___ของแตกระหว่างทาง ทางร้านจะคืนเงินให้ทั้งหมด', 'In the event that the goods are broken on the way, the shop will refund everything.', ['conj-even-though'], "Breakage may happen, and a refund is the normal answer: ในกรณีที่. ถึงแม้ว่า needs a second half you wouldn't expect."],
+    ['___ผู้โดยสารมาไม่ทันเวลา ตั๋วจะใช้ไม่ได้อีก', 'In the event that a passenger does not arrive in time, the ticket can no longer be used.', ['conj-no-matter'], 'A rule for one possible case: ในกรณีที่. ไม่ว่า needs a question word or a choice, such as มาทันหรือไม่ทัน.'],
   ],
   'conj-otherwise': [
     ['กรุณาขึ้นรถให้ตรงเวลา ___จะตกเครื่อง', "Please be on the bus on time, or you'll miss your flight.", ['conj-or'], "English uses 'or' here, but Thai หรือ only joins choices. A warning ('or else') is มิฉะนั้น."],
@@ -403,6 +475,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['คุณควรกินยาให้ครบ ___อาการจะกลับมาอีก', 'You should finish all the medicine; otherwise the symptoms will come back.', ['conj-unless', 'conj-if'], "The symptoms return if you don't. เว้นแต่ and ถ้า would make their return the condition for the advice."],
     ['ต้องเขียนที่อยู่ให้ชัดเจน ___พัสดุจะส่งไม่ถึง', "The address must be written clearly; otherwise the parcel won't arrive.", ['conj-therefore'], 'The parcel is lost if you do NOT write clearly: มิฉะนั้น. ดังนั้น would say clear writing is what loses it.'],
     ['ทุกคนต้องใส่หมวกกันน็อค ___จะถูกปรับ', "Everyone must wear a helmet, or they'll be fined.", ['conj-or'], 'A fine is the consequence, so มิฉะนั้น. หรือ would offer it as something to choose instead.'],
+    ['ต้องยื่นเอกสารภายในวันศุกร์ ___จะต้องรอถึงเดือนหน้า', "You must hand in the documents by Friday; otherwise you'll have to wait until next month.", ['conj-so-that'], "Waiting is what happens if you're late: มิฉะนั้น. เพื่อที่จะ gives an aim, and it already has จะ, so จะ can't follow."],
+    ['อย่ากินยานี้กับเหล้า ___อาจเป็นอันตรายได้', "Don't take this medicine with alcohol; otherwise it could be dangerous.", ['conj-but'], "The danger comes if you ignore the warning: มิฉะนั้น. แต่ only sets up a contrast; it doesn't mean 'if you don't obey'."],
+    ['เจ้าของห้องต้องจ่ายค่าน้ำตรงเวลา ___จะถูกตัดน้ำ', 'Room owners must pay the water bill on time; otherwise their water will be cut off.', ['conj-thus'], 'The water is cut if they do NOT pay: มิฉะนั้น. จึง would make it the result of paying on time.'],
   ],
   'conj-but': [
     ['ผมโทรไปแล้ว ___ไม่มีใครรับสาย', 'I called, but nobody answered.', ['conj-although', 'conj-even-though'], "แต่ goes before the half you didn't expect. แม้ว่า and ถึงแม้ว่า go before the other half: แม้ว่าผมจะโทรไปแล้ว ก็ไม่มีใครรับ."],
@@ -412,6 +487,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['เขารวย ___ไม่เคยช่วยใคร', "They're rich, but they never help anyone.", ['conj-whereas', 'conj-moreover'], "Going against what you'd expect: แต่. ส่วน needs a new topic after it, and นอกจากนี้ adds a similar point."],
     ['พี่กินยาแล้ว ___ยังปวดหัวอยู่', "I've taken the medicine, but my head still hurts.", ['conj-so'], 'Medicine should help, so the pain is a contrast: แต่. ก็เลย would make the headache the result of the medicine.'],
     ['ผมซ่อมให้ได้ ___ต้องรอถึงพรุ่งนี้นะครับ', "I can fix it for you, but you'll have to wait until tomorrow.", ['conj-despite'], "แต่ adds a drawback to the offer. ทั้งที่ needs a fact that makes the first half surprising, and having to wait doesn't."],
+    ['ห้องนี้ค่าเช่าถูก ___อยู่ไกลจากรถไฟฟ้ามาก', "The rent for this room is low, but it's very far from the skytrain.", ['conj-whereas', 'conj-moreover'], 'A drawback after a good point: แต่. ส่วน needs a new topic noun after it, and นอกจากนี้ adds a point of the same kind.'],
+    ['ถึงทางจะไกล ___เราก็ไปทันงานแต่งงาน', 'Even though it was a long way, we still got to the wedding in time.', ['conj-therefore'], "ถึง…จะ ('even though') sets up a contrast, so its partner is แต่…ก็. ดังนั้น brings in the expected result, not a surprise."],
+    ['ขอบคุณที่ชวนนะครับ ___วันเสาร์นี้ผมไม่ว่าง', "Thank you for inviting me, but I'm not free this Saturday.", ['conj-because'], "Thanks first, then the refusal: แต่. เพราะ would say I'm thanking you because I'm not free."],
   ],
   'conj-although': [
     ['___พรุ่งนี้ฝนจะตก เราก็จะจัดงานตามเดิม', "Even if it rains tomorrow, we'll hold the event as planned.", ['conj-despite'], 'The rain is only possible; แม้ว่า…จะ allows that. ทั้งที่ is only for facts that are already true.'],
@@ -420,6 +498,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['___งานจะหนัก เงินเดือนก็ดี', 'Although the work is hard, the pay is good.', ['conj-but', 'conj-no-matter'], 'แม้ว่า…จะ…ก็ is the pattern. แต่ would go before เงินเดือน, and ไม่ว่า needs a question word or หรือ.'],
     ['___ปีหน้าค่าเช่าจะแพงขึ้น ผมก็จะอยู่ที่นี่ต่อ', "Even if the rent goes up next year, I'll go on living here.", ['conj-despite'], "Next year's rent isn't known yet: แม้ว่า…จะ. ทั้งที่ would treat the rise as something that has already happened."],
     ['___จะเป็นวันหยุด หมอก็ยังมาตรวจคนไข้', 'Although it was a holiday, the doctor still came to see patients.', ['conj-because'], "ก็ยัง ('still') shows it's unexpected on a holiday: แม้ว่า. เพราะ would make the holiday the reason for coming."],
+    ['___ตั๋วจะแพง คนก็ซื้อกันหมดในชั่วโมงเดียว', 'Although the tickets were expensive, people bought them all in a single hour.', ['conj-due-to'], "High prices should put people off, so it's a surprise: แม้ว่า…จะ…ก็. เนื่องจาก would make the high price the cause of the rush."],
+    ['นักกีฬาคนนี้ยังยิ้มได้ ___จะแพ้การแข่งขัน', 'This athlete can still smile although she lost the match.', ['conj-but'], 'The obstacle (losing) comes second here, and แม้ว่า marks the obstacle. แต่ marks the surprising half, which is the smile.'],
+    ['___เพื่อนบ้านจะเสียงดัง ฉันก็ไม่อยากย้ายออก', "Although the neighbours are noisy, I don't want to move out.", ['conj-whereas'], "แม้ว่า…จะ…ก็ opens with the obstacle. ส่วน can't open the first half; it turns to a second person or thing."],
   ],
   'conj-even-though': [
     ['___ผมจะไม่เห็นด้วย ผมก็จะช่วยคุณ', "Even though I don't agree, I'll help you.", ['conj-no-matter'], 'A single fact follows: ถึงแม้ว่า. ไม่ว่า would need a choice: ไม่ว่าผมจะเห็นด้วยหรือไม่.'],
@@ -428,6 +509,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['___คุณตาจะหูไม่ดี ท่านก็ยังชอบฟังเพลง', 'Even though Grandpa is hard of hearing, he still loves listening to music.', ['conj-if'], 'His hearing really is bad, and the second half is surprising: ถึงแม้ว่า. ถ้า…ก็ would make it the condition for still liking music.'],
     ['___กระเป๋าจะใบเล็ก ก็ใส่ของได้เยอะ', 'Even though the bag is small, it holds a lot.', ['conj-because', 'conj-but'], "Small yet roomy is a contrast: ถึงแม้ว่า…จะ…ก็. เพราะ gives a cause, and แต่ can't open the first half."],
     ['___รถไฟจะช้า แต่ก็ได้เห็นวิวสวยๆตลอดทาง', 'Even though the train is slow, you get beautiful views all the way.', ['conj-no-matter'], 'One fact, no choice in it: ถึงแม้ว่า. ไม่ว่า would need two options or a question word: ไม่ว่าจะช้าหรือเร็ว.'],
+    ['เธอได้งานนี้ ___จะไม่มีประสบการณ์เลย', 'She got this job even though she had no experience at all.', ['conj-due-to'], 'No experience usually counts against you: ถึงแม้ว่า…จะ. เนื่องจาก would make it the reason she was chosen.'],
+    ['___จะกินยาหมดแล้ว อาการไอก็ยังไม่หาย', "Even though I've finished the medicine, the cough still hasn't gone.", ['conj-once'], "ก็ยังไม่ ('still not') shows it isn't what you'd expect: ถึงแม้ว่า…จะ. พอ…ก็ is for one thing setting off the next."],
+    ['___อาจารย์จะพูดเร็ว ดิฉันก็จดทันค่ะ', 'Even though the teacher speaks fast, I can keep up with my notes.', ['conj-whereas'], 'จะ…ก็ goes with ถึงแม้ว่า at the start. ส่วน comes with the second of two things compared, never at the start of the pair.'],
   ],
   'conj-despite': [
     ['เธอไม่ยอมใส่แว่น ___มองป้ายไม่ชัด', "She won't wear glasses even though she can't see signs clearly.", ['conj-because'], "Poor sight should make her wear them, so it's surprising: ทั้งที่. เพราะ would make it her reason for refusing."],
@@ -437,6 +521,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['เขาโดนไล่ออก ___ไม่ได้ทำอะไรผิด', "They got fired even though they hadn't done anything wrong.", ['conj-due-to'], "Doing nothing wrong is no reason to be fired, so เนื่องจาก makes no sense. ทั้งที่ shows it's unfair."],
     ['หัวหน้ายังไม่อนุมัติ ___ผมส่งเอกสารไปสองอาทิตย์แล้ว', "The boss still hasn't approved it even though I sent the documents two weeks ago.", ['conj-no-matter'], 'A finished fact (แล้ว) follows: ทั้งที่. ไม่ว่า needs a question word or a choice with หรือ.'],
     ['เธอเลือกห้องเล็ก ___ห้องใหญ่ราคาเท่ากัน', 'She chose the small room even though the big one was the same price.', ['conj-instead'], 'A whole clause with its own subject (ห้องใหญ่) follows. แทนที่จะ must be followed straight away by a verb.'],
+    ['ไฟยังเปิดอยู่ทุกห้อง ___ไม่มีใครอยู่บ้าน', 'The lights are still on in every room even though nobody is home.', ['conj-thus'], "An empty house should be dark, so it's odd: ทั้งที่. จึง would make the empty house a result of the lights being on."],
+    ['เพื่อนอุตส่าห์มาเยี่ยมผม ___บ้านอยู่ไกลมาก', 'My friend went to the trouble of visiting me even though he lives very far away.', ['conj-because'], 'อุตส่าห์ shows effort against a difficulty, the distance: ทั้งที่. เพราะ would make living far away the reason for coming.'],
+    ['น้องบอกว่าอิ่มแล้ว ___กินไปแค่สองคำ', "My little brother says he's full even though he's eaten only two mouthfuls.", ['conj-therefore'], 'Two mouthfuls make his claim surprising: ทั้งที่. ดังนั้น would make eating so little the result of what he says.'],
   ],
   'conj-whereas': [
     ['ตึกนี้เป็นห้องเรียน ___ตึกนั้นเป็นห้องสมุด', 'This building has the classrooms, whereas that one is the library.', ['conj-although'], 'Two buildings side by side, nothing surprising: ส่วน. แม้ว่า needs one fact to go against the other.'],
@@ -445,6 +532,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['ตั๋วผู้ใหญ่ใบละร้อยบาท ___ตั๋วเด็กใบละห้าสิบบาท', "Adult tickets are a hundred baht each, whereas children's tickets are fifty.", ['conj-although', 'conj-otherwise'], "A list of two prices: ส่วน. แม้ว่า needs something unexpected, and มิฉะนั้น ('or else') a warning."],
     ['เราจะส่งของให้ก่อน ___เงิน จ่ายสิ้นเดือนก็ได้ค่ะ', "We'll send the goods first; as for the money, you can pay at the end of the month.", ['conj-while'], "ส่วน + noun sets up the topic: 'as for the money'. ขณะที่ must be followed by a clause, not a noun alone."],
     ['พี่ไปทำงานด้วยรถไฟฟ้า ___น้องขี่มอเตอร์ไซค์ไป', 'My older sister goes to work by skytrain, whereas my younger brother rides a motorbike.', ['conj-while-during'], "Comparing two people's habits: ส่วน. ระหว่างที่ is only about time, 'during the time that'."],
+    ['ลูกคนโตชอบวาดรูป ___ลูกคนเล็กชอบเตะฟุตบอล', 'My older child likes drawing, whereas the younger one likes playing football.', ['conj-because', 'conj-therefore'], 'Two children compared, neither causing the other: ส่วน. เพราะ would make the football a cause, and ดังนั้น a result.'],
+    ['เจ้าบ่าวเป็นคนเชียงใหม่ ___เจ้าสาวมาจากภูเก็ต', 'The groom is from Chiang Mai, whereas the bride comes from Phuket.', ['conj-due-to'], 'It turns from him to her: ส่วน + the second person. เนื่องจาก would make her home town the reason for his.'],
+    ['ยาสีขาวกินหลังอาหาร ___ยาสีเหลืองกินก่อนนอน', 'The white medicine is taken after meals; as for the yellow one, take it before bed.', ['conj-or'], 'Each medicine has its own time, and you take both: ส่วน moves on to the second. หรือ would let you choose one.'],
   ],
   'conj-instead': [
     ['___ทิ้งขวดเก่า ป้าเอามาปลูกต้นไม้', 'Instead of throwing old bottles away, Auntie grows plants in them.', ['conj-despite'], 'She does NOT throw them away: แทนที่จะ. ทั้งที่ would say she really did throw them away.'],
@@ -453,6 +543,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['ครูให้เราแต่งเพลง___เขียนรายงาน', 'The teacher had us write a song instead of a report.', ['conj-so-that', 'conj-in-order-to'], 'The song replaces the report. เพื่อที่จะ and เพื่อ would make the report the purpose of the song.'],
     ['___นั่งเฉยๆ มาช่วยแม่ล้างจานหน่อย', 'Instead of just sitting there, come and help me with the dishes.', ['conj-but'], 'แทนที่จะ + verb can open the sentence with the thing to drop. แต่ joins on to something said before it.'],
     ['___โทรเรียกช่าง พ่อซ่อมก๊อกน้ำเอง', 'Instead of calling a plumber, Dad fixed the tap himself.', ['conj-so-that'], 'เอง shows nobody was called: แทนที่จะ. เพื่อที่จะ would mean he fixed it in order to call one.'],
+    ['___ซื้อของขวัญ แขกส่วนใหญ่ให้เงินใส่ซอง', 'Instead of buying presents, most guests give money in an envelope.', ['conj-even-though'], 'The presents are not bought; money takes their place: แทนที่จะ. ถึงแม้ว่า would say the guests do buy presents.'],
+    ['เมื่อคืนเขาเล่นเกม___อ่านหนังสือสอบ', 'Last night he played games instead of studying for the exam.', ['conj-while-during'], "He didn't study at all: แทนที่จะ. ระหว่างที่ would say he did both at the same time."],
+    ['ปีนี้บริษัทให้วันหยุดเพิ่ม___ให้โบนัส', 'This year the company is giving extra days off instead of a bonus.', ['conj-and'], 'The days off replace the bonus: แทนที่จะ. และ would mean the staff get both.'],
   ],
   'conj-as-much-as': [
     ['___ผมรู้ ร้านนี้เปิดมายี่สิบปีแล้ว', 'As far as I know, this shop has been open for twenty years.', ['conj-as-long-as'], "เท่าที่ผมรู้ sets the limit of what I know. ตราบใดที่ is 'as long as', a condition that lasts."],
@@ -461,6 +554,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['เขาแบกของไป___แบกได้', 'They carried as much as they could.', ['conj-as-if'], "A real limit on the amount: เท่าที่. ราวกับว่า ('as if') compares with something that isn't true."],
     ['___อ่านในรีวิว โรงแรมนี้เงียบมาก', "From what I've read in the reviews, this hotel is very quiet.", ['conj-as-long-as'], "เท่าที่ shows how far your information goes. ตราบใดที่ would mean it's only quiet while you're reading."],
     ['หยิบไป___จำเป็นนะครับ', 'Take only as much as you need.', ['conj-until', 'conj-as-if'], "How much to take: เท่าที่จำเป็น. จนกว่า tells you how long and needs จะ; ราวกับว่า means 'as if'."],
+    ['___ผมจำได้ ร้านนั้นอยู่ตรงข้ามวัด', 'As far as I can remember, that shop is opposite the temple.', ['conj-since'], "It shows how far his memory can be trusted: เท่าที่. ตั้งแต่ would be about time, 'ever since I can remember'."],
+    ['บริจาค___ให้ได้นะคะ สิบบาทก็ได้ค่ะ', 'Please donate as much as you can give; even ten baht is fine.', ['conj-as-long-as'], "สิบบาทก็ได้ shows it's about the amount: เท่าที่. ตราบใดที่ is about how long something goes on."],
+    ['นี่คือห้องที่ถูกที่สุด___ฉันหาได้', 'This is the cheapest room I could find.', ['conj-when'], "ที่สุดเท่าที่… sets the limit of 'the most': the cheapest of all I could find. เมื่อ gives a time and can't limit ที่สุด."],
   ],
   'conj-as-if': [
     ['ห้องเงียบ___ไม่มีใครอยู่ แต่จริงๆมีนักเรียนสี่สิบคน', 'The room was as quiet as if no one were there, but there were actually forty students in it.', ['conj-because'], "The room isn't empty, so it's only a comparison: ราวกับว่า. เพราะ would say it really was empty."],
@@ -469,6 +565,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['เขาเดินช้ามาก___มีหินอยู่ในรองเท้า', 'They were walking very slowly, as if there were stones in their shoes.', ['conj-as-much-as'], "What it looks like: ราวกับว่า. เท่าที่ is 'as much as' or 'as far as', a real limit."],
     ['ลุงเล่าเรื่องดวงจันทร์___เคยไปมาแล้ว', "Uncle talks about the moon as if he'd been there.", ['conj-because'], "He's never been, it only sounds like it: ราวกับว่า. เพราะ would claim he really had."],
     ['ป้าดูแลหมาตัวนี้___มันเป็นลูก', 'Auntie looks after this dog as if it were her child.', ['conj-despite'], "A dog isn't her child; it's a comparison: ราวกับว่า. ทั้งที่ would state it as a fact."],
+    ['เขาทักทายผม___เป็นเพื่อนเก่า แต่เราเพิ่งเจอกันวันแรก', "He greeted me as if we were old friends, but we'd only just met that day.", ['conj-when-time'], "They aren't old friends, so it's only how it looked: ราวกับว่า. ตอนที่ would give a real time when they were."],
+    ['เด็กคนนี้พูด___เป็นผู้ใหญ่แล้ว ทั้งที่อายุแค่หกขวบ', "This child talks as if she were already grown up, even though she's only six.", ['conj-when'], "She's six, so being grown up is only a comparison: ราวกับว่า. เมื่อ would mean she talks at a time when she's an adult."],
+    ['คุณตาวิ่งเร็ว___อายุแค่ยี่สิบ', "Grandpa runs so fast, it's as if he were only twenty.", ['conj-since'], "He isn't twenty; it only seems so: ราวกับว่า. ตั้งแต่ would say he has run fast ever since he was twenty."],
   ],
   'conj-and': [
     ['ช่วยซื้อไข่___นมมาด้วยนะ', 'Please get some eggs and milk too.', ['conj-moreover'], "Two nouns are joined with และ. นอกจากนี้ begins a new clause and can't link single words."],
@@ -477,6 +576,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['ห้องนี้สะอาด___สว่างดี', 'This room is clean and nice and bright.', ['conj-but'], 'Two good points that go together: และ. แต่ would mean the brightness is a drawback or a surprise.'],
     ['กรุณานำทั้งบัตรประชาชน___ใบรับรองแพทย์มาด้วย', 'Please bring both your ID card and a medical certificate.', ['conj-or'], "ทั้ง ('both') calls for และ. With หรือ you'd need only one of them."],
     ['เกาะนี้มีทั้งภูเขา น้ำตก ___หาดทราย', 'This island has mountains, waterfalls and sandy beaches.', ['conj-moreover', 'conj-or'], "ทั้ง A B และ C lists everything it has. นอกจากนี้ can't sit inside a list, and หรือ would offer a choice."],
+    ['เจ้าสาวเชิญญาติ___เพื่อนที่ทำงานมางานแต่งงาน', 'The bride invited her relatives and her colleagues to the wedding.', ['conj-whereas'], 'Both groups are objects of one verb (เชิญ): และ. ส่วน would start a new clause about the colleagues, but no clause follows.'],
+    ['เราต้องการคนที่ขยัน___ตรงเวลา', "We're looking for someone who is hard-working and punctual.", ['conj-moreover'], "Two qualities inside one ที่ phrase: และ. นอกจากนี้ starts a new sentence, so it can't join two words inside a phrase."],
+    ['บ้านนี้มีแมวสองตัว___รถสามคัน', 'This house has two cats and three cars.', ['conj-or'], "The family has all of these: และ. หรือ would mean only one of the two, or that the speaker isn't sure which."],
   ],
   'conj-or': [
     ['จะนั่งข้างใน___ข้างนอกดีคะ', 'Would you like to sit inside or outside?', ['conj-and'], "…ดี asks you to pick one, so หรือ. You can't sit in both places, as และ would say."],
@@ -485,6 +587,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['เขาชื่อสมชาย___สมศักดิ์ ผมไม่แน่ใจ', "His name is Somchai or Somsak; I'm not sure.", ['conj-and'], "Only one name is right and he's not sure which: หรือ. และ would give one man both names."],
     ['จะขึ้นลิฟต์___เดินขึ้นบันไดดี', 'Should we take the lift or walk up the stairs?', ['conj-whereas'], 'A question with two choices needs หรือ. ส่วน contrasts two different people or things.'],
     ['ส่งอีเมล___โทรมาก็ได้ค่ะ', 'You can email or call us.', ['conj-otherwise'], "ก็ได้ shows that either is fine: หรือ. มิฉะนั้น would threaten a call if you don't email."],
+    ['กินครั้งละหนึ่ง___สองเม็ด ไม่เกินวันละแปดเม็ด', 'Take one or two tablets at a time, and no more than eight a day.', ['conj-and'], "Each time it's one tablet or two, your choice: หรือ. และ would tell you to take 'one and two' at once."],
+    ['จะเปลี่ยนเป็นสีอื่น ___จะรับเงินคืนดีคะ', 'Would you like to change it for another colour or get your money back?', ['conj-but'], '…ดี at the end asks which of the two you want: หรือ. แต่ gives a contrast, not a choice.'],
+    ['วันนี้คุณมาคนเดียว___มากับเพื่อนครับ', 'Did you come alone today or with a friend?', ['conj-and', 'conj-but'], "Only one of these can be true, and he's asking which: หรือ. และ and แต่ would say that both are true at once."],
   ],
   'conj-moreover': [
     ['โรงเรียนนี้ครูใจดี ___ยังมีสนามกว้างด้วย', 'The teachers at this school are kind; besides, it has a big playing field.', ['conj-but'], 'One good point on top of another: นอกจากนี้ยัง…ด้วย. แต่ would need the second point to be a drawback.'],
@@ -493,6 +598,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['บัตรนี้ลดค่าอาหารได้ ___ยังจอดรถฟรีด้วย', 'This card gets you money off food; besides, you can park free too.', ['conj-instead'], 'You get both things (ด้วย): นอกจากนี้. แทนที่จะ would drop one of them.'],
     ['ในงานมีดนตรีให้ฟัง ___ยังมีอาหารแจกฟรีอีกด้วย', "There's music at the event; besides, they're giving out free food as well.", ['conj-or'], 'ยัง…อีกด้วย adds one more thing: นอกจากนี้. หรือ would mean either music or food.'],
     ['งานนี้เงินเดือนน้อย ___ยังต้องทำงานวันเสาร์ด้วย', 'This job pays little; on top of that, you have to work Saturdays.', ['conj-whereas'], 'A second bad point about the same job: นอกจากนี้ยัง…ด้วย. ส่วน must be followed by a new topic, such as ส่วนวันเสาร์…, not by ยัง.'],
+    ['ที่ประชุมตกลงให้ซ่อมลิฟต์ ___ยังให้ติดกล้องเพิ่มด้วย', 'The meeting agreed to have the lift repaired; in addition, it agreed to have more cameras put up.', ['conj-otherwise'], "ยัง…ด้วย adds a second decision: นอกจากนี้. มิฉะนั้น would make the cameras what happens if the lift isn't repaired."],
+    ['บริษัทมีรถรับส่งพนักงาน ___ยังมีอาหารกลางวันฟรีอีกด้วย', "The company has a shuttle for its staff; besides, there's a free lunch as well.", ['conj-because'], 'ยัง…อีกด้วย adds another benefit: นอกจากนี้. เพราะ would make the free lunch the reason for the shuttle.'],
+    ['ผู้สมัครต้องจบปริญญาตรี ___ยังต้องมีใบขับขี่ด้วย', "Applicants must have a bachelor's degree; in addition, they must have a driving licence.", ['conj-unless'], 'ยังต้อง…ด้วย adds a second requirement: นอกจากนี้. เว้นแต่ would name an exception to the first one.'],
   ],
   'conj-no-matter': [
     ['___อากาศจะร้อนหรือหนาว ยายก็อาบน้ำเย็น', "Whether it's hot or cold, Grandma washes in cold water.", ['conj-although'], 'ไม่ว่า goes with a choice: ร้อนหรือหนาว. แม้ว่า takes one single fact: แม้ว่าอากาศจะหนาว.'],
@@ -501,6 +609,9 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['___ใครโทรมา ให้บอกว่าผมไม่อยู่นะ', "No matter who calls, tell them I'm not here.", ['conj-even-though'], "The question word ใคร ('whoever') goes with ไม่ว่า. ถึงแม้ว่า needs a definite fact, not an open 'who'."],
     ['___จะแพ้หรือชนะ พ่อก็ภูมิใจในตัวลูก', "Win or lose, I'm proud of you.", ['conj-although'], 'Two opposite results, either is fine: ไม่ว่าจะ…หรือ…ก็. แม้ว่า can only take one: แม้ว่าลูกจะแพ้.'],
     ['___คุณจะเลือกสีไหน ราคาก็เท่ากันค่ะ', 'No matter which colour you choose, the price is the same.', ['conj-if'], 'สีไหน is any colour at all: ไม่ว่า + question word. ถ้า needs one definite condition: ถ้าเลือกสีแดง….'],
+    ['___คุณจะไปที่ไหน อย่าลืมเอาหนังสือเดินทางไปด้วย', "No matter where you go, don't forget to take your passport with you.", ['conj-when'], "ที่ไหน here means 'any place at all', which needs ไม่ว่า. เมื่อ needs a definite event, not an open 'where'."],
+    ['___จะเป็นวันธรรมดาหรือวันหยุด ตลาดนี้ก็คนเยอะ', "Whether it's a weekday or a holiday, this market is crowded.", ['conj-even-though'], 'Two options joined by หรือ go with ไม่ว่า. ถึงแม้ว่า takes one fact only: ถึงแม้ว่าจะเป็นวันธรรมดา.'],
+    ['___ผมจะอธิบายกี่ครั้ง เขาก็ไม่เข้าใจ', "No matter how many times I explain, he doesn't understand.", ['conj-every-time'], "กี่ครั้ง ('however many times') is a question word, so ไม่ว่า…ก็. ทุกครั้งที่ already says 'every time' and can't take กี่ครั้ง."],
   ],
 };
 
