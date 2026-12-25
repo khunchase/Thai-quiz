@@ -66,8 +66,8 @@ export function classifyWords(words: Word[], reviewStates: Record<string, Review
  * Learned words due on their review date first (capped at a third of the
  * session), then never-seen words, then words still being learned. Typing
  * swaps those two, or a missed word would wait behind every word not typed
- * yet. Learned words that aren't due don't appear at all, except in connector
- * and letter quizzes, which go on with them so there's always another question.
+ * yet. Learned words that aren't due don't appear at all, except in connector,
+ * tone rule and letter quizzes, which go on with them so there's always another question.
  */
 export function selectSessionWords(options: GenerateQuizOptions): Word[] {
   const { words, reviewStates, sessionLength, excludeWordIds = [], forceType } = options;
@@ -78,10 +78,10 @@ export function selectSessionWords(options: GenerateQuizOptions): Word[] {
   const due = shuffle(reviews);
   const [next, last] = forceType === 'typed' ? [learning, unseen] : [unseen, learning];
   const ranked = [...due.slice(0, reviewSlots), ...shuffle(next), ...shuffle(last)];
-  if (forceType === 'connector' || forceType === 'letter-class') {
+  if (forceType === 'connector' || forceType === 'rule' || forceType === 'letter-class') {
     ranked.push(...due.slice(reviewSlots));
     const rest = pool.filter((w) => !ranked.includes(w));
-    // The letters answered longest ago first, so all of them come round before one does again.
+    // The rules or letters answered longest ago first, so all of them come round before one does again.
     const answeredAt = (w: Word) => reviewStates[w.id]?.lastReviewedAt ?? 0;
     ranked.push(...(forceType === 'connector' ? rankKnownConnectors(rest, reviewStates) : rest.sort((a, b) => answeredAt(a) - answeredAt(b))));
   }
