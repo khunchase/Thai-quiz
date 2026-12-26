@@ -10,6 +10,7 @@ import { TonesHidden } from './tones-hidden';
 import { useSentenceTones } from './use-sentence-tones';
 import { useWordLookup } from './use-word-lookup';
 import { THAI_BREAK } from '../../lib/thai-break';
+import { splitSentences } from '../../lib/sentence-ends';
 
 interface ThaiWordProps {
   text: string;
@@ -90,8 +91,40 @@ function PlainPiece({ thai }: { thai: string }) {
   return <span className={spaces && !thai.trim() ? '[word-spacing:0.6em]' : ''}>{thai}</span>;
 }
 
-/** A Thai sentence with every word we know tone colored; the rest stays plain. */
-export function ToneColoredSentence({ text }: { text: string }) {
+/** Between two sentences. With spaces between the words, a space no longer shows where a sentence ends, so a slash does. */
+export function SentenceEnd() {
+  const spaces = useSettingsStore((s) => s.settings.wordSpaces);
+  if (!spaces) return <span className="[word-spacing:0.4em]"> </span>;
+  // The first space doesn't break, so the slash never starts a line.
+  return (
+    <>
+      <span aria-hidden="true" className="select-none font-bold text-accent-edge">
+        {'\u00A0/'}
+      </span>{' '}
+    </>
+  );
+}
+
+/** Sentences one after the other, with their ends marked. */
+export function Sentences({ sentences, children }: { sentences: string[]; children: (sentence: string) => ReactNode }) {
+  return (
+    <>
+      {sentences.map((sentence, i) => (
+        <Fragment key={i}>
+          {i > 0 && <SentenceEnd />}
+          {children(sentence)}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** Thai with every word we know tone colored; the rest stays plain. Its `english` shows where its sentences end. */
+export function ToneColoredSentence({ text, english = '' }: { text: string; english?: string }) {
+  return <Sentences sentences={splitSentences(text, english)}>{(sentence) => <ColoredPieces text={sentence} />}</Sentences>;
+}
+
+export function ColoredPieces({ text }: { text: string }) {
   const enabled = useSettingsStore((s) => s.settings.toneColors || s.settings.wordSpaces);
   const split = useSentenceTones();
   const whole = useWholeWord();
@@ -183,8 +216,16 @@ interface TappableSentenceProps {
   onOpen: (word: Word) => void;
 }
 
-/** A Thai sentence whose words open their cards. */
-export function TappableSentence({ text, english, headword, onOpen }: TappableSentenceProps) {
+/** Thai whose words open their cards. */
+export function TappableSentence(props: TappableSentenceProps) {
+  return (
+    <Sentences sentences={splitSentences(props.text, props.english)}>
+      {(sentence) => <TappablePieces {...props} text={sentence} />}
+    </Sentences>
+  );
+}
+
+export function TappablePieces({ text, english, headword, onOpen }: TappableSentenceProps) {
   const whole = useWholeWord();
   const pieces = useTappablePieces(text, english, headword);
   return (

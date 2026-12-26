@@ -69,7 +69,7 @@ export function ReadingQuestion({ reading, index, onAnswered, ...frame }: Props)
                 onClick={() => choose(option)}
               >
                 <span className={`${thaiFont} block text-[20px] leading-normal`}>
-                  <ToneColoredSentence text={option.thai} />
+                  <ToneColoredSentence text={option.thai} english={option.english} />
                 </span>
                 {answered && state !== 'wrong' && <span className="block pb-1 text-sm font-normal">{option.english}</span>}
               </AnswerRow>
