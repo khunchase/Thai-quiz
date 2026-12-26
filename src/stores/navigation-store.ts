@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 
-export type Tab = 'practice' | 'words' | 'progress' | 'settings';
+export type Tab = 'practice' | 'stories' | 'words' | 'progress' | 'settings';
 
 interface NavigationStore {
   currentTab: Tab;

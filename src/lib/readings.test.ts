@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { READINGS } from '../data/readings';
 import { STARTER_WORDS } from '../data/starter-words';
-import { nextReading, readingScoreId } from './readings';
+import { nextReading, readingScore, readingScoreId } from './readings';
 import { buildToneDictionary, sentencePieces } from './sentence-tones';
-import { createInitialReviewState } from './srs';
+import { createInitialReviewState, scheduleNextReview } from './srs';
 import { buildWordLookup, tappablePieces } from './word-lookup';
 
 const linesOf = (r: (typeof READINGS)[number]) => [r.title, ...r.paragraphs.flat(), ...r.questions.flatMap((q) => [q, q.answer, ...q.wrong])];
@@ -48,4 +48,13 @@ it('says what a word means in the story, on the deck word\'s own card if it is t
   const uncle = lookup('ลุง', 'Uncle Somchai has a small coffee shop near the market.');
   expect(uncle.id).toBe(inDeck('ลุง').id);
   expect(uncle.english).toMatch(/polite/);
+});
+
+it('scores a story by its last answers, once all its questions are answered', () => {
+  const [a] = READINGS;
+  const answer = (i: number, right: boolean) => ({ [readingScoreId(a, i)]: scheduleNextReview(createInitialReviewState(''), right ? 4 : 0) });
+  const allRight = Object.assign({}, ...a.questions.map((_, i) => answer(i, true)));
+  expect(readingScore(a, answer(0, true))).toBeNull();
+  expect(readingScore(a, allRight)).toBe(a.questions.length);
+  expect(readingScore(a, { ...allRight, ...answer(1, false) })).toBe(a.questions.length - 1);
 });
