@@ -84,17 +84,24 @@ export function mergeProgress(row: ProgressData, local: ProgressData, resetAt?: 
     dailyLog[day] = dailyLog[day] ? mergeDay(dailyLog[day], mine) : mine;
   }
 
-  // Date keys sort as text. The streak only means something with the day it ended on, so both come from one side.
+  // Date keys sort as text. The streak only means something with the day it ended on.
   const [rowDay, localDay] = [row.lastActiveDate ?? '', local.lastActiveDate ?? ''];
   const localIsLater = localDay === rowDay ? local.currentStreak >= row.currentStreak : localDay > rowDay;
-  const { currentStreak, lastActiveDate } = localIsLater ? local : row;
+  const [later, earlier] = localIsLater ? [local, row] : [row, local];
+  const { lastActiveDate } = later;
+  let { currentStreak } = later;
+  if (joining && lastActiveDate && earlier.lastActiveDate) {
+    // One day's practice on a new device carries on the streak kept on the other.
+    const gap = daysBetweenKeys(earlier.lastActiveDate, lastActiveDate);
+    if (gap <= currentStreak) currentStreak = Math.max(currentStreak, gap + earlier.currentStreak);
+  }
 
   return {
     reviewStates,
     dailyLog: keepLatestMistakes(dailyLog),
     xp: Math.max(row.xp, local.xp),
     currentStreak,
-    longestStreak: Math.max(row.longestStreak, local.longestStreak),
+    longestStreak: Math.max(row.longestStreak, local.longestStreak, currentStreak),
     lastActiveDate,
   };
 }

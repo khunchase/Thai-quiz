@@ -4,6 +4,7 @@ import { useAuthStore } from '../stores/auth-store';
 import { useDailyStore } from '../stores/daily-store';
 import { useDeckStore } from '../stores/deck-store';
 import { useProgressStore } from '../stores/progress-store';
+import { todayKey } from './date-utils';
 import { startSync, useSyncStatus } from './sync';
 import { BLANK_PROGRESS } from './sync-merge';
 import { addWaitingTime, waitingSeconds } from './waiting-time';
@@ -470,7 +471,6 @@ describe('accounts', () => {
     });
 
     it('keeps the better known side of a word, even after more answers before it is sent', async () => {
-      const review = (intervalDays: number, lastReviewedAt: number) => ({ wordId: 'w', easeFactor: 2.5, intervalDays, repetitions: 1, dueAt: 0, lastReviewedAt, lapses: 0 });
       fake.rows[PROGRESS].u.review_states = { w: review(1, 2000), v: review(50, 1000) };
       await open(null);
       progress().hydrate({ ...BLANK_PROGRESS, reviewStates: { w: review(95, 1000), v: review(1, 2000) } });
@@ -483,6 +483,56 @@ describe('accounts', () => {
       expect(progress().reviewStates.w.intervalDays).toBe(95);
       expect(progress().reviewStates.v.intervalDays).toBe(50);
       expect(fake.states()).toEqual(['a', 'v', 'w']);
+    });
+
+    const review = (intervalDays: number, lastReviewedAt: number) => ({ wordId: 'w', easeFactor: 2.5, intervalDays, repetitions: 1, dueAt: 0, lastReviewedAt, lapses: 0 });
+
+    it('keeps what the account knows when a blank device answers before its first read', async () => {
+      fake.rows[PROGRESS].u.review_states = { w: review(95, 1000) };
+      fake.failReads = true;
+      await open(null);
+      signIn('u');
+      await wait(0);
+      answer('w');
+      fake.failReads = false;
+      await wait(60_000);
+      expect((fake.rows[PROGRESS].u.review_states as Record<string, { intervalDays: number }>).w.intervalDays).toBe(95);
+    });
+
+    it('lets the newer review win once joined, though nothing has been sent', async () => {
+      fake.rows[PROGRESS].u.review_states = { w: review(95, 1000) };
+      await open(null);
+      answer('a');
+      fake.failWrites = true;
+      signIn('u');
+      await wait(0);
+      progress().hydrate({ ...progress(), reviewStates: { ...progress().reviewStates, w: review(3, 2000) } });
+      close();
+      fake.failWrites = false;
+      await open();
+      await wait(60_000);
+      expect(progress().reviewStates.w.intervalDays).toBe(3);
+    });
+
+    it('carries on a streak from the other side', async () => {
+      const yesterday = todayKey(new Date(Date.now() - 86_400_000));
+      Object.assign(fake.rows[PROGRESS].u, { current_streak: 100, longest_streak: 100, last_active_date: yesterday });
+      await open(null);
+      answer('a');
+      signIn('u');
+      await wait(0);
+      expect(progress().currentStreak).toBe(101);
+      expect(fake.rows[PROGRESS].u).toMatchObject({ current_streak: 101, longest_streak: 101 });
+    });
+
+    it('is not called unsaved when offline with nothing to send', async () => {
+      await open();
+      close();
+      fake.failReads = true;
+      await open();
+      expect(useSyncStatus.getState().saved).toBe(true);
+      answer('a');
+      expect(useSyncStatus.getState().saved).toBe(false);
     });
 
     it('changes nothing in the account when there is none', async () => {

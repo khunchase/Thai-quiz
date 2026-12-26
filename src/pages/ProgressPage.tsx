@@ -70,6 +70,13 @@ export function ProgressPage() {
 
   const wordsLearned = knownCount(words, reviewStates);
   const practised = Object.values(dailyLog).reduce((sum, day) => sum + (day.seconds ?? 0), 0);
+  // Time wasn't counted from the start, so a total that leaves days out says when it begins.
+  const days = Object.keys(dailyLog).sort();
+  const firstTimed = days.find((d) => dailyLog[d].seconds !== undefined);
+  const timedSince =
+    firstTimed && firstTimed !== days[0]
+      ? ` since ${new Date(`${firstTimed}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`
+      : '';
 
   if (practising) {
     const stop = () => setPractising(null);
@@ -91,7 +98,7 @@ export function ProgressPage() {
             Day streak
           </Stat>
           <Stat value={practised < 3600 ? Math.floor(practised / 60) : Math.floor(practised / 3600)} unit={practised < 3600 ? 'min' : 'h'}>
-            Practised
+            Practised{timedSince}
           </Stat>
           <Stat value={wordsLearned}>Words learned</Stat>
         </div>

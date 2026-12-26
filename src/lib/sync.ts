@@ -96,6 +96,14 @@ export function startSync(client: SupabaseClient) {
     if (saved.userId === userId && saved[part]?.rev === rev) writeUnsent({ ...saved, [part]: undefined });
   }
 
+  /** From here on this device and the account share a past, so the newer review of a word wins. */
+  function joined(userId: string) {
+    if (!local.joining || local.userId !== userId) return;
+    local = { ...local, joining: undefined };
+    const saved = readUnsent();
+    if (saved.userId === userId) writeUnsent({ ...saved, joining: undefined });
+  }
+
   /** Whose data a change belongs to. Signed out, it's still the last user's: a sign-in can lapse while offline. */
   function changedBy(): string | null {
     return hydrating ? null : (session?.userId ?? local.userId);
@@ -114,8 +122,7 @@ export function startSync(client: SupabaseClient) {
     // Only a reset leaves nothing at all.
     const wasReset = !Object.keys(next.reviewStates).length && !Object.keys(next.dailyLog).length;
     const resetAt = wasReset ? Date.now() : local.progress?.resetAt;
-    const joining = local.progress?.joining;
-    markUnsent(userId, 'progress', { rev: generateId('rev'), ...(resetAt !== undefined && { resetAt }), ...(joining && { joining }) });
+    markUnsent(userId, 'progress', { rev: generateId('rev'), ...(resetAt !== undefined && { resetAt }) });
     schedule(PUSH_DEBOUNCE_MS);
   });
 
@@ -139,11 +146,6 @@ export function startSync(client: SupabaseClient) {
     const [progressRead, deckRead] = await Promise.all([read('progress'), read('deck')]);
     if (session !== s || !progressRead || progressRead.error || !deckRead || deckRead.error) return false;
 
-    if (local.userId !== s.userId) {
-      local = { userId: s.userId };
-      writeUnsent(local);
-    }
-
     const progressRow = progressRead.data;
     if (!progressRow) {
       // A new account starts from what's on this device.
@@ -157,7 +159,8 @@ export function startSync(client: SupabaseClient) {
         longestStreak: progressRow.longest_streak ?? 0,
         lastActiveDate: progressRow.last_active_date ?? null,
       };
-      hydrate(local.progress ? mergeProgress(row, localProgress(), local.progress.resetAt, local.progress.joining) : row, null);
+      hydrate(local.progress ? mergeProgress(row, localProgress(), local.progress.resetAt, local.joining) : row, null);
+      joined(s.userId);
     }
 
     const deckRow = deckRead.data;
@@ -208,6 +211,7 @@ export function startSync(client: SupabaseClient) {
     if (result.data?.length === 0) return 'conflict';
     s.versions[part] = result.data?.[0]?.updated_at ?? sentAt;
     confirmSent(s.userId, part, rev);
+    if (part === 'progress') joined(s.userId);
     return 'ok';
   }
 
@@ -227,7 +231,7 @@ export function startSync(client: SupabaseClient) {
       }
       if (session !== s) return;
       if (ok) s.failures = 0;
-      useSyncStatus.setState({ saved: ok && !hasUnsent() });
+      useSyncStatus.setState({ saved: !hasUnsent() && !local.joining });
       if (s.again && (!ok || hasUnsent())) continue;
       if (!ok) schedule(Math.min(FIRST_RETRY_MS * 2 ** s.failures++, MAX_RETRY_MS));
       return;
@@ -258,18 +262,18 @@ export function startSync(client: SupabaseClient) {
     hydrate(parked?.progress ?? BLANK_PROGRESS, parked?.deck ?? BLANK_DECK);
     clearWaitingTime();
     useDailyStore.getState().clear();
-    local = parked?.unsent ?? { userId: to };
+    local = parked?.unsent ?? { userId: to, joining: true };
     writeUnsent(local);
     clearParked(to);
   }
 
   /** Nobody has signed in on this device before: what was done on it is unsent work of the first who does. */
   function claimSignedOutWork(userId: string) {
+    local = { userId, joining: true };
+    writeUnsent(local);
     const { reviewStates, dailyLog } = localProgress();
     const { customWords, customCategories } = localDeck();
-    if (Object.keys(reviewStates).length || Object.keys(dailyLog).length) {
-      markUnsent(userId, 'progress', { rev: generateId('rev'), joining: true });
-    }
+    if (Object.keys(reviewStates).length || Object.keys(dailyLog).length) markUnsent(userId, 'progress', { rev: generateId('rev') });
     if (customWords.length || customCategories.length) markUnsent(userId, 'deck', { rev: generateId('rev'), deletedIds: [] });
   }
 
@@ -282,6 +286,7 @@ export function startSync(client: SupabaseClient) {
     if (local.userId && local.userId !== userId) switchUser(local.userId, userId);
     if (!local.userId) claimSignedOutWork(userId);
     session = { userId, pulled: false, versions: {}, running: null, again: false, failures: 0 };
+    useSyncStatus.setState({ saved: !hasUnsent() && !local.joining });
     void syncNow();
   }
 

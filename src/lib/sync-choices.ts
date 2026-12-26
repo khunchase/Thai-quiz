@@ -9,18 +9,16 @@ type Choices = Pick<QuizSettings, 'dailyGoalMinutes' | 'pinnedLevel' | 'choicesA
  * tables have no column for them; the latest choice wins, so one made offline is sent the next time.
  */
 export async function syncChoices(client: SupabaseClient): Promise<void> {
+  const choicesBy = useAuthStore.getState().user?.id;
+  if (!choicesBy) return;
+  const last = useSettingsStore.getState().settings.choicesBy;
+  // The last user's choices aren't this one's.
+  if (last && last !== choicesBy) useSettingsStore.getState().updateSettings({ ...pick(DEFAULT_SETTINGS), choicesBy });
   // Asked from the server: the copy kept with the sign-in can be an hour old.
   const { data } = await client.auth.getUser();
-  if (!data.user || data.user.id !== useAuthStore.getState().user?.id) return;
+  if (data.user?.id !== choicesBy || choicesBy !== useAuthStore.getState().user?.id) return;
   const saved = data.user.user_metadata?.thai_quiz as Choices | undefined;
   const { settings, updateSettings } = useSettingsStore.getState();
-  const choicesBy = data.user.id;
-
-  if (settings.choicesBy && settings.choicesBy !== choicesBy) {
-    // The last user's: this one gets their own, or a fresh start.
-    updateSettings({ ...pick(saved ?? DEFAULT_SETTINGS), choicesBy });
-    return;
-  }
   // Choices from before they had times count as made now, unless either side shows there's nothing to win.
   const undated = isDefault(settings) || (saved && !isDefault(saved)) ? 0 : Math.max(Date.now(), (saved?.choicesAt ?? 0) + 1);
   const mine = { ...pick(settings), choicesAt: settings.choicesAt || undated };
