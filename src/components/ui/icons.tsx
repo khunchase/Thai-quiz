@@ -25,6 +25,14 @@ function LineIcon({ className = 'w-6 h-6', children }: IconProps & { children: R
   );
 }
 
+export function StopIcon({ className = 'w-6 h-6' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <rect x="5" y="5" width="14" height="14" rx="2.5" />
+    </svg>
+  );
+}
+
 export function PlayIcon({ className = 'w-6 h-6' }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">

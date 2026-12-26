@@ -1,6 +1,7 @@
-import { speakThai, isSpeechSupported } from '../../lib/speech';
+import { useSyncExternalStore } from 'react';
+import { isSpeechSupported, speakingText, speakThai, stopSpeaking, subscribeSpeaking } from '../../lib/speech';
 import { useSettingsStore } from '../../stores/settings-store';
-import { PlayIcon } from '../ui/icons';
+import { PlayIcon, StopIcon } from '../ui/icons';
 
 interface AudioButtonProps {
   text: string;
@@ -15,6 +16,8 @@ interface AudioButtonProps {
   variant?: 'icon' | 'zone' | 'bare' | 'tile';
   /** Greys the button out, e.g. while hearing the word would give away the answer. */
   disabled?: boolean;
+  /** Turns into a stop button while it reads, for texts long enough to want one. */
+  stoppable?: boolean;
 }
 
 const VARIANT_CLASSES = {
@@ -31,21 +34,24 @@ const ICON_CLASSES = {
   tile: 'w-6 h-6',
 };
 
-export function AudioButton({ text, speed = 1, className = '', variant = 'icon', disabled = false }: AudioButtonProps) {
+export function AudioButton({ text, speed = 1, className = '', variant = 'icon', disabled = false, stoppable = false }: AudioButtonProps) {
   const audioEnabled = useSettingsStore((s) => s.settings.audioEnabled);
+  const playing = useSyncExternalStore(subscribeSpeaking, () => stoppable && speakingText() === text);
+  const Icon = playing ? StopIcon : PlayIcon;
   if (!audioEnabled || !isSpeechSupported()) return null;
   return (
     <button
       type="button"
       onClick={(e) => {
         e.stopPropagation();
-        speakThai(text, speed);
+        if (playing) stopSpeaking();
+        else speakThai(text, speed);
       }}
       disabled={disabled}
-      aria-label="Play pronunciation"
+      aria-label={playing ? 'Stop' : 'Play pronunciation'}
       className={`items-center justify-center text-txt-primary disabled:opacity-30 disabled:pointer-events-none ${VARIANT_CLASSES[variant]} ${className}`}
     >
-      <PlayIcon className={ICON_CLASSES[variant]} />
+      <Icon className={ICON_CLASSES[variant]} />
     </button>
   );
 }
