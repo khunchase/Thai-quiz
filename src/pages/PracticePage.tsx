@@ -11,7 +11,6 @@ import {
   FlameIcon,
   KeyboardIcon,
   LetterIcon,
-  MessageIcon,
   MicIcon,
   PlayIcon,
   RulerIcon,
@@ -39,7 +38,6 @@ const DRILL_ICONS: Record<DrillIcon, typeof CardsIcon> = {
   ear: EarIcon,
   blank: BlankIcon,
   keyboard: KeyboardIcon,
-  message: MessageIcon,
   swap: SwapIcon,
   tone: ToneIcon,
   mic: MicIcon,
@@ -213,7 +211,7 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
                 key={d.id}
                 type="button"
                 onClick={() => startDrill(d.id)}
-                className="px-4 flex items-center gap-3 text-left font-medium border-border not-nth-[-n+2]:border-t odd:border-r -outline-offset-2! active:opacity-60 transition-opacity"
+                className="px-4 flex items-center gap-3 text-left font-medium border-border not-nth-[-n+2]:border-t odd:border-r last:odd:col-span-2 last:odd:border-r-0 -outline-offset-2! active:opacity-60 transition-opacity"
               >
                 <Icon className="w-[22px] h-[22px] shrink-0 text-txt-secondary" />
                 {d.label}

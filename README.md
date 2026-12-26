@@ -10,18 +10,10 @@ account or backend required.
 
 - **Mixed question types** — multiple choice, typed answer, and flip
   flashcards, randomly rotated each session.
-- **Multiple-choice quiz modes** — *Words* (pick a word's
-  meaning) and *Sentences*: fill-in-the-blank sentences (clause ___ clause) for
-  37 Thai conjunctions and connectors (เมื่อ, ก่อนที่, หลังจากที่, ตราบใดที่,
-  เท่าที่, แม้ว่า, ก็เลย…). The English translation highlights the
-  relationship ("[When] I was young…") and you pick the Thai word that fits;
-  wrong options always express a different relationship. Once you know a
-  connector, about one in three of its questions is a *Which one fits?*
-  comparison with only the ones it's easily confused with (348 in all), and the
-  answer says why. A connector's card shows how to use it.
+- **Words quiz** — pick a word's meaning, or the word for a meaning.
 - **What would you say back?** — someone says something in Thai and you pick the
   reply, from four (350 everyday situations: hotel, taxi, clinic, small talk…).
-  Mixed into the Sentences quiz and about every other Continue round, from
+  Mixed into the Fill in quiz and about every other Continue round, from
   level 2. Each has its own score.
 - **Listening quiz** — hear a word with nothing written and pick its meaning
   from four choices; replay it at normal or half speed. The spelling shows
@@ -30,9 +22,16 @@ account or backend required.
   text-to-speech voice on the device.
   **Can't listen now** skips it and leaves listening questions out of
   Continue for 30 minutes.
-- **Fill in quiz** — a word is blanked out of one of its example sentences and
-  you pick it from four of the same kind. Two of the words in each Continue
-  round are asked this way.
+- **Fill in quiz** — pick the word that's missing from a sentence, from four.
+  About two in five blank an everyday word out of one of its example sentences
+  (two of the words in each Continue round are asked this way too). The rest
+  ask 37 conjunctions and connectors (เมื่อ, ก่อนที่, หลังจากที่, ตราบใดที่,
+  เท่าที่, แม้ว่า, ก็เลย…), with some *What would you say back?* questions. The
+  English highlights the relationship ("[When] I was young…"), and wrong options
+  always express a different one. Once you know a connector, about one in three
+  of its questions is a *Which one fits?* comparison with only the ones it's
+  easily confused with (348 in all), and the answer says why. A connector's card
+  shows how to use it.
 - **Typing quiz** — see the English, type the Thai. It only asks words you've
   met before. Each Continue round also has two typed questions, for words you
   already know on sight. Typing has its own score, so a typed answer never
@@ -98,7 +97,7 @@ account or backend required.
   them, with how each differs, and their opposites. Tap one to open its card.
   A question's hint leaves them out until you answer.
 - **Tappable sentences** — tap any word of an example sentence to open its
-  card. In Fill in and Sentences questions this works once you've answered.
+  card. In Fill in questions this works once you've answered.
 - **Classifiers** — the back of a noun's flashcard (and its details sheet)
   shows the classifier used to count it, with an example: หมา → ตัว
   (หมา สอง ตัว, two dogs). About 370 nouns are mapped to 38 classifiers

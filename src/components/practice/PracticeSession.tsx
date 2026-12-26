@@ -5,6 +5,7 @@ import type { GrammarTag } from '../../data/word-order';
 import { GRADE_KNOWN } from '../../lib/srs';
 import { retryQuestion } from '../../lib/daily-quiz';
 import { todayKey } from '../../lib/date-utils';
+import { generateFillIn } from '../../lib/fill-in';
 import { firstTryOf, scoreId } from '../../lib/grammar-points';
 import { isExamWord, practicePool, sentenceWords } from '../../lib/learner-level';
 import { isCard, passCards, replaceQuestion } from '../../lib/new-word-cards';
@@ -12,7 +13,6 @@ import { drillTitle, type DrillMode } from '../../lib/practice-modes';
 import { askedIds, baseId, buildRound, skipType, spareQuestion } from '../../lib/practice-round';
 import { pauseQuestions, type PausableType } from '../../lib/question-pause';
 import { LISTEN_ITEM_PREFIX, TYPE_ITEM_PREFIX, generateQuiz, sayId } from '../../lib/quiz-generator';
-import { mixReplies } from '../../lib/replies';
 import { askedSentenceKey } from '../../lib/seen-sentences';
 import { hasThaiVoice, stopSpeaking } from '../../lib/speech';
 import { SPEAK_ITEM_PREFIX } from '../../lib/tone';
@@ -36,8 +36,6 @@ type Stage = 'daily-set' | 'asking' | 'round-done' | 'caught-up';
 const BATCH_SIZE = 5;
 /** Words a drill asked this recently sit out the next batch so nothing comes straight back. */
 const RECENT_GAP = 3;
-/** How much of the Sentences drill is "What would you say back?". */
-const REPLY_SHARE = 1 / 3;
 
 /** Drills that keep their progress apart from the word's own. */
 const ITEM_PREFIX: Partial<Record<DrillMode, string>> = {
@@ -101,8 +99,7 @@ export function PracticeSession({ mode, point, onExit }: Props) {
     if (mode === 'work-on') return buildWorkOnRound(options, useProgressStore.getState().dailyLog);
 
     const { reviewStates, level, examUnlocked, direction } = options;
-    const anyLevel = mode === 'connector' || mode === 'order';
-    const pool = anyLevel
+    const pool = mode === 'order'
       ? words
       : mode === 'tone'
         ? sentenceWords(words, reviewStates, level, examUnlocked)
@@ -110,7 +107,7 @@ export function PracticeSession({ mode, point, onExit }: Props) {
     const recent = (lastIds ?? []).slice(-RECENT_GAP);
     // If too few words are left to keep the recent ones out, they're let back in rather than ending the quiz.
     for (const excludeWordIds of [recent, recent.slice(-1), []]) {
-      const batch = generateQuiz({
+      const quizOptions = {
         words: pool,
         // Locked exam words don't show up as wrong answers either.
         distractorWords: examUnlocked ? words : words.filter((w) => !isExamWord(w)),
@@ -120,8 +117,12 @@ export function PracticeSession({ mode, point, onExit }: Props) {
         forceType: mode,
         point,
         excludeWordIds,
-      });
-      if (batch.length) return mode === 'connector' ? mixReplies(batch, REPLY_SHARE, lastIds ?? [], options) : batch;
+      };
+      const batch =
+        mode === 'context'
+          ? generateFillIn({ ...quizOptions, allWords: words, level, askedIds: lastIds ?? [] })
+          : generateQuiz(quizOptions);
+      if (batch.length) return batch;
     }
     return [];
   }
