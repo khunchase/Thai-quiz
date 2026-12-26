@@ -288,3 +288,22 @@ export function ToneIcon(props: IconProps) {
     </LineIcon>
   );
 }
+
+export function RefreshIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+      <path d="M21 3v6h-6" />
+    </LineIcon>
+  );
+}
+
+export function DownloadIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M12 3v12" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M5 21h14" />
+    </LineIcon>
+  );
+}
