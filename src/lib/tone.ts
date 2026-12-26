@@ -39,6 +39,8 @@ export interface SyllableTone {
   hiddenA: boolean;
   /** The second letter of a true cluster, e.g. ร in ครอบ. */
   clusterWith?: string;
+  /** True when the ร after the first letter isn't said, as in จริง, สร้าง and ทราย. */
+  silentR: boolean;
   mark?: ToneMark;
   live: boolean;
   /** Romanized final sound, e.g. 'p' or 'n'; '' when the syllable ends in a vowel. */
@@ -87,6 +89,9 @@ const LEADING_VOWELS = 'เแโใไ';
 const TONE_MARKS = '่้๊๋';
 /** Vowel signs and marks written above/below/after a consonant they belong to. */
 const ATTACHED = 'ะัาำิีึืุู็่้๊๋';
+
+/** The second letter of a cluster, by its sound. */
+const CLUSTER_LETTERS: Record<string, string> = { r: 'ร', l: 'ล', w: 'ว' };
 
 const isConsonant = (ch: string) => ch >= 'ก' && ch <= 'ฮ' && ch !== 'ฤ' && ch !== 'ฦ';
 
@@ -149,7 +154,9 @@ function candidatesFor(thai: string, from: number, r: Romanized): Candidate[] {
   const out: Candidate[] = [];
   for (let i = from; i < thai.length; i++) {
     const ch = thai[i];
-    if (!isConsonant(ch) || !letters.includes(ch)) continue;
+    // ทร at the start of a syllable is said s, as in ทราย.
+    const saidS = r.onset === 's' && thai.startsWith('ทร', i);
+    if (!isConsonant(ch) || !(letters.includes(ch) || saidS)) continue;
     // A letter before a silenced one ends its syllable (the first ต of อาทิตย์ตก), unless a vowel in front starts one (เมล์).
     if (/^[ก-ฮ][ก-ฮ]์/.test(thai.slice(i)) && !LEADING_VOWELS.includes(thai[i - 1] ?? '')) continue;
     let start = i;
@@ -166,7 +173,7 @@ function candidatesFor(thai: string, from: number, r: Romanized): Candidate[] {
     const next = thai[i + 1] ?? '';
     const after = r.clusterSound ? thai[i + 2] ?? '' : next;
     let structural = 0;
-    if (start < i || (after !== '' && ATTACHED.includes(after)) || (r.clusterSound && isConsonant(next))) structural += 1;
+    if (start < i || (after !== '' && ATTACHED.includes(after)) || (r.clusterSound && next === CLUSTER_LETTERS[r.clusterSound])) structural += 1;
     out.push({ index: i, start, leader, structural });
   }
   return out;
@@ -269,6 +276,7 @@ export function explainTones(thaiRaw: string, pronunciation: string | undefined)
       ledBy,
       hiddenA: hiddenA(s),
       clusterWith: r.clusterSound && isConsonant(thai[c.index + 1] ?? '') ? thai[c.index + 1] : undefined,
+      silentR: !r.clusterSound && /^[เแโใไ]?[จซทศส]ร(?!ร|[ก-ฮ]?์)./.test(span),
       mark,
       live: r.live,
       final: r.final,
@@ -290,13 +298,13 @@ export const TONE_MARK_NAMES: Record<ToneMark, string> = {
   '๋': 'mai chattawa',
 };
 
-/** Prefix for tone-quiz progress, so tone practice is scheduled apart from knowing what the word means. */
+/** Prefix for the Tones quiz's progress, kept for each sentence. Before it asked sentences, this went before a word's id. */
 export const TONE_ITEM_PREFIX = 'tone:';
 
 /** Prefix for speaking-practice progress, kept apart from the tone quiz and the word itself. */
 export const SPEAK_ITEM_PREFIX = 'speak:';
 
-/** Syllables to quiz for a word: only words whose every tone follows from the spelling rules. */
+/** A word's syllables to practise: only words whose every tone follows from the spelling rules. */
 export function toneQuizSyllables(thai: string, pronunciation: string | undefined): SyllableTone[] | null {
   const syllables = explainTones(thai, pronunciation);
   return syllables && syllables.every((s) => s.regular) ? syllables : null;

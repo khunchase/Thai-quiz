@@ -15,12 +15,12 @@ const PIECE = 'fill-app-surface stroke-edge';
 const PUSH = { duration: 0.7, delay: 0.35, ease: 'easeOut' } as const;
 
 /** The rule's strings, flat until the piece pushes in. Once answered, the class's own is lit in its tone's color. */
-export function StringBox({ rule, answered, thaiFont }: { rule: ToneRule; answered: boolean; thaiFont: string }) {
+export function StringBox({ rule, answered, thaiFont, inCard }: { rule: ToneRule; answered: boolean; thaiFont: string; inCard?: boolean }) {
   const clip = useId();
   const still = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
-  // On a small screen the box may be below the fold or behind the bar with Next: it waits, so that the push is seen.
-  const seen = useInView(ref, { once: true, amount: 0.6, margin: '0px 0px -114px 0px' });
+  // On a small screen the box may be below the fold or, outside a card, behind the bar with Next: it waits, so that the push is seen.
+  const seen = useInView(ref, { once: true, amount: 0.6, margin: inCard ? '0px' : '0px 0px -114px 0px' });
   const picture = stringPicture(rule);
   if (!picture) return null;
   const { shape, half, strings, move } = picture;

@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { QuizQuestion, Grade } from '../../types/quiz';
-import type { Tone } from '../../lib/tone';
-import { toneQuizSyllables } from '../../lib/tone';
-import { ruleFor } from '../../lib/tone-rules';
+import type { Word } from '../../types/word';
+import type { SyllableTone, Tone } from '../../lib/tone';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
@@ -10,9 +9,10 @@ import { CheckIcon, CloseIcon } from '../ui/icons';
 import { AnswerMark } from './AnswerRow';
 import { RESULT_PILL } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
-import { StringBox } from './StringBox';
-import { SyllableRow } from './ToneExplanation';
-import { WordDetailsRow } from './ItemSheet';
+import { AudioButton } from './AudioButton';
+import { ToneCard } from './ToneCard';
+import { AskedSentence, SentenceRomanization, TappableSentence } from './ThaiWord';
+import { WordPopup } from './WordBreakdown';
 import { ToneContour } from './ToneContour';
 import { TonePicker } from './TonePicker';
 import { TONE_LABEL as LABEL, TONE_STYLE } from './tone-style';
@@ -23,28 +23,32 @@ interface Props extends ExerciseFrame {
 }
 
 /**
- * Name the tone of each syllable of a word, one syllable at a time: the
- * current syllable is highlighted, each pick is marked straight away, and
- * once the word is done every syllable's reasoning is shown.
+ * Name the tones of a sentence's hard syllables, one at a time: the current
+ * one is highlighted and each pick is marked straight away. Once they're
+ * done, tapping a syllable shows why it has its tone.
+ * There's no hint: a word's card would give the tones away.
  */
 export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
   const toneColors = useSettingsStore((s) => s.settings.toneColors);
-  const { word } = question;
-  const syllables = useMemo(() => toneQuizSyllables(word.thai, word.pronunciation) ?? [], [word]);
+  const { word, toneSentence } = question;
   const [picks, setPicks] = useState<Tone[]>([]);
   const [gaveUp, setGaveUp] = useState(false);
+  /** The word of the sentence whose card is open, after answering. */
+  const [peek, setPeek] = useState<Word | null>(null);
+  /** The syllable whose tone card is open, after answering. */
+  const [why, setWhy] = useState<SyllableTone | null>(null);
   const thaiFont = singleThaiFontClass(fontStyle);
+  if (!toneSentence) return null;
+  const { asked: syllables, example, pieces } = toneSentence;
 
-  // A long word gets smaller boxes, four to a row, so the tones to pick stay on screen and an answer moves nothing.
-  const many = syllables.length > 3;
+  // Three or four syllables get smaller boxes, to fit one row.
+  const many = syllables.length > 2;
 
   const done = gaveUp || picks.length === syllables.length;
   const current = done ? -1 : picks.length;
   const allRight = !gaveUp && picks.every((p, i) => p === syllables[i].tone);
   const ResultIcon = allRight ? CheckIcon : CloseIcon;
-  // The rule each syllable's picture shows: none for a syllable that breaks the rules, and one drawn already isn't again.
-  const rules = syllables.map((s) => (s.regular ? ruleFor(s) : undefined)).map((rule, i, all) => (all.indexOf(rule) === i ? rule : undefined));
   const rightCount = picks.filter((p, i) => p === syllables[i].tone).length;
 
   function pick(tone: Tone) {
@@ -68,29 +72,40 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
       answered={done}
       result={done ? [gaveUp ? 'gave-up' : allRight ? 'right' : 'wrong', syllables.map((s) => LABEL[s.tone]).join(', ')] : undefined}
       hideTones={!done}
-      playText={word.thai}
-      // Hearing it would give the tones away.
-      playDisabled={!done}
     >
-      <WordStage label={syllables.length > 1 ? 'Pick the tone of each syllable' : 'Pick the tone'}>
-        <div className={`w-full flex flex-wrap justify-center pt-2 ${many ? 'gap-1.5' : 'gap-2'}`}>
+      <WordStage hideTools label={done ? 'Tap a syllable to see why' : 'Pick the tone of each marked syllable'}>
+        <div lang="th" className={`${thaiFont} text-[26px] font-medium leading-[1.65]`}>
+          {done ? <TappableSentence text={example.thai} english={example.english} onOpen={setPeek} /> : <AskedSentence pieces={pieces} current={current} />}
+        </div>
+        {done && (
+          <div className="mt-1 text-[15px] leading-6">
+            <SentenceRomanization sentence={example} />
+          </div>
+        )}
+        <div className="mt-1 text-[15px] leading-5 text-txt-secondary text-balance">{example.english}</div>
+        <div className={`w-full flex justify-center pt-3 ${many ? 'gap-1.5' : 'gap-2'}`}>
           {syllables.map((s, i) => {
             const answered = i < picks.length || gaveUp;
             const color = toneColors ? TONE_STYLE[s.tone].text : 'text-txt-primary';
             const right = i < picks.length && picks[i] === s.tone;
             return (
-              <div
+              <button
                 key={i}
+                type="button"
+                disabled={!done}
+                onClick={() => setWhy(s)}
                 aria-current={i === current ? 'step' : undefined}
-                className={`${many ? 'w-[calc((100%-18px)/4)]' : 'min-w-[84px] px-2'} rounded-lg border-2 pt-1 pb-2 flex flex-col items-center ${
+                className={`${many ? 'flex-1 min-w-0 max-w-[92px]' : 'min-w-[84px] px-2'} rounded-lg border-2 pt-1 pb-2 flex flex-col items-center active:scale-95 transition-transform ${
                   i === current ? 'border-txt-primary bg-app-surface light:bg-app-bg' : 'border-border'
                 }`}
               >
                 <span
-                  className={`${thaiFont} ${many ? 'text-[28px]' : 'text-[44px]'} font-medium leading-[1.5] ${
+                  className={`${thaiFont} ${many ? 'text-[28px]' : 'text-[36px]'} font-medium leading-[1.5] ${
                     answered ? color : i === current ? 'text-txt-primary' : 'text-txt-secondary'
                   }`}
                 >
+                  {/* ลาด alone would be falling: it's the ต of ตลาด that makes it low. */}
+                  {s.ledBy && <span className="opacity-60">{s.ledBy}</span>}
                   {s.thai}
                 </span>
                 <span className={`min-h-[74px] flex flex-col items-center justify-start gap-1 font-medium ${many ? 'text-xs' : 'text-sm'}`}>
@@ -121,11 +136,11 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
                     <span className="pt-2 text-xl font-semibold">?</span>
                   ) : null}
                 </span>
-              </div>
+              </button>
             );
           })}
         </div>
-        <div className="mt-2 text-base text-txt-secondary">{word.english}</div>
+        {done && <AudioButton text={example.thai} variant="tile" className="mt-3" />}
       </WordStage>
 
       {!done && (
@@ -141,23 +156,12 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
         <div className="flex flex-col gap-3 pb-3">
           <div className={`self-center text-lg ${gaveUp ? 'font-semibold' : `h-9 px-4 gap-1.5 ${RESULT_PILL[allRight ? 'right' : 'wrong']}`}`}>
             {!gaveUp && <ResultIcon className="w-5 h-5 [stroke-width:2.6]" />}
-            {allRight ? 'Correct!' : gaveUp ? 'Here’s why' : syllables.length > 1 ? `${rightCount} of ${syllables.length} right` : 'Not quite'}
+            {allRight ? 'Correct!' : gaveUp ? 'Here’s why' : `${rightCount} of ${syllables.length} right`}
           </div>
-          <div className="rounded-lg border border-transparent light:border-border bg-app-card px-4 py-2 flex flex-col">
-            {syllables.map((s, i) => (
-              <div key={i} className="border-t border-border first:border-t-0">
-                <SyllableRow s={s} thaiFont={thaiFont} />
-                {rules[i] && (
-                  <div className="pb-4">
-                    <StringBox rule={rules[i]} answered thaiFont={thaiFont} />
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-          <WordDetailsRow word={word} />
         </div>
       )}
+      {why && <ToneCard syllable={why} thaiFont={thaiFont} onClose={() => setWhy(null)} />}
+      {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
     </ExerciseLayout>
   );
 }
