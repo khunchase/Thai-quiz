@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { QuizQuestion, Grade } from '../../types/quiz';
 import { withoutTones, type Tone } from '../../lib/tone';
 import { ruleById, ruleExamples, ruleParts, ruleWhy } from '../../lib/tone-rules';
+import { stringPicture } from '../../lib/tone-strings';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useAllWords } from '../../stores/deck-store';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
@@ -9,6 +10,7 @@ import { GhostButton } from '../ui/Button';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { spokenResult } from './answer-style';
 import { WordDetails } from './ItemSheet';
+import { StringBox } from './StringBox';
 import { ToneChip } from './ToneExplanation';
 import { TonePicker } from './TonePicker';
 import { TONE_LABEL, TONE_STYLE } from './tone-style';
@@ -62,6 +64,12 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
     onAnswered(GRADE_GIVE_UP, false);
   }
 
+  const hintContent = (
+    <div className="flex flex-col gap-5">
+      <StringBox rule={rule} answered={false} thaiFont={thaiFont} />
+      <WordDetails word={hint} />
+    </div>
+  );
   const allExamples = [{ ...rule.example, fromWord: undefined as string | undefined }, ...examples];
 
   return (
@@ -71,7 +79,7 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
       answered={done}
       spoken={done ? spokenResult(gaveUp ? 'gave-up' : correct ? 'right' : 'wrong', `${TONE_LABEL[rule.tone]} tone`) : ''}
       hideTones={!done}
-      sheet={done ? undefined : { label: 'Hint: show an example', content: <WordDetails word={hint} /> }}
+      sheet={done ? undefined : { label: 'Hint: show an example', content: hintContent }}
       playText={done ? rule.example.thai : undefined}
     >
       <WordStage label="Which tone does this rule give?">
@@ -112,6 +120,12 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
 
       {done && (
         <div className="flex flex-col gap-3 pb-3">
+          {stringPicture(rule) && (
+            <div className="rounded-lg border border-transparent light:border-border bg-app-card p-4">
+              <div className="mb-3 text-base font-semibold">See why</div>
+              <StringBox rule={rule} answered thaiFont={thaiFont} />
+            </div>
+          )}
           <div className="text-[15px] leading-relaxed text-txt-secondary">{ruleWhy(rule)}</div>
           <div className="rounded-lg border border-transparent light:border-border bg-app-card px-4 pt-3 pb-1 flex flex-col">
             <div className="text-base font-semibold pb-1">Examples</div>
