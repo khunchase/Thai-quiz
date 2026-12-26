@@ -35,7 +35,7 @@ export function StoryText({ reading }: { reading: Reading }) {
             </p>
             {english && <p className="mt-1 text-[15px] leading-6 text-txt-secondary">{sentences.map((s) => s.english).join(' ')}</p>}
           </div>
-          <AudioButton text={sentences.map((s) => s.thai).join(' ')} variant="bare" className="-mr-3 text-txt-secondary!" />
+          <AudioButton text={sentences.map((s) => s.thai).join(' ')} variant="bare" stoppable className="-mr-3 text-txt-secondary!" />
         </div>
       ))}
       {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}

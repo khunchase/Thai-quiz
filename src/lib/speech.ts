@@ -18,8 +18,27 @@ export function hasThaiVoice(): boolean | null {
   return getThaiVoice() !== null;
 }
 
+/** What's being read out. Kept until it ends: some browsers drop an utterance nobody holds, and never say it ended. */
+let current: SpeechSynthesisUtterance | null = null;
+const listeners = new Set<() => void>();
+
+function setCurrent(utterance: SpeechSynthesisUtterance | null): void {
+  current = utterance;
+  listeners.forEach((listener) => listener());
+}
+
+export function subscribeSpeaking(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** The text being read out, if any. */
+export const speakingText = (): string | null => current?.text ?? null;
+
 export function stopSpeaking(): void {
-  if (isSpeechSupported()) window.speechSynthesis.cancel();
+  if (!isSpeechSupported()) return;
+  window.speechSynthesis.cancel();
+  setCurrent(null);
 }
 
 /** `speed` scales the default rate, so 0.5 is half the normal reading speed. */
@@ -31,6 +50,11 @@ export function speakThai(text: string, speed = 1): void {
   utterance.rate = 0.9 * speed;
   const voice = getThaiVoice();
   if (voice) utterance.voice = voice;
+  // One cut off by the next reports its end after that one has begun.
+  utterance.onend = utterance.onerror = () => {
+    if (current === utterance) setCurrent(null);
+  };
+  setCurrent(utterance);
   window.speechSynthesis.speak(utterance);
 }
 
