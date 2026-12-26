@@ -10,10 +10,11 @@ import { AnswerRow } from './AnswerRow';
 import { answerState } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { WordDetailPopup, type ReviewStatus } from './MultipleChoiceQuestion';
-import { TappableSentence, ToneColoredSentence, WithThai } from './ThaiWord';
+import { ColoredPieces, Sentences, TappablePieces, WithThai } from './ThaiWord';
 import { WordPopup } from './WordBreakdown';
 import { fitThai } from './thai-size';
 import { THAI_BREAK } from '../../lib/thai-break';
+import { splitSentences } from '../../lib/sentence-ends';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
@@ -77,8 +78,13 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
     else setPeek(tapped);
   }
 
-  const clause = (text: string) =>
-    answered ? <TappableSentence text={text} english={english} onOpen={openWord} /> : <ToneColoredSentence text={text} />;
+  // The whole sentence tells whether its spaces end sentences or are only pauses.
+  const hasEnds = splitSentences(sentence.thai, english).length > 1;
+  const clause = (text: string) => (
+    <Sentences sentences={hasEnds ? text.split(' ') : [text]}>
+      {(part) => (answered ? <TappablePieces text={part} english={english} onOpen={openWord} /> : <ColoredPieces text={part} />)}
+    </Sentences>
+  );
 
   return (
     <ExerciseLayout

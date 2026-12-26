@@ -4,7 +4,7 @@ import type { Word } from '../../types/word';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { SecondaryButton } from '../ui/Button';
 import { AudioButton } from './AudioButton';
-import { TappableSentence } from './ThaiWord';
+import { SentenceEnd, TappableSentence } from './ThaiWord';
 import { WordPopup } from './WordBreakdown';
 
 /** A story whose words open their cards, with its English a tap away. */
@@ -28,7 +28,7 @@ export function StoryText({ reading }: { reading: Reading }) {
             <p lang="th" className={`${thaiFont} text-[22px] leading-[1.8]`}>
               {sentences.map((s, j) => (
                 <Fragment key={j}>
-                  {j > 0 && <span className="[word-spacing:0.4em]"> </span>}
+                  {j > 0 && <SentenceEnd />}
                   <TappableSentence text={s.thai} english={s.english} onOpen={setPeek} />
                 </Fragment>
               ))}

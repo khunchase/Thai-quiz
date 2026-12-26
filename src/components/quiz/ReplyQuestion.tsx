@@ -55,7 +55,7 @@ export function ReplyQuestion({ question, onAnswered, ...frame }: Props) {
             {(answered ? [line, answer] : [line]).map((sentence) => (
               <div key={sentence.thai}>
                 <div className={`${thaiFont} text-2xl leading-normal`}>
-                  <ToneColoredSentence text={sentence.thai} />
+                  <ToneColoredSentence text={sentence.thai} english={sentence.english} />
                 </div>
                 <div className="text-[15px] text-txt-secondary">
                   <SentenceRomanization sentence={sentence} />
@@ -73,7 +73,7 @@ export function ReplyQuestion({ question, onAnswered, ...frame }: Props) {
           {answered ? (
             <TappableSentence text={line.thai} english={line.english} onOpen={setPeek} />
           ) : (
-            <ToneColoredSentence text={line.thai} />
+            <ToneColoredSentence text={line.thai} english={line.english} />
           )}
         </div>
         {/* Keeps its room, so nothing moves when it's shown. */}
@@ -94,7 +94,7 @@ export function ReplyQuestion({ question, onAnswered, ...frame }: Props) {
                 onClick={() => choose(option.word.id)}
               >
                 <span className={`${thaiFont} block text-[22px] leading-normal`}>
-                  <ToneColoredSentence text={option.text} />
+                  <ToneColoredSentence text={option.text} english={english} />
                 </span>
                 {answered && state !== 'wrong' && <span className="block pb-1 text-sm font-normal">{english}</span>}
               </AnswerRow>
