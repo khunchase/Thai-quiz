@@ -19,8 +19,8 @@ export function StringBox({ rule, answered, thaiFont }: { rule: ToneRule; answer
   const clip = useId();
   const still = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
-  // On a small screen the box may be below the fold: it waits, so that the push is seen.
-  const seen = useInView(ref, { once: true, amount: 0.6 });
+  // On a small screen the box may be below the fold or behind the bar with Next: it waits, so that the push is seen.
+  const seen = useInView(ref, { once: true, amount: 0.6, margin: '0px 0px -114px 0px' });
   const picture = stringPicture(rule);
   if (!picture) return null;
   const { shape, half, strings, move } = picture;
