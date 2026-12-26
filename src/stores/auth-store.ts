@@ -12,6 +12,10 @@ interface AuthStore {
   signOut: () => Promise<void>;
 }
 
+export function nameOf(user: User): string {
+  return user.user_metadata?.full_name || user.email || 'You';
+}
+
 let beforeSignOut: (() => Promise<void>) | null = null;
 /** Sync sends what's unsent while it still can; set from there, since it imports this store. */
 export function onBeforeSignOut(run: () => Promise<void>) {

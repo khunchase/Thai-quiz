@@ -40,12 +40,19 @@ function mergeDay(row: DailyLogEntry, local: DailyLogEntry): DailyLogEntry {
   return merged;
 }
 
-/** The newer review, with the sentences seen on either side. */
-function mergeReview(row: ReviewState, local: ReviewState): ReviewState {
-  const newer = (local.lastReviewedAt ?? 0) >= (row.lastReviewedAt ?? 0) ? local : row;
+/**
+ * The newer review, with the sentences seen on either side. When the two share no past, the better known one: a first
+ * answer on a new device says nothing about months of practice on the other.
+ */
+function mergeReview(row: ReviewState, local: ReviewState, joining: boolean): ReviewState {
+  const ahead = (joining && local.intervalDays - row.intervalDays) || (local.lastReviewedAt ?? 0) - (row.lastReviewedAt ?? 0);
+  let kept = ahead >= 0 ? local : row;
+  // Later merges go by date, so the side kept here has to be the newest from now on.
+  const newest = Math.max(local.lastReviewedAt ?? 0, row.lastReviewedAt ?? 0);
+  if (joining && (kept.lastReviewedAt ?? 0) < newest) kept = { ...kept, lastReviewedAt: newest + 1 };
   const seenSentences = { ...row.seenSentences };
   for (const [key, at] of Object.entries(local.seenSentences ?? {})) seenSentences[key] = Math.max(at, seenSentences[key] ?? 0);
-  return Object.keys(seenSentences).length ? { ...newer, seenSentences } : newer;
+  return Object.keys(seenSentences).length ? { ...kept, seenSentences } : kept;
 }
 
 /** What another device added to the row after this one was reset. XP has no dates, so none of it is kept. */
@@ -67,12 +74,12 @@ function sinceReset(row: ProgressData, resetAt: number): ProgressData {
  * Joins the server's row with progress made here that it doesn't have yet. The two usually share a past, so counts
  * take the larger side: adding them would count that past twice. Merging the same data again changes nothing.
  */
-export function mergeProgress(row: ProgressData, local: ProgressData, resetAt?: number): ProgressData {
+export function mergeProgress(row: ProgressData, local: ProgressData, resetAt?: number, joining = false): ProgressData {
   if (resetAt !== undefined) row = sinceReset(row, resetAt);
 
   const reviewStates = { ...row.reviewStates };
   for (const [id, mine] of Object.entries(local.reviewStates)) {
-    reviewStates[id] = reviewStates[id] ? mergeReview(reviewStates[id], mine) : mine;
+    reviewStates[id] = reviewStates[id] ? mergeReview(reviewStates[id], mine, joining) : mine;
   }
 
   const dailyLog = { ...row.dailyLog };
@@ -80,17 +87,24 @@ export function mergeProgress(row: ProgressData, local: ProgressData, resetAt?: 
     dailyLog[day] = dailyLog[day] ? mergeDay(dailyLog[day], mine) : mine;
   }
 
-  // Date keys sort as text. The streak only means something with the day it ended on, so both come from one side.
+  // Date keys sort as text. The streak only means something with the day it ended on.
   const [rowDay, localDay] = [row.lastActiveDate ?? '', local.lastActiveDate ?? ''];
   const localIsLater = localDay === rowDay ? local.currentStreak >= row.currentStreak : localDay > rowDay;
-  const { currentStreak, lastActiveDate } = localIsLater ? local : row;
+  const [later, earlier] = localIsLater ? [local, row] : [row, local];
+  const { lastActiveDate } = later;
+  let { currentStreak } = later;
+  if (lastActiveDate && earlier.lastActiveDate) {
+    // One day's practice on a new device carries on the streak kept on the other.
+    const gap = daysBetweenKeys(earlier.lastActiveDate, lastActiveDate);
+    if (gap <= currentStreak) currentStreak = Math.max(currentStreak, gap + earlier.currentStreak);
+  }
 
   return {
     reviewStates,
     dailyLog: keepLatestMistakes(dailyLog),
     xp: Math.max(row.xp, local.xp),
     currentStreak,
-    longestStreak: Math.max(row.longestStreak, local.longestStreak),
+    longestStreak: Math.max(row.longestStreak, local.longestStreak, currentStreak),
     lastActiveDate,
   };
 }
