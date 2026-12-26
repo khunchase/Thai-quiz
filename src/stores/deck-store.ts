@@ -8,6 +8,9 @@ import { withExampleSentence } from '../data/example-sentences';
 /** Built-in words, with breakdowns filled in for compounds whose entries lack one, and an example sentence for each. */
 const BUILTIN_WORDS = STARTER_WORDS.map((w) => withExampleSentence(withExtraBreakdown(w)));
 import { generateId } from '../lib/id';
+import { withoutTones } from '../lib/tone';
+import { isTrackable } from '../lib/trackable-word';
+import { shareMeaning } from '../lib/word-senses';
 
 /** Where words added without a category go. */
 export const MY_WORDS_CATEGORY: Category = { id: 'my-words', name: 'My words', icon: '⭐', custom: true };
@@ -15,7 +18,7 @@ export const MY_WORDS_CATEGORY: Category = { id: 'my-words', name: 'My words', i
 interface DeckStore {
   customWords: Word[];
   customCategories: Category[];
-  addWord: (input: { thai: string; romanization: string; english: string; categoryId?: string; level?: WordLevel }) => Word;
+  addWord: (input: { thai: string; romanization: string; pronunciation?: string; english: string; categoryId?: string; level?: WordLevel }) => Word;
   updateWord: (id: string, updates: Partial<Pick<Word, 'thai' | 'romanization' | 'english' | 'categoryId' | 'level'>>) => void;
   deleteWord: (id: string) => void;
   addCategory: (name: string, icon: string) => Category;
@@ -43,7 +46,13 @@ export const useDeckStore = create<DeckStore>()(
 
       updateWord: (id, updates) =>
         set((state) => ({
-          customWords: state.customWords.map((w) => (w.id === id ? { ...w, ...updates } : w)),
+          customWords: state.customWords.map((w) => {
+            if (w.id !== id) return w;
+            const edited = { ...w, ...updates };
+            // The form has no tone marks, so a pronunciation from the glossary no longer fits a changed word.
+            const sameSound = edited.thai === w.thai && edited.romanization === w.romanization;
+            return sameSound ? edited : { ...edited, pronunciation: undefined };
+          }),
         })),
 
       deleteWord: (id) => set((state) => ({ customWords: state.customWords.filter((w) => w.id !== id) })),
@@ -69,6 +78,16 @@ export const useDeckStore = create<DeckStore>()(
     }
   )
 );
+
+/** The id a card's progress is saved under. A word that's only in the glossary becomes one of the learner's own first. */
+export function idToMark(word: Word): string {
+  if (isTrackable(word)) return word.id;
+  const { customWords, addWord } = useDeckStore.getState();
+  // Its card can still be the glossary's when the deck has another word with this spelling.
+  const own = customWords.find((w) => w.thai === word.thai && shareMeaning(w.english, word.english));
+  const { thai, pronunciation, english } = word;
+  return (own ?? addWord({ thai, romanization: withoutTones(pronunciation ?? word.romanization), pronunciation, english })).id;
+}
 
 /** Remembers what `build` makes of a list of words, as every sentence on a card asks for it. */
 export function oncePer<T>(build: (words: Word[]) => T): (words: Word[]) => T {

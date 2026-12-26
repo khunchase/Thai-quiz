@@ -5,6 +5,8 @@ import { TONE_SET_EXTRAS } from '../data/tone-sets';
 import { BLOCK_GLOSSARY } from '../data/word-order';
 import { relatedCard } from './related-words';
 import type { SentencePiece } from './sentence-tones';
+import { isTrackable } from './trackable-word';
+import { isOtherWord } from './word-senses';
 
 const keyOf = (thai: string) => thai.replace(/\s+/g, '').normalize('NFC');
 
@@ -24,7 +26,8 @@ export type WordLookup = (thai: string, sentence?: string) => Word;
 /** Finds the deck word with a spelling (the first, if several), or a stand-in: without a meaning when nothing knows it. */
 export function buildWordLookup(words: Word[]): WordLookup {
   const byThai = new Map<string, Word>();
-  for (const w of words) if (!byThai.has(keyOf(w.thai))) byThai.set(keyOf(w.thai), w);
+  // A learner's own word with a spelling's other meaning doesn't take over the spelling.
+  for (const w of words) if (!byThai.has(keyOf(w.thai)) && !(w.custom && isOtherWord(w.thai, w.english))) byThai.set(keyOf(w.thai), w);
 
   const lookup = (thai: string, sentence?: string): Word => {
     const [when, pronunciation, english] = OTHER_MEANINGS[thai] ?? [];
@@ -38,7 +41,8 @@ export function buildWordLookup(words: Word[]): WordLookup {
       const twice = (text?: string) => text && `${text} ${text}`;
       return {
         ...word,
-        id: `block:${thai}`,
+        // A swipe on เด็กๆ counts for เด็ก, if that's in the deck.
+        id: isTrackable(word) ? word.id : `part:${thai}`,
         thai,
         romanization: twice(word.romanization) ?? '',
         pronunciation: twice(word.pronunciation),
