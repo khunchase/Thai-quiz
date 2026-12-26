@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { READINGS } from '../../data/readings';
 import type { Grade } from '../../types/quiz';
+import type { Reading } from '../../types/reading';
 import { todayKey } from '../../lib/date-utils';
 import { nextReading, readingScoreId } from '../../lib/readings';
 import { stopSpeaking } from '../../lib/speech';
@@ -15,11 +16,11 @@ import { Results } from './Results';
 
 const pickReading = () => nextReading(READINGS, useProgressStore.getState().reviewStates);
 
-/** A short story to read, then its questions, for as many stories as the learner likes. */
-export function ReadingSession({ onExit }: { onExit: () => void }) {
+/** A short story to read, then its questions, for as many stories as the learner likes. Starts with `first`, or the next one due. */
+export function ReadingSession({ first, onExit }: { first?: Reading; onExit: () => void }) {
   const recordAnswer = useProgressStore((s) => s.recordAnswer);
   const minutesToday = Math.floor(usePracticeSeconds(todayKey()) / 60);
-  const [reading, setReading] = useState(pickReading);
+  const [reading, setReading] = useState(() => first ?? pickReading());
   /** The question on screen, from 0; -1 while reading. */
   const [index, setIndex] = useState(-1);
   const [correctCount, setCorrectCount] = useState(0);

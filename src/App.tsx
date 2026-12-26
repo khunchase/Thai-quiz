@@ -8,12 +8,14 @@ import { useApplyLook } from './lib/look';
 import { initSync } from './lib/sync';
 import { BottomTabBar } from './components/BottomTabBar';
 import { PracticePage } from './pages/PracticePage';
+import { ReadingsPage } from './pages/ReadingsPage';
 import { WordsPage } from './pages/WordsPage';
 import { ProgressPage } from './pages/ProgressPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 const tabContent = {
   practice: <PracticePage />,
+  stories: <ReadingsPage />,
   words: <WordsPage />,
   progress: <ProgressPage />,
   settings: <SettingsPage />,

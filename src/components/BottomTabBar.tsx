@@ -1,8 +1,9 @@
 import { useNavigationStore, type Tab } from '../stores/navigation-store';
-import { BookIcon, ChartIcon, PencilIcon } from './ui/icons';
+import { BookIcon, ChartIcon, PageIcon, PencilIcon } from './ui/icons';
 
 const tabs: { id: Tab; label: string; Icon: typeof BookIcon }[] = [
   { id: 'practice', label: 'Practice', Icon: PencilIcon },
+  { id: 'stories', label: 'Stories', Icon: PageIcon },
   { id: 'words', label: 'Words', Icon: BookIcon },
   { id: 'progress', label: 'Progress', Icon: ChartIcon },
 ];
