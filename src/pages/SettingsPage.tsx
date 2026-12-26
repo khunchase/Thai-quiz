@@ -18,7 +18,6 @@ import { ToneContour } from '../components/quiz/ToneContour';
 import { TONE_ORDER, TONE_STYLE } from '../components/quiz/tone-style';
 
 const LEVELS: WordLevel[] = [1, 2, 3, 4, 5];
-const GOALS = [15, 30, 45, 60];
 const DIRECTIONS: { id: QuizSettings['quizDirection']; label: string }[] = [
   { id: 'both', label: 'Both' },
   { id: 'th-en', label: 'TH → EN' },
@@ -132,12 +131,6 @@ export function SettingsPage() {
                   ? `Lv ${automaticLevel} (automatic)`
                   : `Lv ${level} (pinned) · new words come from this level`
               }
-            />
-            <Choice
-              label="Daily goal"
-              options={GOALS.map((g) => ({ id: String(g), label: `${g} min` }))}
-              value={String(settings.dailyGoalMinutes)}
-              onChange={(g) => updateSettings({ dailyGoalMinutes: Number(g) })}
             />
             <Choice
               label="Question direction"

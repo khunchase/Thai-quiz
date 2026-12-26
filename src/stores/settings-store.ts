@@ -26,7 +26,7 @@ export interface QuizSettings {
   examWordsUnlocked: boolean;
   /** Which way multiple choice asks, in Continue and the Words quiz: Thai to English, English to Thai, or mixed. */
   quizDirection: Direction | 'both';
-  /** Daily practice goal, in minutes. */
+  /** Daily practice goal, in minutes. No longer a setting; what was chosen before stays. */
   dailyGoalMinutes: number;
   /** A level the learner chose to stay on; null follows their progress automatically. */
   pinnedLevel: WordLevel | null;
