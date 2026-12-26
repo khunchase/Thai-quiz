@@ -269,12 +269,17 @@ export function startSync(client: SupabaseClient) {
 
   /** Nobody has signed in on this device before: what was done on it is unsent work of the first who does. */
   function claimSignedOutWork(userId: string) {
-    local = { userId, joining: true };
-    writeUnsent(local);
     const { reviewStates, dailyLog } = localProgress();
     const { customWords, customCategories } = localDeck();
-    if (Object.keys(reviewStates).length || Object.keys(dailyLog).length) markUnsent(userId, 'progress', { rev: generateId('rev') });
-    if (customWords.length || customCategories.length) markUnsent(userId, 'deck', { rev: generateId('rev'), deletedIds: [] });
+    const rev = generateId('rev');
+    // In one write, so that a crash can't leave the work owned but not marked.
+    local = {
+      userId,
+      joining: true,
+      ...((Object.keys(reviewStates).length || Object.keys(dailyLog).length) && { progress: { rev } }),
+      ...((customWords.length || customCategories.length) && { deck: { rev, deletedIds: [] } }),
+    };
+    writeUnsent(local);
   }
 
   function onUser(userId: string | null) {

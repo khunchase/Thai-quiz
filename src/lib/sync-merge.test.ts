@@ -93,10 +93,27 @@ describe('mergeProgress', () => {
 
   it('takes the larger xp and longest streak, and the streak of the later day', () => {
     const row = progress({ xp: 50, currentStreak: 9, longestStreak: 9, lastActiveDate: '2026-12-20' });
-    const local = progress({ xp: 80, currentStreak: 2, longestStreak: 4, lastActiveDate: '2026-12-22' });
-    const merged = { xp: 80, currentStreak: 2, longestStreak: 9, lastActiveDate: '2026-12-22' };
+    const local = progress({ xp: 80, currentStreak: 2, longestStreak: 4, lastActiveDate: '2026-12-23' });
+    const merged = { xp: 80, currentStreak: 2, longestStreak: 9, lastActiveDate: '2026-12-23' };
     expect(mergeProgress(row, local)).toMatchObject(merged);
     expect(mergeProgress(local, row)).toMatchObject(merged);
+  });
+
+  it('counts streaks that touch as one, however often it runs', () => {
+    const row = progress({ currentStreak: 101, longestStreak: 101, lastActiveDate: '2026-12-21' });
+    const local = progress({ currentStreak: 2, longestStreak: 2, lastActiveDate: '2026-12-22' });
+    const merged = mergeProgress(row, local);
+    expect(merged).toMatchObject({ currentStreak: 102, longestStreak: 102, lastActiveDate: '2026-12-22' });
+    expect(mergeProgress(merged, local)).toEqual(merged);
+  });
+
+  it('keeps the better known side of a join in later merges', () => {
+    const known = { ...review('w', 1000), intervalDays: 95 };
+    const first = { ...review('w', 2000), intervalDays: 1 };
+    const joined = mergeProgress(progress({ reviewStates: { w: first } }), progress({ reviewStates: { w: known } }), undefined, true);
+    for (const again of [mergeProgress(joined, progress({ reviewStates: { w: first } })), mergeProgress(progress({ reviewStates: { w: first } }), joined)]) {
+      expect(again.reviewStates.w.intervalDays).toBe(95);
+    }
   });
 
   it('takes the longer streak when both sides end on the same day', () => {
@@ -132,7 +149,7 @@ describe('mergeProgress', () => {
       expect(mergeProgress(row, local, resetAt)).toEqual({
         reviewStates: { b: local.reviewStates.b, c: row.reviewStates.c },
         dailyLog: { ...day('2026-12-20', 1, 1), ...day('2026-12-22', 4, 4) },
-        xp: 10, currentStreak: 2, longestStreak: 2, lastActiveDate: '2026-12-22',
+        xp: 10, currentStreak: 3, longestStreak: 3, lastActiveDate: '2026-12-22',
       });
     });
   });

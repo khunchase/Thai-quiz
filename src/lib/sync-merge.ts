@@ -46,7 +46,10 @@ function mergeDay(row: DailyLogEntry, local: DailyLogEntry): DailyLogEntry {
  */
 function mergeReview(row: ReviewState, local: ReviewState, joining: boolean): ReviewState {
   const ahead = (joining && local.intervalDays - row.intervalDays) || (local.lastReviewedAt ?? 0) - (row.lastReviewedAt ?? 0);
-  const kept = ahead >= 0 ? local : row;
+  let kept = ahead >= 0 ? local : row;
+  // Later merges go by date, so the side kept here has to be the newest from now on.
+  const newest = Math.max(local.lastReviewedAt ?? 0, row.lastReviewedAt ?? 0);
+  if (joining && (kept.lastReviewedAt ?? 0) < newest) kept = { ...kept, lastReviewedAt: newest + 1 };
   const seenSentences = { ...row.seenSentences };
   for (const [key, at] of Object.entries(local.seenSentences ?? {})) seenSentences[key] = Math.max(at, seenSentences[key] ?? 0);
   return Object.keys(seenSentences).length ? { ...kept, seenSentences } : kept;
@@ -90,7 +93,7 @@ export function mergeProgress(row: ProgressData, local: ProgressData, resetAt?: 
   const [later, earlier] = localIsLater ? [local, row] : [row, local];
   const { lastActiveDate } = later;
   let { currentStreak } = later;
-  if (joining && lastActiveDate && earlier.lastActiveDate) {
+  if (lastActiveDate && earlier.lastActiveDate) {
     // One day's practice on a new device carries on the streak kept on the other.
     const gap = daysBetweenKeys(earlier.lastActiveDate, lastActiveDate);
     if (gap <= currentStreak) currentStreak = Math.max(currentStreak, gap + earlier.currentStreak);
