@@ -22,12 +22,12 @@ const MIN_MIX_UPS = 2;
 /** Fewer answers than this say little about a question type. */
 const MIN_ANSWERS = 20;
 
-function recentDays(dailyLog: DailyLog, now: number): DailyLogEntry[] {
+export function recentDays(dailyLog: DailyLog, now: number): DailyLogEntry[] {
   const today = todayKey(new Date(now));
   return Object.values(dailyLog).filter((day) => daysBetweenKeys(day.date, today) < RECENT_DAYS);
 }
 
-function recentMistakes(dailyLog: DailyLog, now: number) {
+export function recentMistakes(dailyLog: DailyLog, now: number) {
   return recentDays(dailyLog, now).flatMap((day) => day.mistakes ?? []);
 }
 
@@ -74,16 +74,21 @@ export function mixedUpPairs(words: Word[], dailyLog: DailyLog, now = Date.now()
     .map(({ key }) => key.split(' ').map((id) => byId.get(id)!) as [Word, Word]);
 }
 
-/** The Practice menu's quiz with the lowest share of right first tries lately; null until two have enough answers. */
-export function weakestQuiz(dailyLog: DailyLog, now = Date.now()): { label: string; right: number; asked: number } | null {
+/** Right first tries lately in each of the Practice menu's quizzes with enough answers, the lowest share first. */
+export function quizScores(dailyLog: DailyLog, now = Date.now()): { label: string; right: number; asked: number }[] {
   const days = recentDays(dailyLog, now);
   const sum = (type: QuestionType, i: 0 | 1) =>
     days.reduce((total, day) => total + (day.firstTries?.[type]?.[i] ?? 0), 0);
   // Replies are asked in the Sentences quiz.
   const count = (type: QuestionType, i: 0 | 1) => sum(type, i) + (type === 'connector' ? sum('reply', i) : 0);
-  const scores = DRILLS.map(({ id, label }) => ({ label, asked: count(id, 0), right: count(id, 1) }))
+  return DRILLS.map(({ id, label }) => ({ label, asked: count(id, 0), right: count(id, 1) }))
     .filter((s) => s.asked >= MIN_ANSWERS)
     .sort((a, b) => a.right / a.asked - b.right / b.asked);
+}
+
+/** The quiz with the lowest score; null until there are two to compare. */
+export function weakestQuiz(dailyLog: DailyLog, now = Date.now()): { label: string; right: number; asked: number } | null {
+  const scores = quizScores(dailyLog, now);
   return scores.length >= 2 ? scores[0] : null;
 }
 
