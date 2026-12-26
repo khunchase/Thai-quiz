@@ -1,14 +1,15 @@
 import type { Word, WordLevel } from '../types/word';
-import type { ReviewState } from '../types/progress';
+import type { DailyLogEntry, ReviewState } from '../types/progress';
 import type { Direction, QuestionType, QuizQuestion } from '../types/quiz';
 import { CONNECTOR_INFO } from '../data/conjunctions';
-import { orderPicker } from './grammar-points';
+import { orderPicker, weakestPoints } from './grammar-points';
 import {
   buildConnectorOptions,
   buildMultipleChoiceOptions,
   buildOrderQuestion,
   classifyWords,
   shuffleBlocks,
+  typingStates,
   wordsToType,
 } from './quiz-generator';
 import { currentLevel, newWordRank, sentenceWords } from './learner-level';
@@ -18,6 +19,7 @@ import { nextConnectorSentence } from './seen-sentences';
 import { shuffle } from './shuffle';
 import { isDue } from './srs';
 import { buildContextOptions, contextSentences, tooClose } from './word-questions';
+import { missedIds, quizScores } from './work-on';
 
 export const DAILY_QUIZ_LENGTH = 20;
 
@@ -30,6 +32,9 @@ const DAILY_MIX: Partial<Record<QuestionType, number>> = {
   order: 3,
   match: 2,
 };
+
+/** Extra questions, in place of multiple choice, for the quiz in the set with the lowest score lately. */
+const WEAKEST_EXTRA = 3;
 
 /** A set introduces up to this many new words, each with a card before its question... */
 const MAX_NEW = 4;
@@ -71,6 +76,8 @@ export interface DailyQuizOptions {
   typing?: boolean;
   /** New words come from this level first; null or left out, the easiest come first. */
   pinnedLevel?: WordLevel | null;
+  /** What was answered lately: the most missed words come first, and the weakest quiz gets more questions. */
+  dailyLog?: Record<string, DailyLogEntry>;
 }
 
 /**
@@ -81,14 +88,21 @@ export interface DailyQuizOptions {
 export function generateDailyQuiz(
   words: Word[],
   reviewStates: Record<string, ReviewState>,
-  { now = Date.now(), direction = 'both', typing = true, pinnedLevel = null }: DailyQuizOptions = {}
+  { now = Date.now(), direction = 'both', typing = true, pinnedLevel = null, dailyLog = {} }: DailyQuizOptions = {}
 ): QuizQuestion[] {
   const { reviews, learning, unseen } = classifyWords(words, reviewStates, now);
   const elsewhere = new Set([...reviews, ...learning, ...unseen].map((w) => w.id));
+  // Only until it's right twice in a row, or the same few words would fill every set. Once isn't enough: a missed
+  // question is asked again the same day until it's right.
+  const latest = typingStates(reviewStates, now);
+  const stillMissed = missedIds(dailyLog, now).filter((id) => (latest[id]?.repetitions ?? 2) < 2);
+  const missed = new Map(stillMissed.map((id, i) => [id, i]));
+  const missRank = (w: Word) => missed.get(w.id) ?? missed.size;
+  const missedFirst = (list: Word[]) => list.sort((a, b) => missRank(a) - missRank(b));
   const newRank = (w: Word) => ((w.level ?? 1) === pinnedLevel ? 0 : (w.level ?? 1));
   const buckets: Record<Bucket, Word[]> = {
-    due: shuffle(reviews),
-    learning: shuffle(learning),
+    due: missedFirst(shuffle(reviews)),
+    learning: missedFirst(shuffle(learning)),
     // New words come from a pinned level first, then easiest first, the most useful of a level before the rest.
     // Your own unrated words count as easy.
     new: shuffle(unseen).sort((a, b) => newRank(a) - newRank(b) || newWordRank(a) - newWordRank(b)),
@@ -102,11 +116,12 @@ export function generateDailyQuiz(
   let turn = 0;
   let newCount = 0;
   // `words` leaves out locked exam words, so the ones left are open.
-  const nextOrder = orderPicker(
-    sentenceWords(words, reviewStates, pinnedLevel ?? currentLevel(words, reviewStates), true),
-    reviewStates,
-    { now }
-  );
+  const suitable = sentenceWords(words, reviewStates, pinnedLevel ?? currentLevel(words, reviewStates), true);
+  const nextOrder = orderPicker(suitable, reviewStates, { now });
+  // The first Order question is about the weakest grammar point.
+  const nextWeakest = weakestPoints(reviewStates, now)
+    .slice(0, 1)
+    .map(({ point }) => orderPicker(suitable, reviewStates, { point, now }));
 
   function draw(type: QuestionType, fits: (w: Word) => boolean): Word | null {
     const wanted = BUCKET_PATTERN[turn % BUCKET_PATTERN.length];
@@ -123,10 +138,13 @@ export function generateDailyQuiz(
     return null;
   }
 
-  // Typing doesn't count as a review of the word itself, so words due for one are left to the other questions.
+  // Typing doesn't count as a review of the word itself, so words due for one are left to the other questions,
+  // unless they were misspelled lately.
   const toType =
     typing && direction !== 'th-en'
-      ? wordsToType(words, reviewStates, now).filter((w) => !isDue(reviewStates[baseId(w.id)], now))
+      ? missedFirst(
+          wordsToType(words, reviewStates, now).filter((w) => missed.has(w.id) || !isDue(reviewStates[baseId(w.id)], now))
+        )
       : [];
   const isConnector = (w: Word) => !!CONNECTOR_INFO[w.id];
 
@@ -140,7 +158,8 @@ export function generateDailyQuiz(
         return { id: questionId(word), word, type, direction: 'en-th', sentence, options };
       }
       case 'order': {
-        const pick = nextOrder((w) => usedIds.has(w.id) || usedThai.has(w.thai) || isNewWord(w, reviewStates));
+        const skip = (w: Word) => usedIds.has(w.id) || usedThai.has(w.thai) || isNewWord(w, reviewStates);
+        const pick = nextWeakest.shift()?.(skip) ?? nextOrder(skip);
         if (!pick) return null;
         usedIds.add(pick.word.id);
         usedThai.add(pick.word.thai);
@@ -180,10 +199,12 @@ export function generateDailyQuiz(
     }
   }
 
+  const scores = quizScores(dailyLog, now).filter(({ id }) => id in DAILY_MIX && (id !== 'typed' || toType.length));
+  const weakest = scores.length > 1 ? scores[0].id : undefined;
   const questions: QuizQuestion[] = [];
   // The pickiest types choose their words first, and multiple choice fills whatever is left.
   for (const type of ['typed', 'connector', 'order', 'context', 'match'] as const) {
-    for (let i = 0; i < (DAILY_MIX[type] ?? 0); i++) {
+    for (let i = 0; i < (DAILY_MIX[type] ?? 0) + (type === weakest ? WEAKEST_EXTRA : 0); i++) {
       const question = build(type);
       if (question) questions.push(question);
     }

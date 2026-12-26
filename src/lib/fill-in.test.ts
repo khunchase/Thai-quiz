@@ -34,5 +34,5 @@ it('scores all three as Fill in', () => {
   const date = todayKey();
   const firstTries = { context: [10, 5], connector: [6, 1], reply: [4, 2], typed: [20, 20] };
   const log = { [date]: { date, reviewed: 0, correct: 0, firstTries } } as unknown as Parameters<typeof weakestQuiz>[0];
-  expect(weakestQuiz(log)).toEqual({ label: 'Fill in', asked: 20, right: 8 });
+  expect(weakestQuiz(log)).toEqual({ id: 'context', label: 'Fill in', asked: 20, right: 8 });
 });

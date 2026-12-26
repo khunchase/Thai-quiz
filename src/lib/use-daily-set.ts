@@ -39,7 +39,8 @@ export function openDailySet(words: Word[], examUnlocked: boolean): void {
   const open = examUnlocked ? words : words.filter((w) => !isExamWord(w));
   const { quizDirection: direction, pinnedLevel, typingPausedUntil } = useSettingsStore.getState().settings;
   const typing = !isPaused(typingPausedUntil);
-  start(today, generateDailyQuiz(open, useProgressStore.getState().reviewStates, { direction, typing, pinnedLevel }));
+  const { reviewStates, dailyLog } = useProgressStore.getState();
+  start(today, generateDailyQuiz(open, reviewStates, { direction, typing, pinnedLevel, dailyLog }));
 }
 
 /** How far today's set is: its score once finished, and this device's own copy if it has one. */
