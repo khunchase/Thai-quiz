@@ -8,7 +8,6 @@ import { useAllWords } from '../../stores/deck-store';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
-import { spokenResult } from './answer-style';
 import { WordDetails } from './ItemSheet';
 import { StringBox } from './StringBox';
 import { ToneChip } from './ToneExplanation';
@@ -77,7 +76,7 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
       {...frame}
       word={question.word}
       answered={done}
-      spoken={done ? spokenResult(gaveUp ? 'gave-up' : correct ? 'right' : 'wrong', `${TONE_LABEL[rule.tone]} tone`) : ''}
+      result={done ? [gaveUp ? 'gave-up' : correct ? 'right' : 'wrong', `${TONE_LABEL[rule.tone]} tone`] : undefined}
       hideTones={!done}
       sheet={done ? undefined : { label: 'Hint: show an example', content: hintContent }}
       playText={done ? rule.example.thai : undefined}
@@ -101,7 +100,7 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
           <Sign>=</Sign>
           <span
             className={`w-full max-w-72 min-h-11 rounded-[10px] border flex items-center justify-center text-lg font-semibold ${
-              done ? 'border-right bg-right text-on-right' : 'border-dashed border-edge text-txt-secondary'
+              done ? 'border-correct bg-correct text-on-correct' : 'border-dashed border-edge text-txt-secondary'
             }`}
           >
             {done ? `${TONE_LABEL[rule.tone]} tone` : '?'}

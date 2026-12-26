@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
-import type { Tone } from './tone';
-import { TONE_RULES } from './tone-rules';
+import { STARTER_WORDS } from '../data/starter-words';
+import { toneQuizSyllables, type Tone } from './tone';
+import { ruleFor, TONE_RULES } from './tone-rules';
 import { flat, stringPicture } from './tone-strings';
 
 /** The tone a string looks like, from its height at the start, middle and end; y grows downwards. */
@@ -25,4 +26,10 @@ it("bends every rule's string into the shape of its tone", () => {
 
 it('starts a string flat', () => {
   expect(flat('M0 28C60 30 80 56 120 56')).toBe('M0 28C60 28 80 28 120 28');
+});
+
+it("draws the tone each of the Tones quiz's syllables is said with", () => {
+  const syllables = STARTER_WORDS.flatMap((w) => toneQuizSyllables(w.thai, w.pronunciation) ?? []).filter((s) => s.regular);
+  expect(syllables.length).toBeGreaterThan(1000);
+  expect(syllables.filter((s) => ruleFor(s)?.tone !== s.tone).map((s) => s.thai)).toEqual([]);
 });

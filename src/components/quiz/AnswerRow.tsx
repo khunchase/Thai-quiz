@@ -25,6 +25,11 @@ export function MarkedAs({ status }: { status: 'known' | 'learn' }) {
   );
 }
 
+const AUDIO_STYLE: Partial<Record<AnswerState, string>> = {
+  right: 'text-on-correct! border-on-correct/30!',
+  wrong: 'text-on-wrong! border-on-wrong/30!',
+};
+
 interface Props {
   state: AnswerState;
   onClick: () => void;
@@ -49,7 +54,7 @@ export function AnswerRow({ state, onClick, marked, audio, meaning, children }: 
           // Side by side unless the choice is long, so the rows below stay put.
           <span className="@container flex-1 min-w-0 flex flex-wrap items-center gap-x-3 wrap-anywhere">
             <span className="line-through">{children}</span>
-            <span className="flex-[1_1_5rem] min-w-0 text-sm leading-snug font-medium text-txt-primary">{meaning}</span>
+            <span className="flex-[1_1_5rem] min-w-0 text-sm leading-snug font-medium">{meaning}</span>
           </span>
         ) : (
           <span className="@container flex-1 min-w-0">{children}</span>
@@ -61,7 +66,7 @@ export function AnswerRow({ state, onClick, marked, audio, meaning, children }: 
         <AudioButton
           text={audio}
           variant="zone"
-          className={`rounded-r-[15px] bg-transparent! ${state === 'right' ? 'text-on-right! border-on-right/30!' : ''}`}
+          className={`rounded-r-[15px] bg-transparent! ${AUDIO_STYLE[state] ?? ''}`}
         />
       )}
     </div>

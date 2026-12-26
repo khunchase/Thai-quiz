@@ -71,7 +71,7 @@ export function SwipeBadges({ x }: { x: MotionValue<number> }) {
         <BookmarkIcon className="w-5 h-5" />
         Learn it
       </motion.div>
-      <motion.div style={{ opacity: knownOpacity }} className={`${BADGE} border-right bg-right text-on-right`}>
+      <motion.div style={{ opacity: knownOpacity }} className={`${BADGE} border-correct bg-correct text-on-correct`}>
         <CheckIcon className="w-5 h-5" />
         Know it
       </motion.div>

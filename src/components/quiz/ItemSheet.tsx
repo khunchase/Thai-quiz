@@ -7,7 +7,7 @@ import { useCardFocus } from '../../lib/use-card-focus';
 import { learnedPercent } from '../../lib/srs';
 import { GhostButton, NextButton } from '../ui/Button';
 import { ProgressBar } from '../ui/ProgressBar';
-import { ChevronDownIcon, CloseIcon } from '../ui/icons';
+import { CheckIcon, ChevronDownIcon, CloseIcon } from '../ui/icons';
 import { AudioButton } from './AudioButton';
 import { ReadingButtons } from './ReadingButtons';
 import { BreakdownHeadword, WordPopup, WordSections } from './WordBreakdown';
@@ -19,6 +19,7 @@ import { WordSection } from './WordSection';
 import { Romanization } from './Romanization';
 import { TonesHidden, useHiddenToneClasses } from './tones-hidden';
 import { Unanswered } from './unanswered';
+import { RESULT_PILL, type AnswerResult } from './answer-style';
 
 interface Props {
   word: Word;
@@ -29,6 +30,8 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   /** The question has been answered, so Next is live. */
   answered: boolean;
+  /** How it went, shown in place of the progress bar's title. */
+  result?: AnswerResult[0];
   /** Leave out tone colors, chips and pitch lines, while the tones are the question. */
   hideTones?: boolean;
   /** Omitted where something else moves on (e.g. swiping a flashcard). */
@@ -45,8 +48,24 @@ interface Props {
 
 const SPRING = { type: 'spring', stiffness: 420, damping: 42 } as const;
 
+/** Right or wrong at a glance, wherever the question is scrolled to. */
+function Verdict({ result }: { result: 'right' | 'wrong' }) {
+  const right = result === 'right';
+  const Icon = right ? CheckIcon : CloseIcon;
+  return (
+    <span
+      // The result is already read out.
+      aria-hidden
+      className={`h-6 pl-1.5 pr-2 gap-1 ${RESULT_PILL[result]}`}
+    >
+      <Icon className="w-4 h-4 [stroke-width:2.8]" />
+      {right ? 'Correct' : 'Not quite'}
+    </span>
+  );
+}
+
 /** Bottom sheet: "progress on this item" while collapsed, the word's details when opened with Hint. Not draggable. */
-export function ItemSheet({ word, progressId = word.id, open, onOpenChange, answered, hideTones = false, onNext, hideProgress, details, action, secondaryAction }: Props) {
+export function ItemSheet({ word, progressId = word.id, open, onOpenChange, answered, result, hideTones = false, onNext, hideProgress, details, action, secondaryAction }: Props) {
   const reviewState = useProgressStore((s) => s.reviewStates[progressId]);
   const peekRef = useRef<HTMLDivElement>(null);
   const safeAreaRef = useRef<HTMLDivElement>(null);
@@ -138,11 +157,20 @@ export function ItemSheet({ word, progressId = word.id, open, onOpenChange, answ
         >
           {!hideProgress && (
             <div className="flex-1 min-w-0">
-              <div className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="text-txt-secondary truncate">Progress on this item</span>
-                <span className="font-semibold">{percent}%</span>
-              </div>
-              <ProgressBar value={percent} className="mt-2" />
+              {result === 'right' || result === 'wrong' ? (
+                <div className="flex items-center justify-between gap-2 text-sm whitespace-nowrap">
+                  <Verdict result={result} />
+                  <span className="font-semibold">
+                    {percent}%<span className="hidden min-[360px]:inline font-normal text-txt-secondary"> learned</span>
+                  </span>
+                </div>
+              ) : (
+                <div className="flex items-baseline justify-between gap-2 text-sm">
+                  <span className="text-txt-secondary truncate">Progress on this item</span>
+                  <span className="font-semibold">{percent}%</span>
+                </div>
+              )}
+              <ProgressBar value={percent} className={result ? 'mt-1.5' : 'mt-2'} />
             </div>
           )}
           {/* Peeking before answering, there's nothing to go on to, so the way out is here instead. */}
