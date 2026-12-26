@@ -1,4 +1,5 @@
 import { ADDED_SENTENCE_WORDS } from './added-sentence-words';
+import { READING_WORDS } from './readings';
 
 /**
  * Common words of the example sentences that aren't in the deck, with their tone-marked pronunciation in the deck's
@@ -1327,6 +1328,7 @@ export const SENTENCE_WORDS: [thai: string, pronunciation: string, english: stri
   ['สาหร่าย', 'sǎa ràai', 'seaweed'],
   ['วิภา', 'wí phaa', 'Wipha (name)'],
   ['สึก', 'sɯ̀k', 'leave the monkhood'],
+  ...READING_WORDS,
 ];
 
 /** Phrases in the sentences that splitting into the fewest words gets wrong, with spaces between their words. */

@@ -1,11 +1,11 @@
 import type { Word } from '../types/word';
-import type { DailyLogEntry, ReviewState } from '../types/progress';
+import type { AnswerType, DailyLogEntry, ReviewState } from '../types/progress';
 import type { QuestionType, QuizQuestion } from '../types/quiz';
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { daysBetweenKeys, todayKey } from './date-utils';
 import { orderPicker, weakestPoints } from './grammar-points';
 import { isExamWord, sentenceWords } from './learner-level';
-import { DRILLS, type DrillMode } from './practice-modes';
+import { DRILLS, type PracticeMode } from './practice-modes';
 import { ROUND_SIZE, baseId, openWithAnother, type RoundOptions } from './practice-round';
 import { buildOrderQuestion, buildQuestions, listeningQuizWords, typingQuizWords, wordsToType } from './quiz-generator';
 import { shuffle } from './shuffle';
@@ -80,7 +80,7 @@ export function missedIds(dailyLog: DailyLog, now = Date.now()): string[] {
 }
 
 interface QuizScore {
-  id: DrillMode;
+  id: PracticeMode;
   label: string;
   right: number;
   asked: number;
@@ -89,10 +89,10 @@ interface QuizScore {
 /** Right first tries lately in each of the Practice menu's quizzes with enough answers, the lowest share first. */
 export function quizScores(dailyLog: DailyLog, now = Date.now()): QuizScore[] {
   const days = recentDays(dailyLog, now);
-  const sum = (type: QuestionType, i: 0 | 1) =>
+  const sum = (type: AnswerType, i: 0 | 1) =>
     days.reduce((total, day) => total + (day.firstTries?.[type]?.[i] ?? 0), 0);
   // Connecting words and replies are asked in the Fill in quiz.
-  const count = (type: QuestionType, i: 0 | 1) => sum(type, i) + (type === 'context' ? sum('connector', i) + sum('reply', i) : 0);
+  const count = (type: AnswerType, i: 0 | 1) => sum(type, i) + (type === 'context' ? sum('connector', i) + sum('reply', i) : 0);
   return DRILLS.map(({ id, label }) => ({ id, label, asked: count(id, 0), right: count(id, 1) }))
     .filter((s) => s.asked >= MIN_ANSWERS)
     .sort((a, b) => a.right / a.asked - b.right / b.asked);

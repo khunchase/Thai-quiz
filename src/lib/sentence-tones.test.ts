@@ -20,7 +20,7 @@ const READ_IRREGULARLY = new Set([
   ...['ยุโรป', 'เมตร', 'เซนติเมตร', 'เต็นท์', 'แบงก์', 'เคาน์เตอร์', 'ออเดอร์', 'สลิป'],
   ...['สตาร์ต', 'เพจ', 'ยีราฟ', 'ทิชชู', 'การ์ด', 'ซิมการ์ด', 'กีตาร์', 'ทิป', 'ดอลลาร์', 'กราฟ', 'เทป', 'โซลาร์เซลล์'],
   ...['สมาชิก', 'สมาธิ', 'อยุธยา', 'แผนก', 'เสนอ', 'ข้อเสนอ', 'สำรวจ', 'ประสบความสำเร็จ', 'กระทรวง', 'รัฐมนตรี', 'โฆษณา'],
-  ...['รถตำรวจ', 'ทราบ', 'เขย่า', 'บัณฑิต', 'สมาคม', 'สำเร็จ', 'ประโยชน์', 'ทรัพยากร', 'เสน่ห์', 'ก็ตาม'], 'ซอส',
+  ...['รถตำรวจ', 'ทราบ', 'เขย่า', 'บัณฑิต', 'สมาคม', 'สำเร็จ', 'ประโยชน์', 'ทรัพยากร', 'เสน่ห์', 'ก็ตาม', 'ต่างก็'], 'ซอส',
   ...['พาสปอร์ต', 'บุฟเฟต์', 'ไซซ์', 'บรรพบุรุษ', 'ฟิตเนส', 'กิโลเมตร', 'เทคนิค'],
   ...['แบดมินตัน', 'โปสการ์ด', 'นายกเทศมนตรี', 'โฉนด', 'ชีส', 'คอร์ส', 'ทรง', 'ประมุข', 'รับทราบ', 'ก็แล้วกัน'],
 ]);
@@ -84,7 +84,9 @@ describe('sentencePieces', () => {
 
 describe('SENTENCE_WORDS', () => {
   it('gives each word the tone its spelling does', () => {
-    const odd = SENTENCE_WORDS.filter(([thai, p]) => {
+    const odd = SENTENCE_WORDS.filter(([written, said]) => {
+      // จู่ๆ is จู่ said twice.
+      const [thai, p] = written.endsWith('ๆ') ? [written.slice(0, -1), said.slice(0, said.length / 2).trim()] : [written, said];
       if (READ_IRREGULARLY.has(thai)) return false;
       const syllables = explainTones(thai, p);
       return !syllables || syllables.some((s) => !s.regular) || syllables.map((s) => s.thai).join('') !== thai;

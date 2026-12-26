@@ -1,12 +1,13 @@
 import type { Word } from '../types/word';
 import { OTHER_WORDS } from '../data/added-word-facts';
+import { MEANINGS_BY_LINE } from '../data/readings';
 import { OTHER_MEANINGS, SENTENCE_WORDS } from '../data/sentence-words';
 import { TONE_SET_EXTRAS } from '../data/tone-sets';
 import { BLOCK_GLOSSARY } from '../data/word-order';
 import { relatedCard } from './related-words';
 import type { SentencePiece } from './sentence-tones';
 import { isTrackable } from './trackable-word';
-import { isOtherWord } from './word-senses';
+import { isOtherWord, shareMeaning } from './word-senses';
 
 const keyOf = (thai: string) => thai.replace(/\s+/g, '').normalize('NFC');
 
@@ -30,6 +31,13 @@ export function buildWordLookup(words: Word[]): WordLookup {
   for (const w of words) if (!byThai.has(keyOf(w.thai)) && !(w.custom && isOtherWord(w.thai, w.english))) byThai.set(keyOf(w.thai), w);
 
   const lookup = (thai: string, sentence?: string): Word => {
+    const inStory = sentence && MEANINGS_BY_LINE.get(sentence)?.find(([word, when]) => word === thai && when.test(sentence));
+    if (inStory) {
+      const [, , pronunciation, english] = inStory;
+      // The deck's own word, said another way here (door, gate / door), keeps its card and progress.
+      const own = byThai.get(keyOf(thai));
+      return own && shareMeaning(own.english, english) ? { ...own, english } : relatedCard([thai, pronunciation, english], words);
+    }
     const [when, pronunciation, english] = OTHER_MEANINGS[thai] ?? [];
     if (sentence && when?.test(sentence)) return relatedCard([thai, pronunciation!, english!], words);
     const found = byThai.get(keyOf(thai));
