@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Word } from '../types/word';
+import type { FirstTryCounts } from '../types/progress';
 import type { QuizQuestion } from '../types/quiz';
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { STARTER_WORDS } from '../data/starter-words';
 import { isThaiAnswerCorrect } from './answer';
 import { generateDailyQuiz as generateWithCards, type DailyQuizOptions } from './daily-quiz';
+import { todayKey } from './date-utils';
 import { isExamWord, newWordRank } from './learner-level';
 import { isCard } from './new-word-cards';
 import { baseId } from './practice-round';
@@ -63,6 +65,41 @@ describe('generateDailyQuiz', () => {
       expect(typed).toHaveLength(3);
       expect(typed).toContain(`type:${toType}`);
       expect(resting.map((id) => `type:${id}`)).toEqual(expect.arrayContaining(typed));
+      const asked = set.flatMap((q) => q.pairs ?? [q.word]).map((w) => baseId(w.id));
+      expect(new Set(asked).size).toBe(asked.length);
+    }
+  });
+
+  it('asks more of the weakest quiz, the words misspelled lately, and the weakest grammar point', () => {
+    const ids = [...typeableIds(OPEN)].slice(0, 40);
+    // Misspelled lately and due on sight as well; the last one was typed right twice since.
+    const misspelled = ids.slice(0, 5);
+    const fixed = ids[5];
+    const comparing = { ...createInitialReviewState('grammar:comparison'), seenSentences: { a: 1, b: 2, c: 3 } };
+    const states = {
+      ...Object.fromEntries(OPEN.map((w) => [w.id, known(w.id)])),
+      ...Object.fromEntries(misspelled.flatMap((id) => [[id, { ...known(id), dueAt: NOW - 1 }], [`type:${id}`, { ...createInitialReviewState(`type:${id}`), repetitions: 1 }]])),
+      [fixed]: { ...known(fixed), dueAt: NOW - 1 },
+      [`type:${fixed}`]: { ...createInitialReviewState(`type:${fixed}`), repetitions: 2 },
+      'grammar:comparison': comparing,
+    };
+    const date = todayKey(new Date(NOW));
+    const mistakes = [...misspelled, fixed].map((id) => ({ w: `type:${id}`, t: 'typed' as const, a: 'ก', at: NOW - 1000 }));
+    // The set has no Tones questions, so Typing is its weakest.
+    const firstTries = { tone: [40, 8], typed: [40, 16], context: [40, 36] } satisfies FirstTryCounts;
+    const dailyLog = { [date]: { date, reviewed: 80, correct: 52, mistakes, firstTries } };
+    // One word said right since counts as fixed too.
+    const said = { [`say:${misspelled[0]}`]: { ...known(`say:${misspelled[0]}`), repetitions: 2, lastReviewedAt: NOW } };
+    const afterSaying = generateDailyQuiz(OPEN, { ...states, ...said }, { now: NOW, dailyLog });
+    expect(afterSaying.map((q) => q.word.id)).not.toContain(`type:${misspelled[0]}`);
+    for (let i = 0; i < 10; i++) {
+      const set = generateDailyQuiz(OPEN, states, { now: NOW, dailyLog });
+      expect(set).toHaveLength(20);
+      const typed = set.filter((q) => q.type === 'typed').map((q) => q.word.id);
+      expect(typed).toHaveLength(6);
+      expect(typed).toEqual(expect.arrayContaining(misspelled.map((id) => `type:${id}`)));
+      expect(typed).not.toContain(`type:${fixed}`);
+      expect(set.map((q) => q.orderSentence?.grammar?.tag)).toContain('comparison');
       const asked = set.flatMap((q) => q.pairs ?? [q.word]).map((w) => baseId(w.id));
       expect(new Set(asked).size).toBe(asked.length);
     }

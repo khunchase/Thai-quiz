@@ -63,7 +63,7 @@ describe('weakestQuiz', () => {
     const old = day(30, [], { typed: [50, 0], order: [50, 0] });
     const recent = day(29, [], { typed: [15, 6], 'multiple-choice': [30, 25], order: [19, 0], match: [40, 1] });
     expect(weakestQuiz(logOf(old, recent), now)).toBeNull();
-    expect(weakestQuiz(logOf(old, recent, day(0, [], { typed: [5, 4] })), now)).toEqual({ label: 'Typing', asked: 20, right: 10 });
+    expect(weakestQuiz(logOf(old, recent, day(0, [], { typed: [5, 4] })), now)).toEqual({ id: 'typed', label: 'Typing', asked: 20, right: 10 });
   });
 });
 

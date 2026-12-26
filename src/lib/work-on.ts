@@ -5,7 +5,7 @@ import { CONNECTOR_INFO } from '../data/conjunctions';
 import { daysBetweenKeys, todayKey } from './date-utils';
 import { orderPicker, weakestPoints } from './grammar-points';
 import { isExamWord, sentenceWords } from './learner-level';
-import { DRILLS } from './practice-modes';
+import { DRILLS, type DrillMode } from './practice-modes';
 import { ROUND_SIZE, baseId, openWithAnother, type RoundOptions } from './practice-round';
 import { buildOrderQuestion, buildQuestions, listeningQuizWords, typingQuizWords, wordsToType } from './quiz-generator';
 import { shuffle } from './shuffle';
@@ -74,20 +74,32 @@ export function mixedUpPairs(words: Word[], dailyLog: DailyLog, now = Date.now()
     .map(({ key }) => key.split(' ').map((id) => byId.get(id)!) as [Word, Word]);
 }
 
+/** The ids missed lately, as their progress is saved, so typing a word has its own. The most missed first. */
+export function missedIds(dailyLog: DailyLog, now = Date.now()): string[] {
+  return countKeys(recentMistakes(dailyLog, now).map((m) => ({ key: m.w, at: m.at }))).map(({ key }) => key);
+}
+
+interface QuizScore {
+  id: DrillMode;
+  label: string;
+  right: number;
+  asked: number;
+}
+
 /** Right first tries lately in each of the Practice menu's quizzes with enough answers, the lowest share first. */
-export function quizScores(dailyLog: DailyLog, now = Date.now()): { label: string; right: number; asked: number }[] {
+export function quizScores(dailyLog: DailyLog, now = Date.now()): QuizScore[] {
   const days = recentDays(dailyLog, now);
   const sum = (type: QuestionType, i: 0 | 1) =>
     days.reduce((total, day) => total + (day.firstTries?.[type]?.[i] ?? 0), 0);
   // Connecting words and replies are asked in the Fill in quiz.
   const count = (type: QuestionType, i: 0 | 1) => sum(type, i) + (type === 'context' ? sum('connector', i) + sum('reply', i) : 0);
-  return DRILLS.map(({ id, label }) => ({ label, asked: count(id, 0), right: count(id, 1) }))
+  return DRILLS.map(({ id, label }) => ({ id, label, asked: count(id, 0), right: count(id, 1) }))
     .filter((s) => s.asked >= MIN_ANSWERS)
     .sort((a, b) => a.right / a.asked - b.right / b.asked);
 }
 
 /** The quiz with the lowest score; null until there are two to compare. */
-export function weakestQuiz(dailyLog: DailyLog, now = Date.now()): { label: string; right: number; asked: number } | null {
+export function weakestQuiz(dailyLog: DailyLog, now = Date.now()): QuizScore | null {
   const scores = quizScores(dailyLog, now);
   return scores.length >= 2 ? scores[0] : null;
 }
