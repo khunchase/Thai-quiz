@@ -69,10 +69,10 @@
   --color-on-picked: #f6f0e4;
 
   /* Fills only: a right answer, and a wrong pick. */
-  --color-correct: #4fc686;
-  --color-on-correct: #0b2115;
-  --color-wrong: #f27a6c;
-  --color-on-wrong: #2b0b07;
+  --color-correct: #a6dfbd;
+  --color-on-correct: #0c3a22;
+  --color-wrong: #f5b3a9;
+  --color-on-wrong: #4c120b;
 
   /* Tone colors: one per Thai tone, for letters and lines only. Answers are fills with a ✓ or ✕, so the two don't mix. */
   --color-tone-mid: #dbe1ea;
@@ -117,10 +117,10 @@
   --color-picked: #10242e;
   --color-on-picked: #ffffff;
 
-  --color-correct: #0b7a43;
-  --color-on-correct: #ffffff;
-  --color-wrong: #c62f26;
-  --color-on-wrong: #ffffff;
+  --color-correct: #b4e6c6;
+  --color-on-correct: #0c4a2a;
+  --color-wrong: #ffc4bc;
+  --color-on-wrong: #7a1b13;
 
   --color-tone-mid: #46515a;
   --color-tone-low: #0a5fc8;
