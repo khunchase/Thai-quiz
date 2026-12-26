@@ -7,7 +7,7 @@ import { scoreId } from '../../lib/grammar-points';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton, SecondaryButton } from '../ui/Button';
 import { CheckIcon, CloseIcon } from '../ui/icons';
-import { ANSWER_STYLE, spokenResult } from './answer-style';
+import { ANSWER_STYLE, RESULT_PILL } from './answer-style';
 import { ExerciseLayout, ExerciseTools, type ExerciseFrame } from './ExerciseLayout';
 import { WordPopup } from './WordBreakdown';
 import { useWordLookup } from './use-word-lookup';
@@ -206,7 +206,7 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
       {...frame}
       word={word}
       answered={answered}
-      spoken={result ? spokenResult(result, fullThai) : ''}
+      result={result ? [result, fullThai] : undefined}
       progressId={scoreId(question)}
       hideProgress={!answered}
       secondaryAction={answered ? undefined : { label: "I don't know", onClick: giveUp }}
@@ -320,10 +320,13 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
 
       {answered && (
         <div className="text-center flex flex-col gap-1">
-          <div className="flex items-center justify-center gap-1.5 text-lg font-semibold">
-            {result === 'right' && <CheckIcon className="w-5 h-5 [stroke-width:2.6]" />}
-            {result === 'right' ? 'Correct!' : result === 'wrong' ? 'Not quite. The answer is' : 'The answer is'}
-          </div>
+          {(result === 'right' || result === 'wrong') && (
+            <div className={`self-center h-9 px-4 gap-1.5 text-lg ${RESULT_PILL[result]}`}>
+              {result === 'right' ? <CheckIcon className="w-5 h-5 [stroke-width:2.6]" /> : <CloseIcon className="w-5 h-5 [stroke-width:2.6]" />}
+              {result === 'right' ? 'Correct!' : 'Not quite'}
+            </div>
+          )}
+          {result !== 'right' && <div className="text-lg font-semibold">The answer is</div>}
           {result !== 'right' && (
             <div className="flex flex-wrap justify-center gap-2 mt-1">
               {sentence.chunks.map((chunk, i) => (

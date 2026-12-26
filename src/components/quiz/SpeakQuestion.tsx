@@ -10,6 +10,7 @@ import { GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton, SecondaryButton } from '../ui/Button';
 import { CheckIcon, CloseIcon, EarIcon, MicIcon, PlayIcon } from '../ui/icons';
+import { RESULT_PILL } from './answer-style';
 import { ExerciseLayout, StageWord, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { Romanization } from './Romanization';
 import { ToneChip } from './ToneExplanation';
@@ -289,11 +290,11 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
             <span className="text-txt-secondary text-base">You said</span>
             <ToneChip tone={last.guess.tone} />
             {last.guess.tone === target ? (
-              <span className="ml-auto h-8 px-3 rounded-full bg-right text-on-right inline-flex items-center gap-1.5 font-semibold">
+              <span className={`ml-auto h-8 px-3 gap-1.5 ${RESULT_PILL.right}`}>
                 <CheckIcon className="w-4 h-4 [stroke-width:2.8]" /> Nice!
               </span>
             ) : (
-              <span className="ml-auto inline-flex items-center gap-1.5 font-semibold">
+              <span className={`ml-auto h-8 px-3 gap-1.5 ${RESULT_PILL.wrong}`}>
                 <CloseIcon className="w-4 h-4 [stroke-width:2.6]" /> Aim for {TONE_LABEL[target].toLowerCase()}
               </span>
             )}
@@ -325,7 +326,7 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
                 type="button"
                 onClick={() => void soundCheck()}
                 className={`w-full min-h-11 rounded-lg px-4 flex items-center justify-center gap-2 font-semibold transition-colors ${
-                  heard === 'listening' ? 'bg-right text-on-right' : 'bg-app-surface text-txt-primary'
+                  heard === 'listening' ? 'bg-picked text-on-picked' : 'bg-app-surface text-txt-primary'
                 }`}
               >
                 <EarIcon className="w-5 h-5" />
@@ -408,7 +409,7 @@ function MicButton({
       aria-label={recording ? 'Stop recording' : 'Record'}
       className={`relative w-20 h-20 rounded-full flex items-center justify-center transition active:scale-95 ${
         recording
-          ? 'bg-right text-on-right'
+          ? 'bg-picked text-on-picked'
           : main
             ? 'bg-accent text-on-accent border border-accent-edge'
             : 'bg-app-surface text-txt-primary'

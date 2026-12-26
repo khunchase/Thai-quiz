@@ -71,7 +71,7 @@ export function TypedAnswerResult({ word, typed, spoken = false, correct }: Prop
               <div className={`${thaiFont} text-3xl font-medium leading-normal wrap-anywhere`}>{word.thai}</div>
               <div className="text-lg leading-6 wrap-anywhere">{word.pronunciation ?? word.romanization}</div>
             </div>
-            <AudioButton text={word.thai} variant="bare" className="-mr-2 text-on-right!" />
+            <AudioButton text={word.thai} variant="bare" className="-mr-2 text-on-correct!" />
           </div>
         </div>
       </div>

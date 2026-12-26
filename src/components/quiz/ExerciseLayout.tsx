@@ -6,6 +6,7 @@ import { BackIcon, LightbulbIcon } from '../ui/icons';
 import { AudioButton } from './AudioButton';
 import { ReadingButtons } from './ReadingButtons';
 import { ItemSheet } from './ItemSheet';
+import { spokenResult, type AnswerResult } from './answer-style';
 import { ToneColoredThai } from './ThaiWord';
 import { fitThai } from './thai-size';
 
@@ -163,7 +164,9 @@ interface LayoutProps extends ExerciseFrame {
   answered?: boolean;
   /** The tones are the question and it isn't answered yet: the hint sheet leaves out their colors and pitch lines. */
   hideTones?: boolean;
-  /** Read out by screen readers when it changes: the result, once there is one. */
+  /** How it went, once it's answered: shown beside Next, and read out by screen readers. */
+  result?: AnswerResult;
+  /** Read out by screen readers when it changes, where there's no one result (e.g. speaking). */
   spoken?: string;
   /** What the bottom sheet's progress bar is about, when that's not the word itself. */
   progressId?: string;
@@ -188,6 +191,7 @@ export function ExerciseLayout({
   playDisabled,
   answered = false,
   hideTones,
+  result,
   spoken = '',
   onNext,
   progressId,
@@ -215,7 +219,7 @@ export function ExerciseLayout({
         <ExerciseHeader {...header} />
         {/* Always there, since only a change to it is announced. */}
         <div role="status" className="sr-only">
-          {spoken}
+          {result ? spokenResult(result) : spoken}
         </div>
         {/* Bottom padding clears the collapsed sheet. Children never shrink: when the content is taller than the
             screen it scrolls, instead of squashing a box (like the Order answer row) so its blocks spill out. */}
@@ -229,6 +233,7 @@ export function ExerciseLayout({
           open={sheetOpen}
           onOpenChange={(open) => setOpenFor(open ? word.id : null)}
           answered={answered}
+          result={result?.[0]}
           hideTones={hideTones}
           onNext={onNext}
           hideProgress={hideProgress}

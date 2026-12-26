@@ -13,7 +13,7 @@ import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-sto
 import { BreakdownHeadword, WordSections } from './WordBreakdown';
 import { ExerciseLayout, StageMeaning, StageWord, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { AnswerRow, MarkedAs } from './AnswerRow';
-import { answerState, spokenResult } from './answer-style';
+import { answerState } from './answer-style';
 import { Romanization } from './Romanization';
 import { ToneColoredThai } from './ThaiWord';
 import { fitThai } from './thai-size';
@@ -83,7 +83,7 @@ export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, onCan
       {...frame}
       word={word}
       answered={answered}
-      spoken={answered ? spokenResult(selected === GAVE_UP ? 'gave-up' : selected === correctText ? 'right' : 'wrong', correctText) : ''}
+      result={answered ? [selected === GAVE_UP ? 'gave-up' : selected === correctText ? 'right' : 'wrong', correctText] : undefined}
       playText={word.thai}
       // Hearing the Thai would give away an English → Thai question.
       playDisabled={direction === 'en-th' && !answered}

@@ -5,7 +5,7 @@ import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
 import { AnswerRow } from './AnswerRow';
-import { answerState, spokenResult } from './answer-style';
+import { answerState } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { SentenceRomanization, TappableSentence, ToneColoredSentence, WithThai } from './ThaiWord';
 import { WordPopup } from './WordBreakdown';
@@ -46,7 +46,7 @@ export function ReplyQuestion({ question, onAnswered, ...frame }: Props) {
       {...frame}
       word={word}
       answered={answered}
-      spoken={answered ? spokenResult(selected === GAVE_UP ? 'gave-up' : correct ? 'right' : 'wrong', answer.thai) : ''}
+      result={answered ? [selected === GAVE_UP ? 'gave-up' : correct ? 'right' : 'wrong', answer.thai] : undefined}
       playText={line.thai}
       sheet={{
         label: 'Hint: show what they said',

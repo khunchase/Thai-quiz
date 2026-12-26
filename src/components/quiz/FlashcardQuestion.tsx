@@ -90,7 +90,7 @@ export function FlashcardQuestion({ question, onAnswered, ...frame }: Props) {
               disabled={grade !== null}
               aria-pressed={chosen}
               className={`h-14 rounded-lg border flex items-center justify-center gap-2 text-base transition-colors ${
-                ANSWER_STYLE[grade === null ? 'open' : chosen ? 'right' : 'other']
+                ANSWER_STYLE[grade === null ? 'open' : !chosen ? 'other' : rating === 'again' ? 'wrong' : 'right']
               } ${chosen ? '' : 'font-medium'}`}
             >
               {Icon && <Icon className="w-5 h-5" />}

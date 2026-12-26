@@ -8,7 +8,7 @@ import { tappablePieces } from '../../lib/word-lookup';
 import { GhostButton } from '../ui/Button';
 import { KeyboardIcon, MicIcon } from '../ui/icons';
 import { singleThaiFontClass, useSettingsStore } from '../../stores/settings-store';
-import { ANSWER_STYLE, spokenResult } from './answer-style';
+import { ANSWER_STYLE } from './answer-style';
 import { ExerciseLayout, StageMeaning, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { TypedAnswerResult } from './TypedAnswerResult';
 import { WithThai } from './ThaiWord';
@@ -85,7 +85,7 @@ export function TypedAnswerQuestion({ question, onAnswered, onCantType, ...frame
       word={word}
       progressId={spoken ? sayId(word.id) : undefined}
       answered={!!result}
-      spoken={result ? spokenResult(result === 'correct' ? 'right' : result === 'incorrect' ? 'wrong' : 'gave-up', word.thai) : ''}
+      result={result ? [result === 'correct' ? 'right' : result === 'incorrect' ? 'wrong' : 'gave-up', word.thai] : undefined}
       action={result ? undefined : { label: 'Check', onClick: submit, disabled: !value.trim() }}
       playText={word.thai}
       // Hearing the Thai would give away the spelling.

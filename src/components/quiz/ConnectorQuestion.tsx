@@ -7,7 +7,7 @@ import { CONNECTOR_NOTES } from '../../data/connector-usage';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
 import { AnswerRow } from './AnswerRow';
-import { answerState, spokenResult } from './answer-style';
+import { answerState } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { WordDetailPopup, type ReviewStatus } from './MultipleChoiceQuestion';
 import { TappableSentence, ToneColoredSentence, WithThai } from './ThaiWord';
@@ -84,7 +84,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
       {...frame}
       word={word}
       answered={answered}
-      spoken={answered ? spokenResult(selected === GAVE_UP ? 'gave-up' : correct ? 'right' : 'wrong', word.thai) : ''}
+      result={answered ? [selected === GAVE_UP ? 'gave-up' : correct ? 'right' : 'wrong', word.thai] : undefined}
       playText={fillBlank(sentence, word)}
       // Hearing the sentence would give the answer away.
       playDisabled={!answered}
@@ -99,7 +99,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
             <button
               type="button"
               onClick={() => setDetailWord(word)}
-              className="relative after:absolute after:inset-x-0 after:-inset-y-1 inline-block max-w-full mx-1 px-1.5 pt-1 rounded-[10px] bg-right text-on-right leading-normal active:scale-95 transition-transform"
+              className="relative after:absolute after:inset-x-0 after:-inset-y-1 inline-block max-w-full mx-1 px-1.5 pt-1 rounded-[10px] bg-correct text-on-correct leading-normal active:scale-95 transition-transform"
             >
               {word.thai}
             </button>
