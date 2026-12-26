@@ -13,6 +13,7 @@ import { WordDetailPopup, type ReviewStatus } from './MultipleChoiceQuestion';
 import { TappableSentence, ToneColoredSentence, WithThai } from './ThaiWord';
 import { WordPopup } from './WordBreakdown';
 import { fitThai } from './thai-size';
+import { THAI_BREAK } from '../../lib/thai-break';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
@@ -93,7 +94,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
         <div className={`${thaiFont} pt-1 text-[28px] font-medium leading-normal`}>
           {clause(before)}
           {/* Safari doesn't wrap Thai beside a block without these. */}
-          <wbr />
+          {THAI_BREAK}
           {answered ? (
             // A block of its own, so the word stays in one piece when it doesn't fit on the line; tall enough for its tone marks.
             <button
@@ -108,7 +109,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
               ?
             </span>
           )}
-          <wbr />
+          {THAI_BREAK}
           {clause(after ?? '')}
         </div>
         <div className="mt-1 text-[17px] leading-6 text-txt-secondary text-balance">
