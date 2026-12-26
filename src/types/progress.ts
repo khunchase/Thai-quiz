@@ -15,8 +15,8 @@ export interface ReviewState {
   seenSentences?: Record<string, number>;
 }
 
-/** The question's type, or 'said' for a typed one answered by speaking. */
-export type AnswerType = QuestionType | 'said';
+/** The question's type, 'said' for a typed one answered by speaking, or 'reading' for one about a story. */
+export type AnswerType = QuestionType | 'said' | 'reading';
 
 /** A question answered wrong the first time it was asked. The names are short because hundreds are saved. */
 export interface Mistake {

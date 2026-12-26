@@ -1,4 +1,5 @@
 import { OTHER_WORDS } from '../data/added-word-facts';
+import { STORY_MEANINGS } from '../data/readings';
 import { OTHER_MEANINGS } from '../data/sentence-words';
 
 /** Similar words and opposites spelled like a deck or glossary word but meaning something else, as `thai|english`. */
@@ -12,7 +13,7 @@ export const OTHER_RELATED: ReadonlySet<string> = new Set([
 /** Whether this is another word than the usual one with its spelling, so it never stands in for that one. */
 export function isOtherWord(thai: string, english: string): boolean {
   const key = `${thai}|${english}`;
-  return OTHER_WORDS.has(key) || OTHER_RELATED.has(key) || OTHER_MEANINGS[thai]?.[2] === english;
+  return OTHER_WORDS.has(key) || OTHER_RELATED.has(key) || STORY_MEANINGS.has(key) || OTHER_MEANINGS[thai]?.[2] === english;
 }
 
 const senses = (english: string) =>

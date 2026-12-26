@@ -1,4 +1,5 @@
 import { ADDED_POS_BY_MEANING, ADDED_POS_GROUPS } from '../data/added-word-facts';
+import { STORY_MEANINGS } from '../data/readings';
 import { POS_BY_MEANING, POS_GROUPS } from '../data/word-pos';
 
 const byThai = new Map<string, string>();
@@ -29,7 +30,8 @@ export function partOfSpeech(thai: string, english?: string): string | null {
     const exact = POS_BY_MEANING[key] ?? ADDED_POS_BY_MEANING[key];
     if (exact) return exact;
   }
-  const known = byThai.get(thai);
+  // A story's own meaning is often another part of speech: ลา the donkey, not "to take leave".
+  const known = STORY_MEANINGS.has(`${thai}|${english}`) ? undefined : byThai.get(thai);
   if (known) return known;
   if (english && /^to\s/i.test(english.trim())) return 'v.';
   return null;

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { PracticeSession } from '../components/practice/PracticeSession';
+import { ReadingSession } from '../components/practice/ReadingSession';
 import { DailyQuiz } from '../components/quiz/DailyQuiz';
 import { AccentButton, SecondaryButton } from '../components/ui/Button';
 import {
   BlankIcon,
+  BookIcon,
   CardsIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -21,7 +23,7 @@ import {
 import { DAILY_QUIZ_LENGTH } from '../lib/daily-quiz';
 import { todayKey } from '../lib/date-utils';
 import { isExamUnlocked } from '../lib/learner-level';
-import { DRILLS, type DrillIcon, type DrillMode } from '../lib/practice-modes';
+import { DRILLS, type DrillIcon, type PracticeMode } from '../lib/practice-modes';
 import { resumeQuestions, usePausedUntil } from '../lib/question-pause';
 import { isSpeechSupported } from '../lib/speech';
 import { isSetFinished, openDailySet, useDailySet, useToday } from '../lib/use-daily-set';
@@ -43,9 +45,10 @@ const DRILL_ICONS: Record<DrillIcon, typeof CardsIcon> = {
   mic: MicIcon,
   ruler: RulerIcon,
   letter: LetterIcon,
+  book: BookIcon,
 };
 
-type View = 'start' | 'set-results' | 'continue' | DrillMode;
+type View = 'start' | 'set-results' | 'continue' | PracticeMode;
 
 export function PracticePage() {
   const [view, setView] = useState<View>('start');
@@ -70,6 +73,7 @@ export function PracticePage() {
   // Keyed by day, so the counts are redone when the app is reopened the next morning.
   if (view === 'start') return <StartScreen key={today} onOpen={setView} />;
   if (view === 'set-results') return <DailyQuiz onExit={toStart} />;
+  if (view === 'reading') return <ReadingSession onExit={toStart} />;
   return <PracticeSession mode={view} onExit={toStart} />;
 }
 
@@ -131,7 +135,7 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
     onOpen('continue');
   }
 
-  function startDrill(mode: DrillMode) {
+  function startDrill(mode: PracticeMode) {
     if (mode === 'listening' && (!isSpeechSupported() || !audioEnabled)) setListeningBlocked(true);
     else {
       // Choosing Listening or Typing means the learner can do it again.
