@@ -36,10 +36,17 @@ function ClassReason({ s, thaiFont, short = false }: { s: SyllableTone; thaiFont
         {t(s.initial + s.clusterWith)}: first letter {t(s.initial)} is {s.cls} class
       </>
     );
+  if (s.silentR && s.initial === 'ท')
+    return (
+      <>
+        {t('ทร')} is said s, and {t('ท')} is {s.cls} class
+      </>
+    );
   return (
     <>
       {t(s.initial)} {short ? '' : 'is '}
       {s.cls} class
+      {s.silentR && <>, {t('ร')} is silent</>}
     </>
   );
 }

@@ -6,7 +6,7 @@ import { GRADE_KNOWN } from '../../lib/srs';
 import { retryQuestion } from '../../lib/daily-quiz';
 import { todayKey } from '../../lib/date-utils';
 import { firstTryOf, scoreId } from '../../lib/grammar-points';
-import { isExamWord, practicePool } from '../../lib/learner-level';
+import { isExamWord, practicePool, sentenceWords } from '../../lib/learner-level';
 import { isCard, passCards, replaceQuestion } from '../../lib/new-word-cards';
 import { drillTitle, type DrillMode } from '../../lib/practice-modes';
 import { askedIds, baseId, buildRound, skipType, spareQuestion } from '../../lib/practice-round';
@@ -15,7 +15,7 @@ import { LISTEN_ITEM_PREFIX, TYPE_ITEM_PREFIX, generateQuiz, sayId } from '../..
 import { mixReplies } from '../../lib/replies';
 import { askedSentenceKey } from '../../lib/seen-sentences';
 import { hasThaiVoice, stopSpeaking } from '../../lib/speech';
-import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX } from '../../lib/tone';
+import { SPEAK_ITEM_PREFIX } from '../../lib/tone';
 import { isSetFinished } from '../../lib/use-daily-set';
 import { roundOptions } from '../../lib/use-learner';
 import { usePracticeClock, usePracticeSeconds } from '../../lib/use-practice-clock';
@@ -43,7 +43,6 @@ const REPLY_SHARE = 1 / 3;
 const ITEM_PREFIX: Partial<Record<DrillMode, string>> = {
   listening: LISTEN_ITEM_PREFIX,
   typed: TYPE_ITEM_PREFIX,
-  tone: TONE_ITEM_PREFIX,
   speak: SPEAK_ITEM_PREFIX,
 };
 
@@ -103,7 +102,11 @@ export function PracticeSession({ mode, point, onExit }: Props) {
 
     const { reviewStates, level, examUnlocked, direction } = options;
     const anyLevel = mode === 'connector' || mode === 'order';
-    const pool = anyLevel ? words : practicePool(words, reviewStates, level, examUnlocked, ITEM_PREFIX[mode]);
+    const pool = anyLevel
+      ? words
+      : mode === 'tone'
+        ? sentenceWords(words, reviewStates, level, examUnlocked)
+        : practicePool(words, reviewStates, level, examUnlocked, ITEM_PREFIX[mode]);
     const recent = (lastIds ?? []).slice(-RECENT_GAP);
     // If too few words are left to keep the recent ones out, they're let back in rather than ending the quiz.
     for (const excludeWordIds of [recent, recent.slice(-1), []]) {

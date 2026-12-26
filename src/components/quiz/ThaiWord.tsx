@@ -2,6 +2,7 @@ import { Fragment, useContext, useMemo, type ReactNode } from 'react';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { explainTones } from '../../lib/tone';
 import { examplePieces, sentenceSounds, tappablePieces } from '../../lib/word-lookup';
+import type { ToneSentencePiece } from '../../lib/tone-sentences';
 import type { ExampleSentence, Word } from '../../types/word';
 import { TONE_LABEL, TONE_STYLE } from './tone-style';
 import { TonedRomanization } from './TonedRomanization';
@@ -106,6 +107,38 @@ export function ToneColoredSentence({ text }: { text: string }) {
             </span>
           ) : (
             <PlainPiece thai={p.thai} />
+          )}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** The Tones quiz's sentence before it's answered, all in one color: the syllables to name are underlined, the current one filled. */
+export function AskedSentence({ pieces, current }: { pieces: ToneSentencePiece[]; current: number }) {
+  const whole = useWholeWord();
+  return (
+    <>
+      {pieces.map(({ thai, syllables }, i) => (
+        <Fragment key={i}>
+          <Gap left={pieces[i - 1]?.thai} right={thai} />
+          {syllables ? (
+            <span className={whole(thai)}>
+              {syllables.map((s, j) => (
+                <span
+                  key={j}
+                  className={
+                    s.asked === undefined
+                      ? ''
+                      : `underline decoration-2 underline-offset-[7px] [text-decoration-skip-ink:none] ${s.asked === current ? 'rounded-md bg-picked text-on-picked' : ''}`
+                  }
+                >
+                  {s.thai}
+                </span>
+              ))}
+            </span>
+          ) : (
+            <PlainPiece thai={thai} />
           )}
         </Fragment>
       ))}

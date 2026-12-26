@@ -1,6 +1,7 @@
 import type { ClozeSentence, Word } from './word';
 import type { Reply } from '../data/replies';
 import type { OrderSentence } from '../data/word-order';
+import type { ToneSentence } from '../lib/tone-sentences';
 
 export type QuestionType = 'multiple-choice' | 'typed' | 'flashcard' | 'connector' | 'order' | 'tone' | 'speak' | 'rule' | 'letter-class' | 'listening' | 'context' | 'match' | 'reply'
   /** Not a question: the card that introduces a word before its first one. */
@@ -27,6 +28,8 @@ export interface QuizQuestion {
   orderSentence?: OrderSentence;
   /** For 'order' questions: indexes into `orderSentence.chunks`, in the shuffled order they're offered. */
   blockOrder?: number[];
+  /** For 'tone' questions: the sentence, and the syllables of it to name. `word` stands in for it, with its own progress. */
+  toneSentence?: ToneSentence;
   /** For 'reply' questions: what's said, and what to say back. `word` stands in for it, with its own progress. */
   reply?: Reply;
   /** For 'match' questions: the words to pair with their meanings, `word` included. */

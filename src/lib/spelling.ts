@@ -94,7 +94,7 @@ function letterRoles(correct: string, pronunciation: string | undefined): (Role 
     let i = /[เแโใไ]/.test(s.thai[0]) ? from + 1 : from;
     if (s.leader) at(i++, 'silent', 'silent');
     if (correct[i] === s.initial) {
-      if (!shared) at(i, START_SOUND[s.initial], 'start', !s.leader && !s.ledBy);
+      if (!shared) at(i, s.silentR && s.initial === 'ท' ? 's' : START_SOUND[s.initial], 'start', !s.leader && !s.ledBy);
       if (s.clusterWith) at(++i, START_SOUND[s.clusterWith], 'cluster');
       const { vowel, glide } = splitVowel(s);
       const end = s.final || { i: 'y', u: 'w' }[glide];

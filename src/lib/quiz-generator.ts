@@ -5,8 +5,9 @@ import { isDue, isFullyLearned, isKnown } from './srs';
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { isCorrectOrder, type GrammarTag, type OrderSentence } from '../data/word-order';
 import { orderPicker, type OrderPick } from './grammar-points';
-import { SPEAK_ITEM_PREFIX, TONE_ITEM_PREFIX, toneQuizSyllables } from './tone';
+import { SPEAK_ITEM_PREFIX, toneQuizSyllables } from './tone';
 import { ruleQuizWords } from './tone-rules';
+import { toneQuizSentences, toneSentenceOf } from './tone-sentences';
 import { classQuizWords } from './letter-classes';
 import { nextConnectorSentence, rankKnownConnectors } from './seen-sentences';
 import { shuffle } from './shuffle';
@@ -67,7 +68,7 @@ export function classifyWords(words: Word[], reviewStates: Record<string, Review
  * session), then never-seen words, then words still being learned. Typing
  * swaps those two, or a missed word would wait behind every word not typed
  * yet. Learned words that aren't due don't appear at all, except in connector,
- * tone rule and letter quizzes, which go on with them so there's always another question.
+ * tone, tone rule and letter quizzes, which go on with them so there's always another question.
  */
 export function selectSessionWords(options: GenerateQuizOptions): Word[] {
   const { words, reviewStates, sessionLength, excludeWordIds = [], forceType } = options;
@@ -78,10 +79,10 @@ export function selectSessionWords(options: GenerateQuizOptions): Word[] {
   const due = shuffle(reviews);
   const [next, last] = forceType === 'typed' ? [learning, unseen] : [unseen, learning];
   const ranked = [...due.slice(0, reviewSlots), ...shuffle(next), ...shuffle(last)];
-  if (forceType === 'connector' || forceType === 'rule' || forceType === 'letter-class') {
+  if (forceType === 'connector' || forceType === 'tone' || forceType === 'rule' || forceType === 'letter-class') {
     ranked.push(...due.slice(reviewSlots));
     const rest = pool.filter((w) => !ranked.includes(w));
-    // The rules or letters answered longest ago first, so all of them come round before one does again.
+    // The sentences, rules or letters answered longest ago first, so all of them come round before one does again.
     const answeredAt = (w: Word) => reviewStates[w.id]?.lastReviewedAt ?? 0;
     ranked.push(...(forceType === 'connector' ? rankKnownConnectors(rest, reviewStates) : rest.sort((a, b) => answeredAt(a) - answeredAt(b))));
   }
@@ -205,6 +206,11 @@ export function buildQuestions(type: Exclude<QuestionType, 'order'>, sessionWord
       return sessionWords.map((word, index) => ({ id: questionId(word, index), word, type, direction: 'en-th' }));
 
     case 'tone':
+      return sessionWords.flatMap((word, index) => {
+        const toneSentence = toneSentenceOf(word);
+        return toneSentence ? { id: questionId(word, index), word, type, direction: 'th-en', toneSentence } : [];
+      });
+
     case 'speak':
     case 'rule':
     case 'letter-class':
@@ -258,10 +264,9 @@ function quizWords({ words, forceType, reviewStates, distractorWords = words }: 
     // Connector questions only ask words that have fill-in-the-blank sentences.
     case 'connector':
       return words.filter((w) => CONNECTOR_INFO[w.id]);
-    // Tone questions ask the tone of each syllable, for words the spelling rules fully explain.
-    // They're tracked under their own ids, apart from knowing the word's meaning.
+    // Tone questions ask the hard syllables of a sentence. Each sentence is tracked under its own id.
     case 'tone':
-      return toneQuizWords(words);
+      return toneQuizSentences(words);
     // Speaking questions: say a one-syllable word with the right tone.
     case 'speak':
       return speakQuizWords(words);
@@ -354,11 +359,4 @@ export function wordsToType(words: Word[], reviewStates: Record<string, ReviewSt
   };
   const dueOnSight = (w: Word) => isDue(reviewStates[w.id], now);
   return [...rank(known.filter((w) => !dueOnSight(w))), ...rank(known.filter(dueOnSight))];
-}
-
-/** Words the tone quiz can ask, re-keyed so their progress is separate from the word quiz. */
-export function toneQuizWords(words: Word[]): Word[] {
-  return words
-    .filter((w) => toneQuizSyllables(w.thai, w.pronunciation))
-    .map((w) => ({ ...w, id: `${TONE_ITEM_PREFIX}${w.id}` }));
 }
