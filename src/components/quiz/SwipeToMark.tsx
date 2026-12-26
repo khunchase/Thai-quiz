@@ -1,9 +1,10 @@
 import { useRef, type ReactNode } from 'react';
 import { motion, useMotionValue, useTransform, type HTMLMotionProps, type MotionValue } from 'framer-motion';
 import type { Word } from '../../types/word';
+import { idToMark } from '../../stores/deck-store';
 import { useProgressStore } from '../../stores/progress-store';
 import { GRADE_GIVE_UP, GRADE_KNOWN } from '../../lib/srs';
-import { isTrackable } from '../../lib/trackable-word';
+import { isSwipeable, isTrackable } from '../../lib/trackable-word';
 import { BookmarkIcon, CheckIcon } from '../ui/icons';
 
 const SWIPE_THRESHOLD = 100;
@@ -17,16 +18,15 @@ interface Props extends Omit<HTMLMotionProps<'div'>, 'children'> {
 
 /**
  * A word card that can be swiped like a flashcard: right for "know it", left for "learn it".
- * The swipe counts toward the word's learning progress. Words that aren't in a deck don't swipe.
+ * The swipe counts toward the word's learning progress. A word from outside the deck is added to the learner's own.
  */
 export function SwipeToMark({ word, onMarked, children, className = '', style, ...rest }: Props) {
   const recordAnswer = useProgressStore((s) => s.recordAnswer);
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-220, 220], [-10, 10]);
   const done = useRef(false);
-  const swipeable = isTrackable(word);
 
-  if (!swipeable) {
+  if (!isSwipeable(word)) {
     return (
       <motion.div className={className} style={style} {...rest}>
         {children}
@@ -45,7 +45,7 @@ export function SwipeToMark({ word, onMarked, children, className = '', style, .
         const known = info.offset.x > SWIPE_THRESHOLD;
         if (!known && info.offset.x >= -SWIPE_THRESHOLD) return;
         done.current = true;
-        recordAnswer(word.id, known ? GRADE_KNOWN : GRADE_GIVE_UP, known, { markedKnown: known });
+        recordAnswer(idToMark(word), known ? GRADE_KNOWN : GRADE_GIVE_UP, known, { markedKnown: known });
         onMarked(known);
       }}
       style={{ ...style, x, rotate, touchAction: 'pan-y' }}
@@ -81,13 +81,20 @@ export function SwipeBadges({ x }: { x: MotionValue<number> }) {
 
 /** The small line under a swipeable card that says what swiping does. `className` is for its size and place. */
 export function SwipeHint({ word, className = '' }: { word: Word; className?: string }) {
-  if (!isTrackable(word)) return null;
+  if (!isSwipeable(word)) {
+    if (!word.english) return null;
+    return (
+      <div className={`shrink-0 flex items-center justify-center text-sm text-txt-secondary ${className}`}>
+        Not a word to practise on its own
+      </div>
+    );
+  }
   return (
     <div className={`shrink-0 flex items-center justify-between text-sm text-txt-secondary ${className}`}>
       <span className="inline-flex items-center gap-1.5 font-medium text-txt-primary">
         ← <BookmarkIcon className="w-4 h-4" /> Learn it
       </span>
-      <span>Swipe</span>
+      <span>{isTrackable(word) ? 'Swipe' : 'Swipe to add'}</span>
       <span className="inline-flex items-center gap-1.5 font-medium text-txt-primary">
         Know it <CheckIcon className="w-4 h-4" /> →
       </span>

@@ -68,6 +68,12 @@ describe('learner level', () => {
     expect(currentLevel(words, firstKnown(8))).toBe(2);
   });
 
+  it('leaves words added by a swipe out of it, known or not', () => {
+    const added = Array.from({ length: 10 }, (_, i) => word({ id: `own${i}`, custom: true, level: undefined, pronunciation: 'kɔɔ' }));
+    expect(currentLevel([...words, ...added], firstKnown(8))).toBe(2);
+    expect(currentLevel([...words, ...added], { ...firstKnown(7), ...knownStates(ids(added)) })).toBe(1);
+  });
+
   it('skips levels that have no words', () => {
     expect(currentLevel(levelWords(3, 4), {})).toBe(3);
   });

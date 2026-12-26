@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { displayedStreak, useProgressStore } from './progress-store';
 import { useSettingsStore } from './settings-store';
-import { useDeckStore } from './deck-store';
+import { idToMark, useDeckStore } from './deck-store';
 import { todayKey } from '../lib/date-utils';
 
 const progress = () => useProgressStore.getState();
@@ -246,6 +246,19 @@ describe('My words', () => {
     deck().addWord({ thai: 'ข', romanization: 'kh', english: 'b', level: 1 });
     expect(a.categoryId).toBe('my-words');
     expect(deck().customCategories.filter((c) => c.id === 'my-words')).toHaveLength(1);
+  });
+
+  it("adds a glossary word once when it's marked, and leaves deck words alone", () => {
+    const before = deck().customWords.length;
+    const novel = { id: 'block:นิยาย', thai: 'นิยาย', romanization: 'ní yaai', pronunciation: 'ní yaai', english: 'novel', categoryId: '' };
+    const id = idToMark(novel);
+    expect(idToMark(novel)).toBe(id);
+    expect(deck().customWords.slice(before)).toMatchObject([{ id, custom: true, romanization: 'ni yaai', pronunciation: 'ní yaai', english: 'novel' }]);
+    expect(idToMark({ ...novel, id: 'some-deck-word' })).toBe('some-deck-word');
+    deck().updateWord(id, { english: 'novel, story' });
+    expect(deck().customWords.at(-1)?.pronunciation).toBe('ní yaai');
+    deck().updateWord(id, { romanization: 'x' });
+    expect(deck().customWords.at(-1)?.pronunciation).toBeUndefined();
   });
 
   it('still accepts an explicit category', () => {

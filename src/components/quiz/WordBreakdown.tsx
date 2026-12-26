@@ -17,6 +17,8 @@ import { TonedRomanization } from './TonedRomanization';
 import { ToneExplanation } from './ToneExplanation';
 import { partsSpellWord, partSyllables } from '../../lib/word-parts';
 import { relatedCard } from '../../lib/related-words';
+import { shareMeaning } from '../../lib/word-senses';
+import { useWordLookup } from './use-word-lookup';
 import { RELATED_WORDS, type RelatedWord } from '../../data/related-words';
 import { ToneSiblingsSection } from './ToneSiblings';
 import { PosTag } from './PosTag';
@@ -67,23 +69,23 @@ export function BreakdownHeadword({ word, className = '' }: { word: Word; classN
   );
 }
 
-/** The deck word a part refers to, or a stand-in built from the part when it isn't in the deck. */
+/** The deck or glossary word a part refers to, or a stand-in built from the part when it's neither. */
 function usePartWord(): (part: WordPart, pronunciation?: string) => Word {
   const words = useAllWords();
+  const lookup = useWordLookup();
   const byThai = useMemo(() => {
     const map = new Map<string, Word>();
-    for (const w of words) if (!map.has(w.thai)) map.set(w.thai, w);
+    for (const w of words) if (!w.custom && !map.has(w.thai)) map.set(w.thai, w);
     return map;
   }, [words]);
-  return (part, pronunciation) =>
-    (!OTHER_WORDS.has(`${part.thai}|${part.english}`) && byThai.get(part.thai)) || {
-      id: `part:${part.thai}`,
-      thai: part.thai,
-      romanization: part.romanization,
-      pronunciation,
-      english: part.english,
-      categoryId: '',
-    };
+  return (part, pronunciation) => {
+    const found = !OTHER_WORDS.has(`${part.thai}|${part.english}`) && byThai.get(part.thai);
+    if (found) return found;
+    // The learner's own word or the glossary's, if it means the same. Said as a word of its own: ผล is phǒn, though it's phǒn lá in ผลไม้.
+    const own = lookup(part.thai);
+    if (shareMeaning(own.english, part.english)) return own;
+    return { id: `part:${part.thai}`, thai: part.thai, romanization: part.romanization, pronunciation, english: part.english, categoryId: '' };
+  };
 }
 
 /** The smaller words a compound is made of, one row each. Tapping a row opens that word's card. */

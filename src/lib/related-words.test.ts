@@ -22,7 +22,8 @@ describe('similar words and opposites', () => {
   it('open the word with the same Thai and meaning, or a stand-in', () => {
     const cool: RelatedWord = ['เย็น', 'yen', 'cool / cold (to the touch)'];
     expect(relatedCard(['เย็น', 'yen', 'evening'], STARTER_WORDS).id).toBe('time-evening');
-    expect(relatedCard(cool, STARTER_WORDS)).toMatchObject({ id: 'part:เย็น', pronunciation: 'yen', english: cool[2] });
+    expect(relatedCard(cool, STARTER_WORDS)).toMatchObject({ id: 'block:เย็น', pronunciation: 'yen', english: cool[2] });
+    expect(relatedCard(['ศีรษะ', 'sǐi sà', 'head'], STARTER_WORDS).id).toBe('sign-head-formal');
     const own: Word = { id: 'word-1', custom: true, thai: 'เย็น', romanization: 'yen', english: 'Cool / cold (to the touch) ', categoryId: 'my-words' };
     expect(relatedCard(cool, [...STARTER_WORDS, own])).toBe(own);
   });

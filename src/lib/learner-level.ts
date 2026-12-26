@@ -44,11 +44,12 @@ export function isExamUnlocked(words: Word[], states: States, setting: boolean):
 }
 
 /**
- * The lowest level that isn't 80% known yet; exam words never count toward it. Words added later count once they're
- * known but don't make their level any bigger, so new words in the app never move anyone down.
+ * The lowest level that isn't 80% known yet; exam words never count toward it, nor do words added by a swipe, which
+ * nobody rated. Words added later count once they're known but don't make their level any bigger, so new words in
+ * the app never move anyone down.
  */
 export function currentLevel(words: Word[], states: States): WordLevel {
-  const counted = words.filter((w) => !isExamWord(w) && levelOf(w) !== undefined);
+  const counted = words.filter((w) => !isExamWord(w) && levelOf(w) !== undefined && !(w.custom && w.pronunciation));
   const byLevel = ALL_LEVELS.map((level) => {
     const list = counted.filter((w) => levelOf(w) === level);
     return { level, known: knownCount(list, states), first: list.filter((w) => !ADDED_WORD_IDS.has(w.id)) };

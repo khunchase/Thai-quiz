@@ -10,13 +10,14 @@ export interface SentencePiece {
 }
 
 /** Every word whose tones we know, without spaces, with its tone-marked pronunciation. */
-export function buildToneDictionary(words: Pick<Word, 'thai' | 'pronunciation'>[]): Map<string, string> {
+export function buildToneDictionary(words: Pick<Word, 'thai' | 'pronunciation' | 'custom'>[]): Map<string, string> {
   const map = new Map<string, string>();
   const add = (thai: string, pronunciation?: string) => {
     const key = thai.replace(/\s+/g, '').normalize('NFC');
     if (pronunciation && key && !map.has(key)) map.set(key, pronunciation);
   };
-  words.forEach((w) => add(w.thai, w.pronunciation));
+  // Not the learner's own words: they'd change where sentences are cut.
+  words.forEach((w) => !w.custom && add(w.thai, w.pronunciation));
   Object.entries(BLOCK_GLOSSARY).forEach(([thai, g]) => add(thai, g.pronunciation));
   TONE_SET_EXTRAS.forEach((w) => add(w.thai, w.pronunciation));
   SENTENCE_WORDS.forEach(([thai, pronunciation]) => add(thai, pronunciation));
