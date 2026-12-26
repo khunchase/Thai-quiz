@@ -26,6 +26,7 @@ import { SectionRow, WordSection } from './WordSection';
 import { SwipeToMark, SwipeHint } from './SwipeToMark';
 import { useHiddenToneClasses } from './tones-hidden';
 import { Unanswered } from './unanswered';
+import { THAI_BREAK } from '../../lib/thai-break';
 
 function useToneColors(): boolean {
   return useSettingsStore((s) => s.settings.toneColors);
@@ -37,7 +38,7 @@ function ToneSyllables({ syllables }: { syllables: SyllableTone[] }) {
     <>
       {syllables.map((s, i) => (
         <span key={i} className={TONE_STYLE[s.tone].text}>
-          {i > 0 && <wbr />}
+          {i > 0 && THAI_BREAK}
           {s.thai}
         </span>
       ))}

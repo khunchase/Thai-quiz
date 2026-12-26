@@ -9,6 +9,7 @@ import { TonedRomanization } from './TonedRomanization';
 import { TonesHidden } from './tones-hidden';
 import { useSentenceTones } from './use-sentence-tones';
 import { useWordLookup } from './use-word-lookup';
+import { THAI_BREAK } from '../../lib/thai-break';
 
 interface ThaiWordProps {
   text: string;
@@ -45,7 +46,7 @@ export function ToneColoredThai({ text, pronunciation, breaks = false }: { text:
     <>
       {syllables.map((s, i) => (
         <span key={i} className={TONE_STYLE[s.tone].text} title={`${TONE_LABEL[s.tone]} tone`}>
-          {breaks && i > 0 && <wbr />}
+          {breaks && i > 0 && THAI_BREAK}
           {s.thai}
         </span>
       ))}
@@ -74,7 +75,7 @@ function Gap({ left, right }: { left?: string; right: string }) {
   const spaces = useSettingsStore((s) => s.settings.wordSpaces);
   if (left === undefined || right === 'ๆ') return null;
   // Safari doesn't always wrap Thai between two elements by itself.
-  return spaces && isWordGap(left, right) ? <> </> : <wbr />;
+  return spaces && isWordGap(left, right) ? ' ' : THAI_BREAK;
 }
 
 /** With spaces between the words, a word stays on one line, unless it could be wider than a small screen. */
