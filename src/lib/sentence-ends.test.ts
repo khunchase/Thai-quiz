@@ -7,6 +7,8 @@ it('cuts a Thai text where its English shows a sentence ends', () => {
     'มันคิดว่า "นอนก่อนดีกว่า',
     'เต่ายังอยู่ไกล"',
   ]);
+  // Who said it belongs to the last sentence of the quote.
+  expect(splitSentences('"โอ๊ย แย่แล้ว" พ่อค้าบ่น', '"Oh no! This is terrible!" the merchant grumbled.')).toEqual(['"โอ๊ย', 'แย่แล้ว" พ่อค้าบ่น']);
 });
 
 it('leaves it whole when a space may only be a pause', () => {
