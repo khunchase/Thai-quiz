@@ -12,6 +12,7 @@ import { useSyncStatus } from '../lib/sync';
 import { readUnsent } from '../lib/unsent';
 import { useLearner } from '../lib/use-learner';
 import { weakestPoints } from '../lib/grammar-points';
+import { coachSummary } from '../lib/coach-summary';
 import { knownCount } from '../lib/learner-level';
 import { groupWords } from '../lib/word-groups';
 import { xpProgress } from '../lib/level';
@@ -21,7 +22,7 @@ import { PracticeSession } from '../components/practice/PracticeSession';
 import { MissedWords } from '../components/practice/MissedWords';
 import { ThaiWord, ToneColoredSentence } from '../components/quiz/ThaiWord';
 import { Avatar } from '../components/Avatar';
-import { AccentButton } from '../components/ui/Button';
+import { AccentButton, SecondaryButton } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { ChevronDownIcon, FlameIcon } from '../components/ui/icons';
 import { WordSheet } from '../components/WordSheet';
@@ -103,6 +104,7 @@ export function ProgressPage() {
           <Stat value={wordsLearned}>Words learned</Stat>
         </div>
 
+        <Coach />
         <WorkOnThese onOpenWord={setOpenWord} onPractise={setPractising} />
 
         <h2 className="mb-3 text-base leading-5 font-semibold">Last 7 days</h2>
@@ -185,6 +187,44 @@ function Profile() {
           Level {level} · {saved ? 'Progress saved to your account' : 'Waiting to save'}
         </p>
       </div>
+    </section>
+  );
+}
+
+/** Copies the learner's progress, with instructions, to paste into a Claude chat. */
+function Coach() {
+  const words = useAllWords();
+  const { level } = useLearner();
+  const [result, setResult] = useState<'copied' | 'failed' | null>(null);
+
+  async function copy() {
+    const progress = useProgressStore.getState();
+    const { reviewStates, dailyLog } = progress;
+    const goalMinutes = useSettingsStore.getState().settings.dailyGoalMinutes;
+    try {
+      await navigator.clipboard.writeText(
+        coachSummary({ words, reviewStates, dailyLog, level, streak: displayedStreak(progress), goalMinutes })
+      );
+      setResult('copied');
+    } catch {
+      setResult('failed');
+    }
+  }
+
+  return (
+    <section className="mb-7 pb-6 border-b border-border">
+      <h2 className="mb-1 text-base leading-5 font-semibold">Ask Claude to coach you</h2>
+      <p className="mb-3 text-[15px] leading-5 text-txt-secondary">
+        Copies your scores and mistakes, without your name or email. Paste them into a Claude chat for advice and a weekly
+        plan.
+      </p>
+      <SecondaryButton className="w-full" onClick={copy}>
+        Copy my progress
+      </SecondaryButton>
+      <p role="status" className="mt-2 text-sm text-txt-secondary empty:hidden">
+        {result === 'copied' && 'Copied. Open Claude and paste it into a new chat.'}
+        {result === 'failed' && "Couldn't copy. Please try again."}
+      </p>
     </section>
   );
 }
