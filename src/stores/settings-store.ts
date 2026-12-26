@@ -30,11 +30,15 @@ export interface QuizSettings {
   dailyGoalMinutes: number;
   /** A level the learner chose to stay on; null follows their progress automatically. */
   pinnedLevel: WordLevel | null;
+  /** When the goal or level was last chosen (ms), so the latest choice wins between devices; 0 for never. */
+  choicesAt: number;
+  /** The account the goal and level were last synced with; null before the first. */
+  choicesBy: string | null;
   /** Dark (Evening), light (Daylight), or matching the phone. */
   look: Look;
 }
 
-const DEFAULT_SETTINGS: QuizSettings = {
+export const DEFAULT_SETTINGS: QuizSettings = {
   audioEnabled: true,
   thaiFontStyle: 'looped',
   toneColors: true,
@@ -47,6 +51,8 @@ const DEFAULT_SETTINGS: QuizSettings = {
   quizDirection: 'both',
   dailyGoalMinutes: 30,
   pinnedLevel: null,
+  choicesAt: 0,
+  choicesBy: null,
   look: 'dark',
 };
 
@@ -65,7 +71,13 @@ export const useSettingsStore = create<SettingsStore>()(
     (set) => ({
       settings: DEFAULT_SETTINGS,
 
-      updateSettings: (partial) => set((state) => ({ settings: { ...DEFAULT_SETTINGS, ...state.settings, ...partial } })),
+      updateSettings: (partial) =>
+        set((state) => {
+          const chosen = 'dailyGoalMinutes' in partial || 'pinnedLevel' in partial;
+          // Always later than the last one, which may be from a device whose clock is ahead.
+          const choicesAt = chosen ? Math.max(Date.now(), state.settings.choicesAt + 1) : state.settings.choicesAt;
+          return { settings: { ...DEFAULT_SETTINGS, ...state.settings, choicesAt, ...partial } };
+        }),
 
       resetSettings: () => set({ settings: DEFAULT_SETTINGS }),
     }),

@@ -1,5 +1,6 @@
-import { useAuthStore } from '../stores/auth-store';
+import { nameOf, useAuthStore } from '../stores/auth-store';
 import { isSupabaseConfigured } from '../services/supabase';
+import { Avatar } from './Avatar';
 import { AccentButton, GhostButton } from './ui/Button';
 import { Card } from './ui/Card';
 
@@ -19,11 +20,9 @@ export function AccountCard() {
           <div className="text-txt-secondary text-[15px]">Checking sign-in status…</div>
         ) : user ? (
           <div className="flex items-center gap-3">
-            {user.user_metadata?.avatar_url && (
-              <img src={user.user_metadata.avatar_url} alt="" className="w-10 h-10 shrink-0 rounded-full" />
-            )}
+            <Avatar user={user} />
             <div className="flex-1 min-w-0">
-              <div className="font-medium truncate">{user.user_metadata?.full_name ?? user.email}</div>
+              <div className="font-medium truncate">{nameOf(user)}</div>
               <div className="text-txt-secondary text-sm truncate">{user.email}</div>
             </div>
             <GhostButton onClick={() => signOut()} className="shrink-0 -mr-3">
@@ -33,7 +32,8 @@ export function AccountCard() {
         ) : (
           <div className="flex flex-col gap-4">
             <p className="text-txt-secondary text-[15px]">
-              Sign in to sync your progress across devices. Each Google account keeps its own separate progress.
+              Sign in to keep your progress safe and see it on your other devices. What you've learned on this one is
+              kept.
             </p>
             <AccentButton size="medium" onClick={() => signInWithGoogle()}>
               Sign in with Google

@@ -1,9 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { create } from 'zustand';
 import { supabase } from '../services/supabase';
 import { onBeforeSignOut, useAuthStore } from '../stores/auth-store';
 import { useDailyStore } from '../stores/daily-store';
 import { useProgressStore } from '../stores/progress-store';
 import { useDeckStore } from '../stores/deck-store';
+import { startChoiceSync } from './sync-choices';
 import { generateId } from './id';
 import { BLANK_DECK, BLANK_PROGRESS, mergeDeck, mergeProgress, type DeckData, type ProgressData } from './sync-merge';
 import { clearParked, park, readParked, readUnsent, writeUnsent, type Unsent } from './unsent';
@@ -20,6 +22,9 @@ const MAX_CONFLICTS = 3;
 const PARTS = ['progress', 'deck'] as const;
 type Part = (typeof PARTS)[number];
 const TABLES: Record<Part, string> = { progress: 'thai_quiz_progress', deck: 'thai_quiz_deck' };
+
+/** Whether the account has everything on this device, as far as is known here. */
+export const useSyncStatus = create<{ saved: boolean }>(() => ({ saved: false }));
 
 /** One signed-in stretch. Work still running when it ends must not touch what comes after. */
 interface Session {
@@ -78,6 +83,7 @@ export function startSync(client: SupabaseClient) {
   }
 
   function markUnsent<P extends Part>(userId: string, part: P, change: NonNullable<Unsent[P]>) {
+    useSyncStatus.setState({ saved: false });
     local = { ...local, userId, [part]: change };
     // Another window may have marked the other part.
     const saved = readUnsent();
@@ -108,7 +114,8 @@ export function startSync(client: SupabaseClient) {
     // Only a reset leaves nothing at all.
     const wasReset = !Object.keys(next.reviewStates).length && !Object.keys(next.dailyLog).length;
     const resetAt = wasReset ? Date.now() : local.progress?.resetAt;
-    markUnsent(userId, 'progress', { rev: generateId('rev'), ...(resetAt !== undefined && { resetAt }) });
+    const joining = local.progress?.joining;
+    markUnsent(userId, 'progress', { rev: generateId('rev'), ...(resetAt !== undefined && { resetAt }), ...(joining && { joining }) });
     schedule(PUSH_DEBOUNCE_MS);
   });
 
@@ -150,7 +157,7 @@ export function startSync(client: SupabaseClient) {
         longestStreak: progressRow.longest_streak ?? 0,
         lastActiveDate: progressRow.last_active_date ?? null,
       };
-      hydrate(local.progress ? mergeProgress(row, localProgress(), local.progress.resetAt) : row, null);
+      hydrate(local.progress ? mergeProgress(row, localProgress(), local.progress.resetAt, local.progress.joining) : row, null);
     }
 
     const deckRow = deckRead.data;
@@ -220,6 +227,7 @@ export function startSync(client: SupabaseClient) {
       }
       if (session !== s) return;
       if (ok) s.failures = 0;
+      useSyncStatus.setState({ saved: ok && !hasUnsent() });
       if (s.again && (!ok || hasUnsent())) continue;
       if (!ok) schedule(Math.min(FIRST_RETRY_MS * 2 ** s.failures++, MAX_RETRY_MS));
       return;
@@ -255,12 +263,24 @@ export function startSync(client: SupabaseClient) {
     clearParked(to);
   }
 
+  /** Nobody has signed in on this device before: what was done on it is unsent work of the first who does. */
+  function claimSignedOutWork(userId: string) {
+    const { reviewStates, dailyLog } = localProgress();
+    const { customWords, customCategories } = localDeck();
+    if (Object.keys(reviewStates).length || Object.keys(dailyLog).length) {
+      markUnsent(userId, 'progress', { rev: generateId('rev'), joining: true });
+    }
+    if (customWords.length || customCategories.length) markUnsent(userId, 'deck', { rev: generateId('rev'), deletedIds: [] });
+  }
+
   function onUser(userId: string | null) {
     if (userId === (session?.userId ?? null)) return;
     clearTimeout(session?.timer);
     session = null;
+    useSyncStatus.setState({ saved: false });
     if (!userId) return;
     if (local.userId && local.userId !== userId) switchUser(local.userId, userId);
+    if (!local.userId) claimSignedOutWork(userId);
     session = { userId, pulled: false, versions: {}, running: null, again: false, failures: 0 };
     void syncNow();
   }
@@ -305,4 +325,5 @@ export function initSync() {
   if (!supabase || started) return;
   started = true;
   onBeforeSignOut(startSync(supabase).flush);
+  startChoiceSync(supabase);
 }

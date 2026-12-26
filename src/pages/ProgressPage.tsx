@@ -6,6 +6,11 @@ import type { Word } from '../types/word';
 import { useAllWords } from '../stores/deck-store';
 import { useProgressStore, displayedStreak } from '../stores/progress-store';
 import { useSettingsStore, singleThaiFontClass } from '../stores/settings-store';
+import { nameOf, useAuthStore } from '../stores/auth-store';
+import { isSupabaseConfigured } from '../services/supabase';
+import { useSyncStatus } from '../lib/sync';
+import { readUnsent } from '../lib/unsent';
+import { useLearner } from '../lib/use-learner';
 import { weakestPoints } from '../lib/grammar-points';
 import { knownCount } from '../lib/learner-level';
 import { groupWords } from '../lib/word-groups';
@@ -15,6 +20,7 @@ import { mixedUpPairs, weakestQuiz, wordsToWorkOn } from '../lib/work-on';
 import { PracticeSession } from '../components/practice/PracticeSession';
 import { MissedWords } from '../components/practice/MissedWords';
 import { ThaiWord, ToneColoredSentence } from '../components/quiz/ThaiWord';
+import { Avatar } from '../components/Avatar';
 import { AccentButton } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { ChevronDownIcon, FlameIcon } from '../components/ui/icons';
@@ -62,9 +68,8 @@ export function ProgressPage() {
     return days;
   }, [dailyLog]);
 
-  // Only words still in the deck — deleted custom words keep orphaned review states.
-  const wordsSeen = words.filter((w) => reviewStates[w.id]).length;
-  const totalWords = words.length;
+  const wordsLearned = knownCount(words, reviewStates);
+  const practised = Object.values(dailyLog).reduce((sum, day) => sum + (day.seconds ?? 0), 0);
 
   if (practising) {
     const stop = () => setPractising(null);
@@ -79,19 +84,21 @@ export function ProgressPage() {
       </header>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-1 pb-6">
-        <WorkOnThese onOpenWord={setOpenWord} onPractise={setPractising} />
-
-        <div className="flex gap-11">
+        <Profile />
+        <div className="mb-7 flex justify-between gap-4">
           <Stat value={currentStreak}>
             <FlameIcon className="w-[17px] h-[17px]" />
             Day streak
           </Stat>
-          <Stat value={wordsSeen} outOf={totalWords}>
-            Words studied
+          <Stat value={practised < 3600 ? Math.floor(practised / 60) : Math.floor(practised / 3600)} unit={practised < 3600 ? 'min' : 'h'}>
+            Practised
           </Stat>
+          <Stat value={wordsLearned}>Words learned</Stat>
         </div>
 
-        <h2 className={HEADING}>Last 7 days</h2>
+        <WorkOnThese onOpenWord={setOpenWord} onPractise={setPractising} />
+
+        <h2 className="mb-3 text-base leading-5 font-semibold">Last 7 days</h2>
         {/* No outline on a tap; from the keyboard, the day's band and count show where you are. */}
         <div className="h-44 [&_*]:outline-none!">
           <ResponsiveContainer>
@@ -136,6 +143,42 @@ export function ProgressPage() {
       </div>
       {openWord && <WordSheet word={openWord} onClose={() => setOpenWord(null)} />}
     </div>
+  );
+}
+
+/** Who is signed in, their level, and whether their progress is safe; signed out, a way to sign in. */
+function Profile() {
+  const user = useAuthStore((s) => s.user);
+  const loading = useAuthStore((s) => s.loading);
+  const signInWithGoogle = useAuthStore((s) => s.signInWithGoogle);
+  const saved = useSyncStatus((s) => s.saved);
+  const { level } = useLearner();
+  if (!isSupabaseConfigured || loading) return null;
+  if (!user) {
+    return (
+      <section className="mb-5">
+        <p className="mb-3 text-[15px] leading-5 text-txt-secondary">
+          {/* Also shown when an account's sign-in has lapsed offline. */}
+          {readUnsent().userId
+            ? "You're signed out or offline. New progress stays on this device until you're back."
+            : 'Your progress is only on this device.'}
+        </p>
+        <AccentButton size="medium" onClick={() => signInWithGoogle()}>
+          Sign in with Google
+        </AccentButton>
+      </section>
+    );
+  }
+  return (
+    <section className="mb-4 flex items-center gap-3">
+      <Avatar user={user} />
+      <div className="min-w-0">
+        <p className="font-semibold truncate">{nameOf(user)}</p>
+        <p className="text-sm text-txt-secondary">
+          Level {level} · {saved ? 'Progress saved to your account' : 'Waiting to save'}
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -251,12 +294,12 @@ function DayLabel({ x, y, index, payload }: { x: number | string; y: number | st
   );
 }
 
-function Stat({ value, outOf, children }: { value: number; outOf?: number; children: ReactNode }) {
+function Stat({ value, unit, children }: { value: number; unit?: string; children: ReactNode }) {
   return (
     <div>
       <p className="text-lg leading-10 text-txt-secondary">
         <span className="mr-0.5 text-[32px] font-semibold tracking-[-0.03em] text-txt-primary">{value}</span>
-        {outOf !== undefined && `/${outOf}`}
+        {unit}
       </p>
       <div className="flex items-center gap-1.5 text-sm leading-[18px] text-txt-secondary">{children}</div>
     </div>

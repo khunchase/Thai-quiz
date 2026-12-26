@@ -14,7 +14,12 @@ export interface Change {
 }
 export interface Unsent {
   userId: string | null;
-  progress?: Change & { /** When it was reset, if it was: older progress in the row must not come back. */ resetAt?: number };
+  progress?: Change & {
+    /** When it was reset, if it was: older progress in the row must not come back. */
+    resetAt?: number;
+    /** It was made before anyone signed in here, so it shares no past with the account's. */
+    joining?: true;
+  };
   deck?: Change & { /** Words and categories deleted here, which the row may still have. */ deletedIds: string[] };
 }
 export interface Parked {

@@ -4,7 +4,7 @@ import { useAuthStore } from '../stores/auth-store';
 import { useDailyStore } from '../stores/daily-store';
 import { useDeckStore } from '../stores/deck-store';
 import { useProgressStore } from '../stores/progress-store';
-import { startSync } from './sync';
+import { startSync, useSyncStatus } from './sync';
 import { BLANK_PROGRESS } from './sync-merge';
 import { addWaitingTime, waitingSeconds } from './waiting-time';
 
@@ -456,13 +456,40 @@ describe('accounts', () => {
       expect(fake.rows[DECK].new).toBeDefined();
     });
 
-    it('gives way to an account that has progress', async () => {
+    it('is joined with an account that has progress, own words included', async () => {
       await open(null);
       answer('a');
+      addWord('mine');
+      signIn('u');
+      expect(useSyncStatus.getState().saved).toBe(false);
+      await wait(0);
+      expect(states()).toEqual(['a', 'old']);
+      expect(fake.states()).toEqual(['a', 'old']);
+      expect(fake.words()).toEqual(['mine']);
+      expect(useSyncStatus.getState().saved).toBe(true);
+    });
+
+    it('keeps the better known side of a word, even after more answers before it is sent', async () => {
+      const review = (intervalDays: number, lastReviewedAt: number) => ({ wordId: 'w', easeFactor: 2.5, intervalDays, repetitions: 1, dueAt: 0, lastReviewedAt, lapses: 0 });
+      fake.rows[PROGRESS].u.review_states = { w: review(1, 2000), v: review(50, 1000) };
+      await open(null);
+      progress().hydrate({ ...BLANK_PROGRESS, reviewStates: { w: review(95, 1000), v: review(1, 2000) } });
+      fake.failReads = true;
       signIn('u');
       await wait(0);
+      answer('a');
+      fake.failReads = false;
+      await wait(60_000);
+      expect(progress().reviewStates.w.intervalDays).toBe(95);
+      expect(progress().reviewStates.v.intervalDays).toBe(50);
+      expect(fake.states()).toEqual(['a', 'v', 'w']);
+    });
+
+    it('changes nothing in the account when there is none', async () => {
+      fake.writes = [];
+      await open();
       expect(states()).toEqual(['old']);
-      expect(fake.states()).toEqual(['old']);
+      expect(fake.writes).toEqual([]);
     });
   });
 

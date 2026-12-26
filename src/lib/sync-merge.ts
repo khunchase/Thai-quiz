@@ -40,12 +40,16 @@ function mergeDay(row: DailyLogEntry, local: DailyLogEntry): DailyLogEntry {
   return merged;
 }
 
-/** The newer review, with the sentences seen on either side. */
-function mergeReview(row: ReviewState, local: ReviewState): ReviewState {
-  const newer = (local.lastReviewedAt ?? 0) >= (row.lastReviewedAt ?? 0) ? local : row;
+/**
+ * The newer review, with the sentences seen on either side. When the two share no past, the better known one: a first
+ * answer on a new device says nothing about months of practice on the other.
+ */
+function mergeReview(row: ReviewState, local: ReviewState, joining: boolean): ReviewState {
+  const ahead = (joining && local.intervalDays - row.intervalDays) || (local.lastReviewedAt ?? 0) - (row.lastReviewedAt ?? 0);
+  const kept = ahead >= 0 ? local : row;
   const seenSentences = { ...row.seenSentences };
   for (const [key, at] of Object.entries(local.seenSentences ?? {})) seenSentences[key] = Math.max(at, seenSentences[key] ?? 0);
-  return Object.keys(seenSentences).length ? { ...newer, seenSentences } : newer;
+  return Object.keys(seenSentences).length ? { ...kept, seenSentences } : kept;
 }
 
 /** What another device added to the row after this one was reset. XP has no dates, so none of it is kept. */
@@ -67,12 +71,12 @@ function sinceReset(row: ProgressData, resetAt: number): ProgressData {
  * Joins the server's row with progress made here that it doesn't have yet. The two usually share a past, so counts
  * take the larger side: adding them would count that past twice. Merging the same data again changes nothing.
  */
-export function mergeProgress(row: ProgressData, local: ProgressData, resetAt?: number): ProgressData {
+export function mergeProgress(row: ProgressData, local: ProgressData, resetAt?: number, joining = false): ProgressData {
   if (resetAt !== undefined) row = sinceReset(row, resetAt);
 
   const reviewStates = { ...row.reviewStates };
   for (const [id, mine] of Object.entries(local.reviewStates)) {
-    reviewStates[id] = reviewStates[id] ? mergeReview(reviewStates[id], mine) : mine;
+    reviewStates[id] = reviewStates[id] ? mergeReview(reviewStates[id], mine, joining) : mine;
   }
 
   const dailyLog = { ...row.dailyLog };
