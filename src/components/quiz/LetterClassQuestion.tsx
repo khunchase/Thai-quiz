@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import type { QuizQuestion, Grade } from '../../types/quiz';
 import { consonantClass, withoutTones, type ConsonantClass } from '../../lib/tone';
 import { CLASS_MNEMONIC, classTip, consonantFor, lettersOfClass } from '../../lib/letter-classes';
@@ -16,15 +17,20 @@ interface Props extends ExerciseFrame {
   onAnswered: (grade: Grade, correct: boolean, userAnswer?: string, options?: ScheduleOptions) => void;
 }
 
+/** From the top string down, as in the pictures of the tone rules. */
 const CLASSES: { cls: ConsonantClass; label: string }[] = [
-  { cls: 'mid', label: 'Mid' },
   { cls: 'high', label: 'High' },
+  { cls: 'mid', label: 'Mid' },
   { cls: 'low', label: 'Low' },
 ];
 
 const LABEL = Object.fromEntries(CLASSES.map((c) => [c.cls, c.label])) as Record<ConsonantClass, string>;
 
-/** One consonant, answered with its class: mid, high or low. */
+/** A string at rest, and plucked: up, down and still again. */
+const REST = 'M0 20Q100 20 200 20';
+const PLUCKED = [REST, 'M0 20Q100 0 200 20', 'M0 20Q100 36 200 20', 'M0 20Q100 11 200 20', REST];
+
+/** One consonant, answered with its class: the string it sits on. */
 export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
   const thaiFont = singleThaiFontClass(fontStyle);
@@ -32,6 +38,8 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
   const cls = consonantClass(consonant.letter);
   const [pick, setPick] = useState<ConsonantClass | null>(null);
   const [gaveUp, setGaveUp] = useState(false);
+
+  const still = useReducedMotion();
 
   const done = gaveUp || pick !== null;
   const correct = pick === cls;
@@ -68,7 +76,7 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
       playText={`${consonant.letter} ${consonant.nameWord}`}
       playDisabled={!done}
     >
-      <WordStage label="Which class is this letter?">
+      <WordStage label="Which string is this letter on?">
         <span className={`${thaiFont} text-[clamp(72px,12dvh,104px)] leading-[1.4] font-medium`}>{consonant.letter}</span>
         <span className="text-txt-secondary text-base">
           <span className={`${thaiFont} text-lg`}>
@@ -79,19 +87,40 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
       </WordStage>
 
       <div className="flex flex-col">
-        <div className="grid grid-cols-3 gap-2">
+        <div className="rounded-lg border border-edge light:bg-app-card overflow-clip">
           {CLASSES.map((c) => {
             const state = answerState(done, c.cls === cls, c.cls === pick);
+            const marked = state === 'right' || state === 'wrong';
             return (
               <button
                 key={c.cls}
                 type="button"
                 onClick={() => choose(c.cls)}
                 disabled={done}
-                className={`h-16 rounded-lg border flex items-center justify-center gap-1.5 text-lg font-medium transition-colors active:bg-app-surface ${ANSWER_STYLE[state]}`}
+                className={`w-full h-[clamp(48px,7.5dvh,64px)] pl-4 pr-3 flex items-center gap-3 text-left text-base font-medium -outline-offset-2! transition-colors active:bg-app-surface ${ANSWER_STYLE[state]}`}
               >
-                <span className={state === 'wrong' ? 'line-through' : ''}>{c.label}</span>
-                <AnswerMark state={state} className="w-5 h-5" />
+                <span className={`w-[84px] shrink-0 ${state === 'wrong' ? 'line-through' : ''}`}>{c.label} class</span>
+                <span className="relative flex-1 min-w-0 h-10 flex items-center justify-center">
+                  <span aria-hidden className="absolute left-0 top-1/2 w-2.5 h-2.5 -translate-1/2 rounded-full bg-current" />
+                  <svg aria-hidden viewBox="0 0 200 40" preserveAspectRatio="none" className="absolute inset-0 w-full h-full overflow-visible">
+                    <motion.path
+                      initial={false}
+                      animate={{ d: marked && !still ? PLUCKED : REST }}
+                      transition={{ duration: 0.55, ease: 'easeOut' }}
+                      strokeWidth={marked ? 4 : 2}
+                      vectorEffect="non-scaling-stroke"
+                      className="fill-none stroke-current"
+                    />
+                  </svg>
+                  {state === 'right' && (
+                    <span aria-hidden className={`${thaiFont} relative px-2 bg-correct text-[28px] leading-10`}>
+                      {consonant.letter}
+                    </span>
+                  )}
+                </span>
+                <span className="w-5 shrink-0">
+                  <AnswerMark state={state} className="w-5 h-5" />
+                </span>
               </button>
             );
           })}
