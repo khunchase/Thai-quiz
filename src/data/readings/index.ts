@@ -6,13 +6,14 @@ import * as four from './batch-4';
 import * as five from './batch-5';
 import * as six from './batch-6';
 import * as seven from './batch-7';
+import * as eight from './batch-8';
 
 type StoryMeaning = [thai: string, when: RegExp, pronunciation: string, english: string];
 
-const BATCHES: { READINGS: Reading[]; NEW_WORDS: [string, string, string][]; NEW_MEANINGS: StoryMeaning[] }[] = [one, two, three, four, five, six, seven];
+const BATCHES: { READINGS: Reading[]; NEW_WORDS: [string, string, string][]; NEW_MEANINGS: StoryMeaning[] }[] = [one, two, three, four, five, six, seven, eight];
 
 /** The tales the learner is reading on paper too. */
-const FIRST = ['s001', 's021', 's022', 's023'];
+const FIRST = ['s001', 's021', 's022', 's023', 's024', 's025', 's026', 's027'];
 
 /** In the order they're offered: those tales, then the easier ones sooner. */
 export const READINGS: Reading[] = BATCHES.flatMap((b) => b.READINGS).sort(
