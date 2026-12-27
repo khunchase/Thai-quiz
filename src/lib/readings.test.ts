@@ -8,8 +8,8 @@ import { buildWordLookup, tappablePieces } from './word-lookup';
 
 const linesOf = (r: (typeof READINGS)[number]) => [r.title, ...r.paragraphs.flat(), ...r.questions.flatMap((q) => [q, q.answer, ...q.wrong])];
 
-it('has twenty-three stories, each with 3 to 5 questions and four different choices', () => {
-  expect(new Set(READINGS.map((r) => r.id)).size).toBe(23);
+it('has twenty-seven stories, each with 3 to 5 questions and four different choices', () => {
+  expect(new Set(READINGS.map((r) => r.id)).size).toBe(27);
   for (const r of READINGS) {
     expect(r.questions.length, r.id).toBeGreaterThanOrEqual(3);
     expect(r.questions.length, r.id).toBeLessThanOrEqual(5);

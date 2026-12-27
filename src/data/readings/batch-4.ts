@@ -130,7 +130,7 @@ export const READINGS: Reading[] = [
       [
         { thai: 'ในลิฟต์มีผู้ชายคนหนึ่งใส่เสื้อยืดเก่าๆ ถือกาแฟสองแก้ว', english: 'In the elevator there is a man wearing an old T-shirt and holding two cups of coffee.' },
         { thai: 'เขาถามว่า "มาทำงานวันแรกเหรอครับ"', english: 'He asks, "Is it your first day at work?"' },
-        { thai: 'ผมตอบว่า "ครับ ตื่นเต้นมาก เพื่อนบอกว่าหัวหน้าดุ"', english: 'I answer, "Yes, I\'m very nervous. My friend says the boss is strict."' },
+        { thai: 'ผมตอบว่า "ครับ ตื่นเต้นมาก เพื่อนบอกว่าหัวหน้าดุ"', english: 'I answer, "Yes. I\'m very nervous. My friend says the boss is strict."' },
         { thai: 'เขายิ้ม แต่ไม่พูดอะไร', english: 'He smiles but says nothing.' },
       ],
       [
