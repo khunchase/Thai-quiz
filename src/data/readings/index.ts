@@ -7,15 +7,16 @@ import * as five from './batch-5';
 import * as six from './batch-6';
 import * as seven from './batch-7';
 import * as eight from './batch-8';
+import * as nine from './batch-9';
 
 type StoryMeaning = [thai: string, when: RegExp, pronunciation: string, english: string];
 
-const BATCHES: { READINGS: Reading[]; NEW_WORDS: [string, string, string][]; NEW_MEANINGS: StoryMeaning[] }[] = [one, two, three, four, five, six, seven, eight];
+const BATCHES: { READINGS: Reading[]; NEW_WORDS: [string, string, string][]; NEW_MEANINGS: StoryMeaning[] }[] = [one, two, three, four, five, six, seven, eight, nine];
 
-/** The tales the learner is reading on paper too. */
-const FIRST = ['s001', 's021', 's022', 's023', 's024', 's025', 's026', 's027'];
+/** What the learner is reading on paper too. */
+const FIRST = ['s001', 's021', 's022', 's023', 's024', 's025', 's026', 's027', 's028', 's029', 's030'];
 
-/** In the order they're offered: those tales, then the easier ones sooner. */
+/** In the order they're offered: those, then the easier ones sooner. */
 export const READINGS: Reading[] = BATCHES.flatMap((b) => b.READINGS).sort(
   (a, b) => Number(FIRST.includes(b.id)) - Number(FIRST.includes(a.id)) || (FIRST.includes(a.id) ? 0 : a.level - b.level)
 );
