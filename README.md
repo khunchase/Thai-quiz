@@ -64,7 +64,8 @@ account or backend required.
   review item. It never runs out: letters you're due for, new to or still
   learning come first, then the ones you answered longest ago.
 - **Classifiers quiz** — see a noun and a number (ร่ม สอง …) and give the word
-  that counts it. New classifiers are picked from four, the wrong ones being
+  that counts it. The Korean comes first (셔츠 다섯 벌), as Korean counts the same
+  way, and the answer says where the two differ. New classifiers are picked from four, the wrong ones being
   those easily mixed up; once one has been right, it's typed about half the
   time. The score is the classifier's, so its nouns take turns, a missed one
   first. Twelve everyday ones come before the rest. Where people say more than

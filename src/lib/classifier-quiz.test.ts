@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIRST_CLASSIFIERS, LATER_CLASSIFIERS, MIXED_UP, NOUN_IDS, alsoCounts, isCasual } from '../data/classifier-quiz';
+import { KOREAN_IDS, KOREAN_NOTES, KOREAN_NOUNS, KOREAN_TRAPS, koreanPhrase } from '../data/classifier-korean';
 import { CLASSIFIERS, classifierFor } from '../data/classifiers';
 import { STARTER_WORDS } from '../data/starter-words';
 import type { DailyLogEntry, ReviewState } from '../types/progress';
@@ -42,6 +43,24 @@ describe('the data', () => {
   });
 });
 
+describe('Korean', () => {
+  it('has every noun once, and a note for every classifier', () => {
+    const asked = [...nounsByClassifier(STARTER_WORDS)].filter(([c]) => all.includes(c)).flatMap(([, nouns]) => nouns.map((w) => w.id));
+    expect([...KOREAN_IDS].sort()).toEqual([...asked].sort());
+    expect(Object.values(KOREAN_NOUNS).filter((k) => !k.noun)).toEqual([]);
+    expect(Object.keys(KOREAN_NOTES).sort()).toEqual([...all].sort());
+    expect(Object.values(KOREAN_TRAPS).flat().filter((c) => !all.includes(c))).toEqual([]);
+    expect(koreanPhrase('clothing-shirt', 'ห้า')).toBe('셔츠 다섯 벌');
+  });
+
+  it("offers one that shares the noun's Korean counter", () => {
+    for (let i = 0; i < 30; i++) {
+      const options = buildClassifierOptions(word('transport-car'), 'คัน').map((o) => o.text);
+      expect(options.some((o) => ['เครื่อง', 'ลำ', 'ขบวน'].includes(o))).toBe(true);
+    }
+  });
+});
+
 describe('checkClassifier', () => {
   const check = (typed: string, id: string) => checkClassifier(typed, word(id), classifierFor(word(id))!.thai, 'สอง');
 
@@ -49,6 +68,9 @@ describe('checkClassifier', () => {
     expect(check('คัน', 'clothing-umbrella')).toBe('right');
     expect(check('สอง คัน ', 'clothing-umbrella')).toBe('right');
     expect(check('ใบ', 'food-egg')).toBe('also');
+    // Listed on two lines, for ใบ and for ตู้.
+    expect(check('ใบ', 'household-cabinet')).toBe('also');
+    expect(check('ตู้', 'household-cabinet')).toBe('also');
     expect(check('ร้าน', 'place-restaurant')).toBe('also');
   });
 

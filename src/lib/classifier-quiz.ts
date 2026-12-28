@@ -7,6 +7,7 @@ import {
   isAsked,
   isCasual,
 } from '../data/classifier-quiz';
+import { KOREAN_NOUNS, KOREAN_TRAPS } from '../data/classifier-korean';
 import { CLASSIFIERS, classifierFor } from '../data/classifiers';
 import type { DailyLogEntry, ReviewState } from '../types/progress';
 import type { MultipleChoiceOption, QuizQuestion } from '../types/quiz';
@@ -23,6 +24,8 @@ import { isDue, isKnown, learnedPercent } from './srs';
 const CLASSIFIER_ITEM_PREFIX = 'classifier:';
 const CHOICES = 4;
 const NUMBERS = ['สอง', 'สาม', 'สี่', 'ห้า'];
+/** Eyes, hands and feet come in twos. */
+const PAIRED = 'ข้าง';
 export const NUMBER_SOUNDS: Record<string, string> = { สอง: 'sɔ̌ɔŋ', สาม: 'sǎam', สี่: 'sìi', ห้า: 'hâa' };
 /** How many of the last classifiers asked sit out the next batch. */
 const RECENT_GAP = 3;
@@ -58,7 +61,9 @@ export function nounsByClassifier(words: Word[]): Map<string, Word[]> {
 export function buildClassifierOptions(noun: Word, classifier: string): MultipleChoiceOption[] {
   const fits = (c: string) =>
     c === classifier || alsoCounts(noun, classifier).includes(c) || countsItself(noun, classifier, c) || isCasual(noun, classifier, c);
-  const wrong = [...new Set([...MIXED_UP[classifier], ...shuffle(FIRST_CLASSIFIERS)])].filter((c) => !fits(c));
+  // Two that share the noun's Korean counter: 차 두 대 is คัน, but 대 is also เครื่อง and ลำ.
+  const traps = shuffle(KOREAN_TRAPS[KOREAN_NOUNS[noun.id]?.counter] ?? []).filter((c) => !fits(c)).slice(0, 2);
+  const wrong = [...new Set([...traps, ...MIXED_UP[classifier], ...shuffle(FIRST_CLASSIFIERS)])].filter((c) => !fits(c));
   // Mostly the likeliest mix-ups, but not always the same three.
   const picked = shuffle(wrong.slice(0, CHOICES)).slice(0, CHOICES - 1);
   return shuffle([classifier, ...picked].map((c) => ({ text: c, word: itemFor(c) })));
@@ -143,7 +148,7 @@ export function generateClassifierQuiz(options: Options): QuizQuestion[] {
         word: itemFor(classifier),
         type: 'classifier',
         direction: 'en-th',
-        counted: { noun, number: shuffle(NUMBERS)[0], typed: learned && Math.random() < TYPED_SHARE },
+        counted: { noun, number: classifier === PAIRED ? NUMBERS[0] : shuffle(NUMBERS)[0], typed: learned && Math.random() < TYPED_SHARE },
         options: buildClassifierOptions(noun, classifier),
       };
     });
