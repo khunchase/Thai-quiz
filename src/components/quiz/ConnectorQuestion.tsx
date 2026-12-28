@@ -32,6 +32,7 @@ const GAVE_UP = Symbol('gave-up');
 export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }: Props) {
   const [selected, setSelected] = useState<string | typeof GAVE_UP | null>(null);
   const [reviewed, setReviewed] = useState<Record<string, ReviewStatus>>({});
+  const [showEnglish, setShowEnglish] = useState(false);
   const [detailWord, setDetailWord] = useState<Word | null>(null);
   /** A word of the sentence that isn't one of the choices. */
   const [peek, setPeek] = useState<Word | null>(null);
@@ -98,7 +99,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
       playDisabled={!answered}
     >
       <WordStage label="Which word fits?">
-        <div className={`${thaiFont} pt-1 text-[28px] font-medium leading-normal`}>
+        <div className={`${thaiFont} w-full text-left pt-1 text-[28px] font-medium leading-normal`}>
           {clause(before)}
           {/* Safari doesn't wrap Thai beside a block without these. */}
           {THAI_BREAK}
@@ -119,8 +120,17 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
           {THAI_BREAK}
           {clause(after ?? '')}
         </div>
-        <div className="mt-1 text-[17px] leading-6 text-txt-secondary text-balance">
-          <Highlighted text={sentence.english} />
+        {/* Hidden at first, but a tap away: some sentences take more than one of the choices until it's known what's meant.
+            It keeps its room, so nothing moves when it's shown. */}
+        <div className="relative w-full mt-1 min-h-11 text-left">
+          <div className={`text-[17px] leading-6 text-txt-secondary ${answered || showEnglish ? '' : 'invisible'}`}>
+            <Highlighted text={sentence.english} />
+          </div>
+          {!answered && !showEnglish && (
+            <div className="absolute top-0 -left-3">
+              <GhostButton onClick={() => setShowEnglish(true)}>Show English</GhostButton>
+            </div>
+          )}
         </div>
       </WordStage>
 
