@@ -2,14 +2,14 @@ import type { QuestionType } from '../types/quiz';
 
 export type DrillMode = Extract<
   QuestionType,
-  'multiple-choice' | 'listening' | 'context' | 'typed' | 'order' | 'tone' | 'speak' | 'rule' | 'letter-class'
+  'multiple-choice' | 'listening' | 'context' | 'typed' | 'order' | 'tone' | 'speak' | 'rule' | 'letter-class' | 'classifier'
 >;
 
-/** Everything on the Practice menu. Reading isn't made of single questions, so it has a screen of its own. */
-export type PracticeMode = DrillMode | 'reading';
+/** Everything on the Practice menu. */
+export type PracticeMode = DrillMode;
 
 /** Names a line icon; the Practice screen draws it. */
-export type DrillIcon = 'cards' | 'ear' | 'blank' | 'keyboard' | 'swap' | 'tone' | 'mic' | 'ruler' | 'letter' | 'book';
+export type DrillIcon = 'cards' | 'ear' | 'blank' | 'keyboard' | 'swap' | 'tone' | 'mic' | 'ruler' | 'letter' | 'count';
 
 /** The single quiz types, each one tap away on the Practice screen. */
 export const DRILLS: { id: PracticeMode; label: string; icon: DrillIcon }[] = [
@@ -24,7 +24,7 @@ export const DRILLS: { id: PracticeMode; label: string; icon: DrillIcon }[] = [
   ...(import.meta.env.VITE_NO_MIC ? [] : [{ id: 'speak' as const, label: 'Speak', icon: 'mic' as const }]),
   { id: 'rule', label: 'Tone rules', icon: 'ruler' },
   { id: 'letter-class', label: 'Letters', icon: 'letter' },
-  { id: 'reading', label: 'Reading', icon: 'book' },
+  { id: 'classifier', label: 'Classifiers', icon: 'count' },
 ];
 
 /** The drill's name, for the question screen's title. */

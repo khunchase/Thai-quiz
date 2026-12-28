@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { PracticeSession } from '../components/practice/PracticeSession';
-import { ReadingSession } from '../components/practice/ReadingSession';
 import { DailyQuiz } from '../components/quiz/DailyQuiz';
 import { AccentButton, SecondaryButton } from '../components/ui/Button';
 import {
   BlankIcon,
-  BookIcon,
   CardsIcon,
+  CountIcon,
   CheckIcon,
   ChevronDownIcon,
   EarIcon,
@@ -45,7 +44,7 @@ const DRILL_ICONS: Record<DrillIcon, typeof CardsIcon> = {
   mic: MicIcon,
   ruler: RulerIcon,
   letter: LetterIcon,
-  book: BookIcon,
+  count: CountIcon,
 };
 
 type View = 'start' | 'set-results' | 'continue' | PracticeMode;
@@ -73,7 +72,6 @@ export function PracticePage() {
   // Keyed by day, so the counts are redone when the app is reopened the next morning.
   if (view === 'start') return <StartScreen key={today} onOpen={setView} />;
   if (view === 'set-results') return <DailyQuiz onExit={toStart} />;
-  if (view === 'reading') return <ReadingSession onExit={toStart} />;
   return <PracticeSession mode={view} onExit={toStart} />;
 }
 

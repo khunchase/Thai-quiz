@@ -17,8 +17,9 @@ export function sentenceKey(sentence: Sentence): string {
   return (hash >>> 0).toString(36);
 }
 
-/** What to save as seen when this question is answered: only connector and order questions take turns. */
-export function askedSentenceKey({ type, sentence, orderSentence }: QuizQuestion): string | undefined {
+/** What to save as seen when this question is answered: connector and order sentences take turns, and so do a classifier's nouns. */
+export function askedSentenceKey({ type, sentence, orderSentence, counted }: QuizQuestion): string | undefined {
+  if (counted) return counted.noun.id;
   const asked = type === 'connector' ? sentence : orderSentence;
   return asked && sentenceKey(asked);
 }

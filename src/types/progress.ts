@@ -23,7 +23,7 @@ export interface Mistake {
   /** The word, by the id its progress is saved under. */
   w: string;
   t: AnswerType;
-  /** For an Order question, whose progress is its grammar point's: the word the sentence is for. */
+  /** For an Order question, whose progress is its grammar point's: the word the sentence is for. For a classifier's: the noun. */
   o?: string;
   /**
    * What was answered: the id of the word picked or paired, the Thai typed or put in order, the tones picked

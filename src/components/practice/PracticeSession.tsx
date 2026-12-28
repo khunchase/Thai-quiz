@@ -5,6 +5,7 @@ import type { GrammarTag } from '../../data/word-order';
 import { GRADE_KNOWN } from '../../lib/srs';
 import { retryQuestion } from '../../lib/daily-quiz';
 import { todayKey } from '../../lib/date-utils';
+import { generateClassifierQuiz } from '../../lib/classifier-quiz';
 import { generateFillIn } from '../../lib/fill-in';
 import { firstTryOf, scoreId } from '../../lib/grammar-points';
 import { isExamWord, practicePool, sentenceWords } from '../../lib/learner-level';
@@ -99,6 +100,10 @@ export function PracticeSession({ mode, point, onExit }: Props) {
     if (mode === 'work-on') return buildWorkOnRound(options, useProgressStore.getState().dailyLog);
 
     const { reviewStates, level, examUnlocked, direction } = options;
+    if (mode === 'classifier') {
+      const { dailyLog } = useProgressStore.getState();
+      return generateClassifierQuiz({ words, reviewStates, dailyLog, level, sessionLength: BATCH_SIZE, askedIds: lastIds ?? [] });
+    }
     const pool = mode === 'order'
       ? words
       : mode === 'tone'

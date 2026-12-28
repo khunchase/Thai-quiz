@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 // Line icons, drawn from Lucide's paths (https://lucide.dev, ISC License, © Lucide Icons and Contributors; some are
-// from Feather, MIT License, © Cole Bemis). ToneIcon, LetterIcon, PlayIcon and BlankIcon are our own.
+// from Feather, MIT License, © Cole Bemis). ToneIcon, LetterIcon, PlayIcon and BlankIcon, CountIcon are our own.
 
 interface IconProps {
   /** Size and anything else, e.g. [stroke-width:2.3] for a heavier line. */
@@ -206,6 +206,19 @@ export function MicIcon(props: IconProps) {
       <path d="M12 19v3" />
       <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
       <rect x="9" y="2" width="6" height="13" rx="3" />
+    </LineIcon>
+  );
+}
+
+/** Three of something, and what they're counted by. */
+export function CountIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <circle cx="6" cy="7" r="2.5" />
+      <circle cx="18" cy="7" r="2.5" />
+      <circle cx="12" cy="7" r="2.5" />
+      <path d="M3 14v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2" />
+      <path d="M12 18v3" />
     </LineIcon>
   );
 }
