@@ -25,7 +25,7 @@ export function askedSentenceKey({ type, sentence, orderSentence, counted }: Qui
   return asked && sentenceKey(asked);
 }
 
-/** What "Already solved" keeps away: the sentence if the question is one, the noun, or else the word (each one, in a match). */
+/** What "Skip" keeps away: the sentence if the question is one, the noun, or else the word (each one, in a match). */
 export function solvedKeys({ type, word, sentence, orderSentence, counted, pairs }: QuizQuestion): string[] {
   if (orderSentence) return [solvedKey(type, sentenceKey(orderSentence))];
   if (type === 'connector' && sentence) return [solvedKey(type, sentenceKey(sentence))];

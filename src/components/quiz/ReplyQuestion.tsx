@@ -4,7 +4,6 @@ import type { Word } from '../../types/word';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
-import { SolvedButton } from './SolvedButton';
 import { AnswerRow } from './AnswerRow';
 import { answerState } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
@@ -102,7 +101,7 @@ export function ReplyQuestion({ question, onAnswered, ...frame }: Props) {
             );
           })}
         </div>
-        <UnderAnswers>{answered ? 'Tap any word to see its card' : <div className="flex flex-wrap justify-center gap-x-2"><GhostButton onClick={giveUp}>I don't know</GhostButton><SolvedButton /></div>}</UnderAnswers>
+        <UnderAnswers>{answered ? 'Tap any word to see its card' : <GhostButton onClick={giveUp}>I don't know</GhostButton>}</UnderAnswers>
         {answered && <p className="rounded-lg bg-app-card px-4 py-3 text-[15px] leading-6"><WithThai text={why} thaiFont={thaiFont} onOpen={setPeek} /></p>}
       </div>
       {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}

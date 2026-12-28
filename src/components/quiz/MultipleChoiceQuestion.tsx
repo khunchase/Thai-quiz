@@ -5,7 +5,6 @@ import type { Word } from '../../types/word';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, GRADE_KNOWN, type ScheduleOptions } from '../../lib/srs';
 import { useCardFocus } from '../../lib/use-card-focus';
 import { speakThai } from '../../lib/speech';
-import { SolvedButton } from './SolvedButton';
 import { AudioButton } from './AudioButton';
 import { ReadingButtons } from './ReadingButtons';
 import { GhostButton } from '../ui/Button';
@@ -147,7 +146,6 @@ export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, onCan
           ) : (
             <div className="flex flex-wrap justify-center gap-x-2">
               <GhostButton onClick={giveUp}>I don't know</GhostButton>
-              <SolvedButton />
               {listening && <GhostButton onClick={onCantListen}>Can't listen now</GhostButton>}
             </div>
           )}

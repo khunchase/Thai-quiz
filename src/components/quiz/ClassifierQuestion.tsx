@@ -10,7 +10,6 @@ import { GRADE_GIVE_UP, gradeForMultipleChoice, gradeForTyped } from '../../lib/
 import { useAllWords } from '../../stores/deck-store';
 import { singleThaiFontClass, useSettingsStore } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
-import { SolvedButton } from './SolvedButton';
 import { AnswerRow } from './AnswerRow';
 import { ANSWER_STYLE, answerState } from './answer-style';
 import { AudioButton } from './AudioButton';
@@ -206,7 +205,6 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
         <UnderAnswers>
           <div className="flex flex-wrap justify-center gap-x-2">
             <GhostButton onClick={giveUp}>I don't know</GhostButton>
-            <SolvedButton />
             {typing && <GhostButton onClick={cantType}>Can't type now</GhostButton>}
           </div>
         </UnderAnswers>

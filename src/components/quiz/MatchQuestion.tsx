@@ -5,7 +5,7 @@ import { shuffle } from '../../lib/shuffle';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton, NextButton } from '../ui/Button';
 import { CheckIcon, CloseIcon } from '../ui/icons';
-import { SolvedButton } from './SolvedButton';
+import { SkipButton } from './SolvedButton';
 import { ANSWER_STYLE, type AnswerState } from './answer-style';
 import { ExerciseHeader, type ExerciseFrame } from './ExerciseLayout';
 import { ToneColoredThai } from './ThaiWord';
@@ -119,7 +119,10 @@ export function MatchQuestion({ question, onPairsAnswered, onNext, ...frame }: P
     <div className="flex-1 min-h-0 flex flex-col">
       <ExerciseHeader {...frame} />
       <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-1 pb-4 flex flex-col gap-4 [&>*]:shrink-0">
-        <h2 className="text-base leading-5 font-medium text-txt-secondary text-center">Match the pairs</h2>
+        <div className="relative">
+          <h2 className="text-base leading-5 font-medium text-txt-secondary text-center">Match the pairs</h2>
+          {!done && <SkipButton className="-top-3 -right-3" />}
+        </div>
         <div className="my-auto flex-1 max-h-[540px] grid grid-cols-2 auto-rows-fr gap-2">
           {thaiColumn.map((w, i) => (
             <Fragment key={w.id}>
@@ -129,11 +132,6 @@ export function MatchQuestion({ question, onPairsAnswered, onNext, ...frame }: P
           ))}
         </div>
       </div>
-      {!done && (
-        <div className="shrink-0 flex justify-center">
-          <SolvedButton />
-        </div>
-      )}
       <div className="shrink-0 px-5 pt-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex items-center gap-4 light:border-t light:border-border light:bg-app-card">
         {done ? (
           <div className="flex-1 text-txt-secondary text-sm">Tap a word to see details</div>
