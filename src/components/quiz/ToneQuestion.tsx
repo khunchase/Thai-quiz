@@ -6,6 +6,7 @@ import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
 import { CheckIcon, CloseIcon } from '../ui/icons';
+import { SolvedButton } from './SolvedButton';
 import { AnswerMark } from './AnswerRow';
 import { RESULT_PILL } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
@@ -147,7 +148,10 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
         <div className="flex flex-col">
           <TonePicker onPick={pick} />
           <UnderAnswers>
-            <GhostButton onClick={giveUp}>I don't know</GhostButton>
+            <div className="flex flex-wrap justify-center gap-x-2">
+              <GhostButton onClick={giveUp}>I don't know</GhostButton>
+              <SolvedButton />
+            </div>
           </UnderAnswers>
         </div>
       )}

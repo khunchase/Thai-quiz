@@ -3,6 +3,7 @@ import type { ReviewState } from '../types/progress';
 import type { QuizQuestion } from '../types/quiz';
 import type { WordLevel } from '../types/word';
 import { shuffle } from './shuffle';
+import { isSolved } from './solved';
 import { isDue } from './srs';
 
 // "What would you say back?" questions. Each has a score of its own, apart from the words in it.
@@ -26,7 +27,7 @@ export function rankReplies({ reviewStates, level, now = Date.now() }: ReplyOpti
   const missed = (r: Reply) => stateOf(r)?.repetitions === 0 && isDue(stateOf(r), now);
   const rank = (r: Reply) => (missed(r) ? 0 : stateOf(r) ? 2 : 1);
   const answeredAt = (r: Reply) => stateOf(r)?.lastReviewedAt ?? 0;
-  return shuffle(REPLIES.filter((r) => r.level <= level)).sort((a, b) => rank(a) - rank(b) || answeredAt(a) - answeredAt(b));
+  return shuffle(REPLIES.filter((r) => r.level <= level && !isSolved('reply', REPLY_ITEM_PREFIX + r.id, reviewStates, now))).sort((a, b) => rank(a) - rank(b) || answeredAt(a) - answeredAt(b));
 }
 
 export function buildReplyQuestion(reply: Reply): QuizQuestion {

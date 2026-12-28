@@ -3,7 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import type { QuizQuestion } from '../types/quiz';
 import { retryQuestion } from '../lib/daily-quiz';
 import { isCard, passCards, replaceQuestion } from '../lib/new-word-cards';
-import { skipType } from '../lib/practice-round';
+import { skipSolved, skipType } from '../lib/practice-round';
 import type { PausableType } from '../lib/question-pause';
 import { typingQuizWords } from '../lib/quiz-generator';
 import { useProgressStore } from './progress-store';
@@ -34,6 +34,10 @@ interface DailyStore {
   passCards: (wordId?: string) => void;
   /** "I know this" on a card: `spare` takes the place of the word's question, or without one the set gets shorter. */
   replaceKnown: (wordId: string, spare?: QuizQuestion) => void;
+  /** "Already solved" on the question at the front: `spare` takes its place, or without one the set gets shorter. */
+  dropSolved: (spare?: QuizQuestion) => void;
+  /** Puts the set back as it was. */
+  restore: (session: DailySession) => void;
   clear: () => void;
 }
 
@@ -85,6 +89,16 @@ export const useDailyStore = create<DailyStore>()(
           const left = replaceQuestion(queue, 0, total - answered, wordId, spare);
           return { session: { ...session, queue: left.questions, total: answered + left.total } };
         }),
+
+      dropSolved: (spare) =>
+        set(({ session }) => {
+          if (!session?.queue.length) return {};
+          const { queue, answered, total } = session;
+          const left = skipSolved(queue, 0, Math.max(0, total - answered), spare);
+          return { session: { ...session, queue: left.questions, total: answered + left.total } };
+        }),
+
+      restore: (session) => set({ session }),
 
       clear: () => set({ session: null }),
     }),

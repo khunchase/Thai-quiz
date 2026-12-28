@@ -15,6 +15,7 @@ import { MatchQuestion, type MissedPairs } from './MatchQuestion';
 import { ClassifierQuestion } from './ClassifierQuestion';
 import { LetterClassQuestion } from './LetterClassQuestion';
 import { NewWordCard } from './NewWordCard';
+import { SolvedContext } from './solved-context';
 
 export interface AnswerOptions extends ScheduleOptions {
   /** A typed question was answered by speaking, which has a score of its own. */
@@ -34,7 +35,15 @@ interface Props extends ExerciseFrame {
   onKnown: () => void;
 }
 
-export function QuestionRenderer({ question, onMarkWord, onCantNow, onPairsAnswered, onKnown, ...props }: Props) {
+export function QuestionRenderer({ onSolved, ...props }: Props & { /** "Already solved". */ onSolved: () => void }) {
+  return (
+    <SolvedContext value={onSolved}>
+      <QuestionOfType {...props} />
+    </SolvedContext>
+  );
+}
+
+function QuestionOfType({ question, onMarkWord, onCantNow, onPairsAnswered, onKnown, ...props }: Props) {
   switch (question.type) {
     case 'multiple-choice':
     case 'listening':

@@ -3,8 +3,9 @@ import type { ReviewState } from '../types/progress';
 import type { QuizQuestion } from '../types/quiz';
 import type { Word } from '../types/word';
 import type { FirstTry } from './mistakes';
-import { seenAt } from './seen-sentences';
+import { seenAt, sentenceKey } from './seen-sentences';
 import { shuffle } from './shuffle';
+import { isSolved } from './solved';
 import { isDue, isFullyLearned, isKnown, learnedPercent } from './srs';
 
 // Order questions practise a grammar point, not the word their sentence is listed under, so each point has a score.
@@ -70,6 +71,7 @@ export function orderPicker(words: Word[], reviewStates: States, { previousIds =
     for (const orderSentence of ORDER_SENTENCES[word.id] ?? []) {
       const tag = orderSentence.grammar?.tag;
       if (!tag || (point && tag !== point)) continue;
+      if (isSolved('order', sentenceKey(orderSentence), reviewStates, now)) continue;
       left.set(tag, [...(left.get(tag) ?? []), { word, orderSentence }]);
     }
   }

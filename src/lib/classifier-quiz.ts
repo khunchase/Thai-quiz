@@ -17,6 +17,7 @@ import { orderPicker } from './grammar-points';
 import { isExamWord, levelOf } from './learner-level';
 import { buildOrderQuestion } from './quiz-generator';
 import { shuffle } from './shuffle';
+import { isSolved } from './solved';
 import { isDue, isKnown, learnedPercent } from './srs';
 
 // The Classifiers quiz: which word counts this noun. The score is the classifier's, so its nouns take turns.
@@ -132,7 +133,7 @@ function nextNoun(nouns: Word[], classifier: string, { reviewStates, dailyLog, l
 /** Picked from four while a classifier is new. Once it has been right, it's typed about half the time. */
 export function generateClassifierQuiz(options: Options): QuizQuestion[] {
   const { words, reviewStates, sessionLength, askedIds, now = Date.now() } = options;
-  const nouns = nounsByClassifier(words);
+  const nouns = nounsByClassifier(words.filter((w) => !isSolved('classifier', w.id, reviewStates, now)));
   const available = [...FIRST_CLASSIFIERS, ...LATER_CLASSIFIERS].filter((c) => nouns.has(c));
   const known = available.filter((c) => isKnown(reviewStates[classifierId(c)], now)).length;
 

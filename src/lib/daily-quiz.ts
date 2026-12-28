@@ -15,8 +15,9 @@ import {
 import { currentLevel, newWordRank, sentenceWords } from './learner-level';
 import { addCards, metWordsFirst } from './new-word-cards';
 import { baseId, isNewWord } from './practice-round';
-import { nextConnectorSentence } from './seen-sentences';
+import { hasOpenSentence, nextConnectorSentence } from './seen-sentences';
 import { shuffle } from './shuffle';
+import { isSolved } from './solved';
 import { isDue } from './srs';
 import { buildContextOptions, contextSentences, tooClose } from './word-questions';
 import { missedIds, quizScores } from './work-on';
@@ -148,12 +149,14 @@ export function generateDailyQuiz(
       : [];
   const isConnector = (w: Word) => !!CONNECTOR_INFO[w.id];
 
+  const isOpen = (type: QuestionType, w: Word) => !isSolved(type, w.id, reviewStates, now);
+
   function build(type: QuestionType): QuizQuestion | null {
     switch (type) {
       case 'connector': {
-        const word = draw(type, isConnector);
+        const word = draw(type, (w) => isConnector(w) && hasOpenSentence(w, reviewStates, now));
         if (!word) return null;
-        const sentence = nextConnectorSentence(word, reviewStates[word.id]);
+        const sentence = nextConnectorSentence(word, reviewStates);
         const options = buildConnectorOptions(word, sentence, words, reviewStates);
         return { id: questionId(word), word, type, direction: 'en-th', sentence, options };
       }
@@ -174,7 +177,7 @@ export function generateDailyQuiz(
         return { id: questionId(word), word, type, direction: 'en-th' };
       }
       case 'context': {
-        const word = draw(type, (w) => !isConnector(w) && contextSentences(w).length > 0);
+        const word = draw(type, (w) => !isConnector(w) && isOpen(type, w) && contextSentences(w).length > 0);
         if (!word) return null;
         const sentence = shuffle(contextSentences(word))[0];
         return { id: questionId(word), word, type, direction: 'en-th', sentence, options: buildContextOptions(word, words) };
@@ -182,7 +185,7 @@ export function generateDailyQuiz(
       case 'match': {
         const pairs: Word[] = [];
         while (pairs.length < PAIRS_PER_MATCH) {
-          const word = draw(type, (w) => !isConnector(w) && w.english.length <= 30 && !pairs.some((p) => tooClose(p, w)));
+          const word = draw(type, (w) => !isConnector(w) && isOpen(type, w) && w.english.length <= 30 && !pairs.some((p) => tooClose(p, w)));
           if (!word) break;
           pairs.push(word);
         }
@@ -190,7 +193,7 @@ export function generateDailyQuiz(
         return { id: questionId(pairs[0]), word: pairs[0], type, direction: 'th-en', pairs };
       }
       default: {
-        const word = draw(type, (w) => !isConnector(w));
+        const word = draw(type, (w) => !isConnector(w) && isOpen('multiple-choice', w));
         if (!word) return null;
         const asks = direction !== 'both' ? direction : Math.random() < 0.5 ? 'th-en' : 'en-th';
         const options = buildMultipleChoiceOptions(word, asks, words, reviewStates);

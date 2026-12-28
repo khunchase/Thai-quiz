@@ -5,6 +5,7 @@ import { shuffle } from '../../lib/shuffle';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton, NextButton } from '../ui/Button';
 import { CheckIcon, CloseIcon } from '../ui/icons';
+import { SolvedButton } from './SolvedButton';
 import { ANSWER_STYLE, type AnswerState } from './answer-style';
 import { ExerciseHeader, type ExerciseFrame } from './ExerciseLayout';
 import { ToneColoredThai } from './ThaiWord';
@@ -128,6 +129,11 @@ export function MatchQuestion({ question, onPairsAnswered, onNext, ...frame }: P
           ))}
         </div>
       </div>
+      {!done && (
+        <div className="shrink-0 flex justify-center">
+          <SolvedButton />
+        </div>
+      )}
       <div className="shrink-0 px-5 pt-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex items-center gap-4 light:border-t light:border-border light:bg-app-card">
         {done ? (
           <div className="flex-1 text-txt-secondary text-sm">Tap a word to see details</div>

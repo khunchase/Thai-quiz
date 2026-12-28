@@ -1,9 +1,8 @@
 import type { Word, WordLevel } from '../types/word';
-import { CONNECTOR_INFO } from '../data/conjunctions';
 import type { ReviewState } from '../types/progress';
 import type { Direction, QuestionType, QuizQuestion } from '../types/quiz';
 import { isExamWord, levelOf, newWordRank, newWords, practicePool, sentenceWords } from './learner-level';
-import { addCards, changeAhead, metWordsFirst } from './new-word-cards';
+import { addCards, changeAhead, isCard, metWordsFirst } from './new-word-cards';
 import { orderPicker, pointIds, scoreId, type OrderPick } from './grammar-points';
 import type { PausableType } from './question-pause';
 import {
@@ -16,9 +15,10 @@ import {
   listeningQuizWords,
   wordsToType,
 } from './quiz-generator';
-import { rankKnownConnectors } from './seen-sentences';
+import { hasOpenSentence, rankKnownConnectors, solvedKeys } from './seen-sentences';
 import { isReplyId, mixReplies } from './replies';
 import { shuffle } from './shuffle';
+import { isSolved } from './solved';
 import { isDue, isFullyLearned } from './srs';
 import { contextSentences } from './word-questions';
 
@@ -137,15 +137,16 @@ function pickRound(options: RoundOptions): RoundPicks {
     return taken;
   }
 
-  const pool = classifyWords(practicePool(words, reviewStates, level, examUnlocked), reviewStates, now);
+  const isOpen = (w: Word) => !isSolved('multiple-choice', w.id, reviewStates, now);
+  const pool = classifyWords(practicePool(words, reviewStates, level, examUnlocked).filter(isOpen), reviewStates, now);
   const learning = mix(pool.learning);
   const due = mix(pool.reviews);
-  const unseen = shuffle(newWords(words, reviewStates, level, examUnlocked));
+  const unseen = shuffle(newWords(words, reviewStates, level, examUnlocked).filter(isOpen));
   const fresh = previousLast(unseen.sort((a, b) => newWordRank(a) - newWordRank(b)));
 
   /** Due or learning, then unseen, then known, then fully learned ones. */
   function rankConnectors(): Word[] {
-    const candidates = words.filter((w) => CONNECTOR_INFO[w.id]);
+    const candidates = words.filter((w) => hasOpenSentence(w, reviewStates, now));
     const groups = classifyWords(candidates, reviewStates, now);
     const grouped = new Set([...groups.reviews, ...groups.learning, ...groups.unseen]);
     const rest = rankKnownConnectors(candidates.filter((w) => !grouped.has(w)), reviewStates);
@@ -191,7 +192,9 @@ function pickRound(options: RoundOptions): RoundPicks {
   let heardDue = 0;
   if (listening) {
     const seen = practicePool(words, reviewStates, level, examUnlocked, LISTEN_ITEM_PREFIX).filter(
-      (w) => reviewStates[w.id] || reviewStates[LISTEN_ITEM_PREFIX + w.id]
+      (w) =>
+        (reviewStates[w.id] || reviewStates[LISTEN_ITEM_PREFIX + w.id]) &&
+        !isSolved('listening', LISTEN_ITEM_PREFIX + w.id, reviewStates, now)
     );
     const byEar = classifyWords(listeningQuizWords(seen), reviewStates, now);
     const dueByEar = take(mix(byEar.reviews), LISTENING_SLOTS);
@@ -255,7 +258,8 @@ export function buildRound(options: RoundOptions): QuizQuestion[] {
     sentences.splice(place, 1, ...mixReplies([sentences[place]], REPLY_SHARE, previousWordIds, options));
   }
   // A new word is met on its own first, not in a sentence.
-  const fillIns = shuffle(picks.words.filter((w) => reviewStates[w.id] && contextSentences(w).length)).slice(0, FILL_IN_SLOTS);
+  const canFillIn = (w: Word) => reviewStates[w.id] && contextSentences(w).length > 0 && !isSolved('context', w.id, reviewStates);
+  const fillIns = shuffle(picks.words.filter(canFillIn)).slice(0, FILL_IN_SLOTS);
   const isNew = (w: Word) => isNewWord(w, reviewStates);
   const mixed = shuffle([
     ...build('multiple-choice', picks.words.filter((w) => !fillIns.includes(w))),
@@ -283,6 +287,15 @@ export function spareQuestion(options: RoundOptions, askedIds: string[]): QuizQu
   );
 }
 
+/** "Already solved": `spare` takes the place of the question at `index`, and others it keeps away go too. See `changeAhead` for `total`. */
+export function skipSolved(questions: QuizQuestion[], index: number, total: number, spare?: QuizQuestion) {
+  const current = questions[index];
+  const keys = new Set(solvedKeys(current));
+  return changeAhead(questions, index, total, (q) =>
+    q === current ? (spare ? [spare] : []) : !isCard(q) && solvedKeys(q).some((key) => keys.has(key)) ? [] : [q]
+  );
+}
+
 /** Takes out the questions of this type still to come, retries included. See `changeAhead` for `total`. */
 export function skipType(type: PausableType, questions: QuizQuestion[], index: number, total: number) {
   return changeAhead(questions, index, total, (q) => (q.type === type ? [] : [q]));
@@ -298,7 +311,7 @@ export function practiceCounts(options: RoundOptions): { due: number; fresh: num
   const due = practicePool(words, reviewStates, level, examUnlocked).filter((w) => {
     const state = reviewStates[w.id];
     // Not classifyWords: it files words that have faded below 50% under learning.
-    return state && !isFullyLearned(state, now) && isDue(state, now);
+    return state && !isFullyLearned(state, now) && isDue(state, now) && !isSolved('multiple-choice', w.id, reviewStates, now);
   }).length;
   const fresh = [...sentences.map((s) => s.word), ...picked].filter((w) => isNewWord(w, reviewStates)).length;
   return { due, fresh };

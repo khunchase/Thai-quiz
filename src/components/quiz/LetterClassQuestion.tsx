@@ -5,6 +5,7 @@ import { consonantClass, withoutTones, type ConsonantClass } from '../../lib/ton
 import { CLASS_MNEMONIC, classTip, consonantFor, lettersOfClass } from '../../lib/letter-classes';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
+import { SolvedButton } from './SolvedButton';
 import { WithThai } from './ThaiWord';
 import { GhostButton } from '../ui/Button';
 import { AnswerMark } from './AnswerRow';
@@ -127,7 +128,10 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
         </div>
         {!done && (
           <UnderAnswers>
-            <GhostButton onClick={giveUp}>I don't know</GhostButton>
+            <div className="flex flex-wrap justify-center gap-x-2">
+              <GhostButton onClick={giveUp}>I don't know</GhostButton>
+              <SolvedButton />
+            </div>
           </UnderAnswers>
         )}
       </div>

@@ -5,6 +5,7 @@ import type { ReviewState } from '../types/progress';
 import type { QuizQuestion } from '../types/quiz';
 import type { ClozeSentence, Word } from '../types/word';
 import { shuffle } from './shuffle';
+import { isSolved, solvedKey } from './solved';
 import { isKnown } from './srs';
 
 type Sentence = ClozeSentence | OrderSentence;
@@ -24,6 +25,22 @@ export function askedSentenceKey({ type, sentence, orderSentence, counted }: Qui
   return asked && sentenceKey(asked);
 }
 
+/** What "Already solved" keeps away: the sentence if the question is one, the noun, or else the word (each one, in a match). */
+export function solvedKeys({ type, word, sentence, orderSentence, counted, pairs }: QuizQuestion): string[] {
+  if (orderSentence) return [solvedKey(type, sentenceKey(orderSentence))];
+  if (type === 'connector' && sentence) return [solvedKey(type, sentenceKey(sentence))];
+  if (counted) return [solvedKey(type, counted.noun.id)];
+  return (pairs ?? [word]).map((w) => solvedKey(type, w.id));
+}
+
+const isOpen = (states: Record<string, ReviewState>, now?: number) => (s: ClozeSentence) =>
+  !isSolved('connector', sentenceKey(s), states, now);
+
+/** Whether a connector has a sentence left to ask it with. */
+export function hasOpenSentence(word: Word, reviewStates: Record<string, ReviewState>, now?: number): boolean {
+  return !!CONNECTOR_INFO[word.id]?.sentences.some(isOpen(reviewStates, now));
+}
+
 /** When this sentence was last answered, by the progress it may be saved with; 0 if it hasn't been. */
 export function seenAt(sentence: Sentence, ...states: (ReviewState | undefined)[]): number {
   const key = sentenceKey(sentence);
@@ -39,9 +56,12 @@ export function nextSentence<T extends Sentence>(sentences: T[], state: ReviewSt
 const COMPARISON_SHARE = 1 / 3;
 
 /** A sentence to ask a connector with. Telling it from the ones like it comes once its own meaning is known. */
-export function nextConnectorSentence(word: Word, state: ReviewState | undefined): ClozeSentence {
+export function nextConnectorSentence(word: Word, reviewStates: Record<string, ReviewState>): ClozeSentence {
+  const state = reviewStates[word.id];
   const compare = isKnown(state) && Math.random() < COMPARISON_SHARE;
-  return nextSentence(compare ? CONNECTOR_COMPARISONS[word.id] : CONNECTOR_INFO[word.id].sentences, state);
+  const comparisons = compare ? CONNECTOR_COMPARISONS[word.id].filter(isOpen(reviewStates)) : [];
+  const open = CONNECTOR_INFO[word.id].sentences.filter(isOpen(reviewStates));
+  return nextSentence(comparisons.length ? comparisons : open.length ? open : CONNECTOR_INFO[word.id].sentences, state);
 }
 
 /**

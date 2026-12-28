@@ -8,6 +8,7 @@ import { tappablePieces } from '../../lib/word-lookup';
 import { GhostButton } from '../ui/Button';
 import { KeyboardIcon, MicIcon } from '../ui/icons';
 import { singleThaiFontClass, useSettingsStore } from '../../stores/settings-store';
+import { SolvedButton } from './SolvedButton';
 import { ANSWER_STYLE } from './answer-style';
 import { ExerciseLayout, StageMeaning, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { TypedAnswerResult } from './TypedAnswerResult';
@@ -148,6 +149,7 @@ export function TypedAnswerQuestion({ question, onAnswered, onCantType, ...frame
         <UnderAnswers>
           <div className="flex flex-wrap justify-center gap-x-2">
             <GhostButton onClick={giveUp}>I don't know</GhostButton>
+            <SolvedButton />
             <GhostButton onClick={onCantType}>Can't type now</GhostButton>
           </div>
         </UnderAnswers>
