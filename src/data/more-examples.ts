@@ -1194,7 +1194,7 @@ export const MORE_EXAMPLES: Record<string, [string, string, string][]> = {
   ],
   'household-phone': [
     ['ขอยืมโทรศัพท์หน่อยได้ไหม แบตหมดค่ะ', 'khɔɔ yɯɯm thoo ra sap nɔɔy dai mai bɛt mot kha', "Could I borrow your phone? My battery's dead."],
-    ['โทรศัพท์แม่อยู่ในกระเป๋า แม่ไม่ได้ยิน', 'thoo ra sap mɛɛ yuu nai kra pau mɛɛ mai dai yin', "Mom's phone is in her bag, so she can't hear it."],
+    ['โทรศัพท์แม่อยู่ในกระเป๋า แม่เลยไม่ได้ยิน', 'thoo ra sap mɛɛ yuu nai kra pau mɛɛ ləəi mai dai yin', "Mom's phone is in her bag, so she can't hear it."],
   ],
   'household-trash-can': [
     ['หมาค้นถังขยะหน้าบ้านอีกแล้ว ปิดฝาหน่อย', 'maa khon thaŋ kha ya naa baan iik lɛɛw pit faa nɔɔy', "The dog's been digging in the trash can out front again. Put the lid on, will you?"],
@@ -2749,7 +2749,7 @@ export const MORE_EXAMPLES: Record<string, [string, string, string][]> = {
     ['หนังเรื่องนี้ไม่ยาว แค่เก้าสิบนาทีเอง', 'naŋ rɯɯaŋ nii mai yaau khɛɛ kau sip naa thii eeŋ', "This movie isn't long, only ninety minutes."],
   ],
   'numbers-100': [
-    ['ค่ามัดจำกุญแจหนึ่งร้อยบาทค่ะ คืนกุญแจแล้วได้เงินคืน', 'khaa mat cam kun cɛɛ nɯŋ rɔy baat kha khɯɯn kun cɛɛ lɛɛw dai ŋən khɯɯn', "There's a one-hundred-baht deposit for the key. You get it back when you return the key."],
+    ['ค่ามัดจำกุญแจหนึ่งร้อยบาทค่ะ พอคืนกุญแจแล้วจะได้เงินคืน', 'khaa mat cam kun cɛɛ nɯŋ rɔy baat kha phɔɔ khɯɯn kun cɛɛ lɛɛw ca dai ŋən khɯɯn', "There's a one-hundred-baht deposit for the key. You get it back when you return the key."],
     ['ครูแจกกระดาษไปหนึ่งร้อยแผ่นพอดี', 'khruu cɛɛk kra daat pai nɯŋ rɔy phɛn phɔɔ dii', 'The teacher handed out exactly one hundred sheets of paper.'],
   ],
   'numbers-hundred': [
@@ -2897,7 +2897,7 @@ export const MORE_EXAMPLES: Record<string, [string, string, string][]> = {
     ['การอาบน้ำร้อนบ่อยๆอาจทำให้ผิวหนังแห้งและคันได้', 'kaan aap naam rɔɔn bɔɔy bɔɔy aat tham hai phiw naŋ hɛɛŋ lɛ khan dai', 'Taking hot showers often can make your skin dry and itchy.'],
   ],
   'body-blood': [
-    ['เสื้อเปื้อนเลือดต้องซักด้วยน้ำเย็นนะ', 'sɯɯa pɯɯan lɯɯat tɔɔŋ sak duay naam yen na', "If there's blood on a shirt, you have to wash it in cold water."],
+    ['ถ้าเสื้อเปื้อนเลือด ต้องซักด้วยน้ำเย็นนะ', 'thaa sɯɯa pɯɯan lɯɯat tɔɔŋ sak duay naam yen na', "If there's blood on a shirt, you have to wash it in cold water."],
     ['หมอเจาะเลือดของแม่ไปตรวจเบาหวาน', 'mɔɔ cɔ lɯɯat khɔɔŋ mɛɛ pai truuat bau waan', "The doctor took some of Mom's blood to test for diabetes."],
   ],
   'body-bone': [
@@ -3018,7 +3018,7 @@ export const MORE_EXAMPLES: Record<string, [string, string, string][]> = {
   ],
   'body-feel': [
     ['กินยาแล้วรู้สึกง่วงไหมคะ', 'kin yaa lɛɛw ruu sɯk ŋuuaŋ mai kha', 'Do you feel sleepy after taking the medicine?'],
-    ['ย้ายมาอยู่คนเดียวเดือนแรก เขารู้สึกเหงามาก', 'yaai maa yuu khon diaw dɯɯan rɛɛk khau ruu sɯk ŋau maak', 'He felt very lonely the first month after he moved out on his own.'],
+    ['เดือนแรกที่ย้ายมาอยู่คนเดียว เขารู้สึกเหงามาก', 'dɯɯan rɛɛk thii yaai maa yuu khon diaw khau ruu sɯk ŋau maak', 'He felt very lonely the first month after he moved out on his own.'],
   ],
   'body-sick': [
     ['ได้ข่าวว่าคุณแม่ป่วย ดีขึ้นหรือยังคะ', 'dai khaau waa khun mɛɛ puay dii khɯn rɯɯ yaŋ kha', 'I heard your mother was ill. Is she better now?'],
@@ -4993,7 +4993,7 @@ export const MORE_EXAMPLES: Record<string, [string, string, string][]> = {
     ['บ้านในเมืองแพง เขาเลยเช่าคอนโด', 'baan nai mɯɯaŋ phɛɛŋ khau ləəi chau khɔɔn doo', 'Houses in the city are expensive, so he rents a condo.'],
   ],
   'adjectives-cheap': [
-    ['ซื้อสามตัวถูกกว่านะคะ', 'sɯɯ saam tuua thuuk kwaa na kha', "It's cheaper if you buy three of them."],
+    ['ถ้าซื้อสามตัวจะถูกกว่านะคะ', 'thaa sɯɯ saam tuua ca thuuk kwaa na kha', "It's cheaper if you buy three of them."],
     ['ข้าวร้านนี้ถูก นักเรียนชอบมากิน', 'khaau raan nii thuuk nak riian chɔɔp maa kin', 'The food here is cheap. Students like to come and eat here.'],
   ],
   'adjectives-new': [
