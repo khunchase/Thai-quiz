@@ -73,6 +73,14 @@ const also = (classifiers: string, ids: string) => ids.split(' ').map((id) => [i
 /** Said for one noun, which can be in more than one line. */
 const ALSO_FOR_NOUN: Record<string, string[]> = {};
 for (const [id, classifiers] of [
+  // The question is only the noun and a number, so any container it comes in is right.
+  ...also('แก้ว ขวด', 'food-coffee food-tea food-water food-juice food-milk food-beer food-liquor food-plain-water food-soft-drink food-beverage food-smoothie food-soy-milk'),
+  ...also('กระป๋อง', 'food-coffee food-tea food-juice food-beer food-soft-drink food-beverage'),
+  ...also('กล่อง ถุง', 'food-milk food-soy-milk food-juice'),
+  ...also('จาน ชาม ถ้วย ที่ ถุง กล่อง', 'food-fried-rice food-papaya-salad food-pork-basil food-noodles food-pad-thai food-omelette food-steamed-rice food-larb food-spicy-salad food-tom-yum food-curry food-egg-noodles food-rice-porridge'),
+  ...also('หลอด', 'health-sunscreen health-eye-drops'),
+  ...also('ข้าง', 'clothing-shoes clothing-socks clothing-gloves clothing-sandals clothing-boots clothing-sneakers clothing-high-heels clothing-earrings clothing-stockings household-chopsticks'),
+  ...also('ชุด', 'household-chopsticks'),
   ...also('ผล', 'food-fruit food-mango food-banana food-lime food-coconut food-pineapple food-watermelon food-orange-fruit food-durian food-tomato food-cucumber food-papaya'),
   ...also('ประการ อย่าง', 'school-problem school-issue school-reason school-advantage school-disadvantage school-condition school-fact work-mistake work-qualifications'),
   ...also('เรื่อง', 'school-problem school-issue school-agreement school-proposal school-fact work-mistake'),
@@ -178,7 +186,7 @@ export function isCasual(noun: Counted, classifier: string, answer: string): boo
   return SMALL_THINGS.has(classifier) || SMALL_KHAN.has(noun.id) || (classifier === 'ตัว' && SMALL_TUA.test(noun.id));
 }
 
-/** What the number counts, where the noun alone doesn't say: a drink comes by the glass or by the bottle. */
+/** What the number counts, where the noun alone doesn't say: a drink comes by the glass or by the bottle. Shown once it's answered. */
 export const COUNTED_BY: Record<string, string> = {
   แก้ว: 'by the glass',
   ขวด: 'by the bottle',
