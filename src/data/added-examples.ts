@@ -1976,7 +1976,7 @@ export const ADDED_EXAMPLES: Record<string, [string, string, string][]> = {
     ['แม้จะเป็นวันหยุดราชการ แต่โรงงานของเราก็ยังเปิดทำงานตามปกติ', 'mɛɛ ca pen wan yut raat cha kaan tɛɛ rooŋ ŋaan khɔɔŋ rau kɔɔ yaŋ pəət tham ŋaan taam pa ka ti', "Even though it's a public holiday, our factory is still running as normal."],
   ],
   'office-medical-certificate': [
-    ['ลาป่วยสามวันต้องมีใบรับรองแพทย์', 'laa puay saam wan tɔɔŋ mii bai rap rɔɔŋ phɛɛt', "If you take three days' sick leave, you need a medical certificate."],
+    ['ถ้าลาป่วยสามวัน ต้องมีใบรับรองแพทย์', 'thaa laa puay saam wan tɔɔŋ mii bai rap rɔɔŋ phɛɛt', "If you take three days' sick leave, you need a medical certificate."],
     ['คุณหมอคะ ขอใบรับรองแพทย์ไปส่งที่ทำงานหนึ่งใบได้ไหมคะ', 'khun mɔɔ kha khɔɔ bai rap rɔɔŋ phɛɛt pai soŋ thii tham ŋaan nɯŋ bai dai mai kha', 'Doctor, could I have a medical certificate to hand in at work?'],
     ['โรงเรียนสอนดำน้ำจะขอใบรับรองแพทย์จากคนที่เคยเป็นโรคหัวใจ', 'rooŋ riian sɔɔn dam naam ca khɔɔ bai rap rɔɔŋ phɛɛt caak khon thii khəəy pen rook huua cai', 'The diving school asks for a medical certificate from anyone who has had heart disease.'],
     ['เขาบอกว่าป่วยแต่ไม่มีใบรับรองแพทย์ หัวหน้าเลยไม่เชื่อ', 'khau bɔɔk waa puay tɛɛ mai mii bai rap rɔɔŋ phɛɛt huua naa ləəy mai chɯɯa', "He said he'd been ill but had no medical certificate, so the boss didn't believe him."],
@@ -5318,7 +5318,7 @@ export const ADDED_EXAMPLES: Record<string, [string, string, string][]> = {
     ['แม้เขาจะเป็นผู้ต้องหา แต่ศาลยังไม่ได้ตัดสินว่าผิด', 'mɛɛ khau ca pen phuu tɔɔŋ haa tɛɛ saan yaŋ mai dai tat sin waa phit', 'Although he is a suspect, the court has not yet found him guilty.'],
   ],
   'work-fine-penalty': [
-    ['จอดรถผิดที่ต้องเสียค่าปรับ', 'cɔɔt rot phit thii tɔɔŋ siia khaa prap', 'If you park in the wrong place, you have to pay a fine.'],
+    ['ถ้าจอดรถผิดที่ ต้องเสียค่าปรับ', 'thaa cɔɔt rot phit thii tɔɔŋ siia khaa prap', 'If you park in the wrong place, you have to pay a fine.'],
     ['หนูคืนหนังสือช้าไปห้าวัน ค่าปรับเท่าไหร่คะ', 'nuu khɯɯn naŋ sɯɯ chaa pai haa wan khaa prap thau rai kha', "I'm returning this book five days late. How much is the fine?"],
     ['เพราะขับรถเร็วเกินไปแค่ครั้งเดียว เขาต้องจ่ายค่าปรับถึงหนึ่งพันบาท', 'phrɔ khap rot rew kəən pai khɛɛ khraŋ diiau khau tɔɔŋ caai khaa prap thɯŋ nɯŋ phan baat', 'For driving too fast just once, he had to pay a fine of a thousand baht.'],
     ['ยกเลิกสัญญามือถือก่อนครบปี บริษัทคิดค่าปรับสองพันบาท', 'yok ləək san yaa mɯɯ thɯɯ kɔɔn khrop pii bɔɔ ri sat khit khaa prap sɔɔŋ phan baat', 'I cancelled my phone contract before the year was up, and the company charged a penalty of two thousand baht.'],
@@ -5618,7 +5618,7 @@ export const ADDED_EXAMPLES: Record<string, [string, string, string][]> = {
     ['เงินเดือนเท่าเดิมมาห้าปี แต่เพราะเงินเฟ้อ เราจึงซื้อของได้น้อยลงทุกปี', 'ŋən dɯɯan thau dəəm maa haa pii tɛɛ phrɔ ŋən fəə rau cɯŋ sɯɯ khɔɔŋ dai nɔɔy loŋ thuk pii', 'Our salary has stayed the same for five years, but because of inflation we can buy less every year.'],
   ],
   'money-interest-money': [
-    ['ฝากเงินหนึ่งแสน ได้ดอกเบี้ยปีละหนึ่งพันบาท', 'faak ŋən nɯŋ sɛɛn dai dɔɔk biia pii la nɯŋ phan baat', 'If you deposit a hundred thousand baht, you get a thousand baht a year in interest.'],
+    ['ถ้าฝากเงินหนึ่งแสน จะได้ดอกเบี้ยปีละหนึ่งพันบาท', 'thaa faak ŋən nɯŋ sɛɛn ca dai dɔɔk biia pii la nɯŋ phan baat', 'If you deposit a hundred thousand baht, you get a thousand baht a year in interest.'],
     ['ถ้าจะกู้ซื้อบ้าน ธนาคารไหนคิดดอกเบี้ยต่ำที่สุดครับ', 'thaa ca kuu sɯɯ baan tha naa khaan nai khit dɔɔk biia tam thii sut khrap', 'If I want to borrow to buy a house, which bank charges the lowest interest?'],
     ['เขาจ่ายหนี้บัตรเครดิตแค่นิดเดียวทุกเดือน ดอกเบี้ยจึงเพิ่มขึ้นเรื่อยๆ', 'khau caai nii bat khree dit khɛɛ nit diiau thuk dɯɯan dɔɔk biia cɯŋ phəəm khɯn rɯay rɯay', 'He only pays a tiny bit of his credit card debt each month, so the interest keeps going up.'],
     ['พี่ชายให้ผมยืมเงินโดยไม่คิดดอกเบี้ย ขอแค่คืนให้ตรงเวลา', 'phii chaai hai phom yɯɯm ŋən dooi mai khit dɔɔk biia khɔɔ khɛɛ khɯɯn hai troŋ wee laa', 'My older brother lent me money without charging interest. He only asked me to pay it back on time.'],
@@ -5789,7 +5789,7 @@ export const ADDED_EXAMPLES: Record<string, [string, string, string][]> = {
     ['เขาน่าจะมาถึงก่อนเที่ยง', 'khau naa ca maa thɯŋ kɔɔn thiiaŋ', 'He should arrive before noon.'],
     ['พัสดุน่าจะอยู่ที่ยามนะ ลองไปถามดู', 'phat sa du naa ca yuu thii yaam na lɔɔŋ pai thaam duu', 'The parcel is probably with the security guard. Try going and asking.'],
     ['ฟ้าเริ่มมืดแล้ว ฝนน่าจะตกก่อนเราถึงบ้าน', 'faa rəəm mɯɯt lɛɛw fon naa ca tok kɔɔn rau thɯŋ baan', 'The sky is getting dark. It will probably rain before we get home.'],
-    ['รู้ว่าคนเยอะแบบนี้ เราน่าจะจองโต๊ะไว้ตั้งแต่เช้า', 'ruu waa khon yə bɛɛp nii rau naa ca cɔɔŋ to wai taŋ tɛɛ chau', "If we'd known it would be this crowded, we should have booked a table this morning."],
+    ['ถ้ารู้ว่าคนเยอะแบบนี้ เราน่าจะจองโต๊ะไว้ตั้งแต่เช้า', 'thaa ruu waa khon yə bɛɛp nii rau naa ca cɔɔŋ to wai taŋ tɛɛ chau', "If we'd known it would be this crowded, we should have booked a table this morning."],
   ],
   'time-at-first': [
     ['ตอนแรกฉันกินปลาร้าไม่เป็นเลย', 'tɔɔn rɛɛk chan kin plaa raa mai pen ləəy', "At first I couldn't eat fermented fish at all."],
@@ -5939,7 +5939,7 @@ export const ADDED_EXAMPLES: Record<string, [string, string, string][]> = {
     ['นี่เป็นครั้งแรกที่ผมมาเมืองไทย', 'nii pen khraŋ rɛɛk thii phom maa mɯɯaŋ thai', "This is the first time I've come to Thailand."],
     ['มากินร้านนี้ครั้งแรกหรือเปล่าคะ', 'maa kin raan nii khraŋ rɛɛk rɯɯ plau kha', 'Is this your first time eating at this restaurant?'],
     ['เธอเห็นทะเลครั้งแรกตอนอายุสิบแปด', 'thəə hen tha lee khraŋ rɛɛk tɔɔn aa yu sip pɛɛt', 'She saw the sea for the first time when she was eighteen.'],
-    ['ออกไปพูดหน้าห้องครั้งแรก ฉันตื่นเต้นจนมือสั่น', 'ɔɔk pai phuut naa hɔɔŋ khraŋ rɛɛk chan tɯɯn teen con mɯɯ san', 'The first time I spoke in front of the class, I was so nervous my hands shook.'],
+    ['ตอนที่ออกไปพูดหน้าห้องครั้งแรก ฉันตื่นเต้นจนมือสั่น', 'tɔɔn thii ɔɔk pai phuut naa hɔɔŋ khraŋ rɛɛk chan tɯɯn teen con mɯɯ san', 'The first time I spoke in front of the class, I was so nervous my hands shook.'],
   ],
   'tech-newspaper': [
     ['ปู่ชอบอ่านหนังสือพิมพ์ที่ร้านกาแฟ', 'puu chɔɔp aan naŋ sɯɯ phim thii raan kaa fɛɛ', 'Grandpa likes reading the newspaper at the coffee shop.'],
