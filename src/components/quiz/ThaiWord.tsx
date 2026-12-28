@@ -1,7 +1,7 @@
 import { Fragment, useContext, useMemo, type ReactNode } from 'react';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { explainTones } from '../../lib/tone';
-import { examplePieces, sentenceSounds, tappablePieces } from '../../lib/word-lookup';
+import { sentenceSounds } from '../../lib/word-lookup';
 import type { ToneSentencePiece } from '../../lib/tone-sentences';
 import type { ExampleSentence, Word } from '../../types/word';
 import { TONE_LABEL, TONE_STYLE } from './tone-style';
@@ -9,6 +9,7 @@ import { TonedRomanization } from './TonedRomanization';
 import { TonesHidden } from './tones-hidden';
 import { useSentenceTones } from './use-sentence-tones';
 import { useWordLookup } from './use-word-lookup';
+import { useTappablePieces } from './use-tappable-pieces';
 import { canBreak, THAI_BREAK } from '../../lib/thai-break';
 import { splitSentences } from '../../lib/sentence-ends';
 
@@ -183,15 +184,6 @@ export function AskedSentence({ pieces, current, english, onOpen }: { pieces: To
         </Fragment>
       ))}
     </>
-  );
-}
-
-function useTappablePieces(text: string, english: string, headword?: Word) {
-  const split = useSentenceTones();
-  const lookup = useWordLookup();
-  return useMemo(
-    () => (headword ? examplePieces({ thai: text, english }, headword, split, lookup) : tappablePieces(split(text), lookup, english)),
-    [split, lookup, text, english, headword]
   );
 }
 

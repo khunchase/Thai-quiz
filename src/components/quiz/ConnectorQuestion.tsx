@@ -6,6 +6,7 @@ import { CONNECTOR_GROUP_LABELS, CONNECTOR_INFO, fillBlank } from '../../data/co
 import { CONNECTOR_NOTES } from '../../data/connector-usage';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
+import { SentenceExplained } from './SentenceExplained';
 import { AnswerRow } from './AnswerRow';
 import { answerState } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
@@ -167,6 +168,8 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
         </UnderAnswers>
         {answered && note && <p className="mt-1 rounded-lg bg-app-card px-4 py-3 text-[15px] leading-6"><WithThai text={note} thaiFont={thaiFont} onOpen={openWord} /></p>}
       </div>
+
+      {answered && <SentenceExplained text={fillBlank(sentence, word)} english={english} headword={word} onOpen={openWord} />}
 
       {detailWord && (
         <WordDetailPopup

@@ -8,6 +8,7 @@ import { scoreId } from '../../lib/grammar-points';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton, SecondaryButton } from '../ui/Button';
 import { CheckIcon, CloseIcon } from '../ui/icons';
+import { SentenceExplained } from './SentenceExplained';
 import { SkipButton } from './SolvedButton';
 import { ANSWER_STYLE, RESULT_PILL } from './answer-style';
 import { ExerciseLayout, ExerciseTools, type ExerciseFrame } from './ExerciseLayout';
@@ -370,6 +371,7 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
         </div>
       )}
 
+      {answered && <SentenceExplained text={fullThai} english={sentence.english} onOpen={setPeek} />}
       {answered && sentence.grammar && <GrammarNote grammar={sentence.grammar} thaiFont={thaiFont} onOpen={setPeek} />}
       {answered && use && useWord && (
         <WordUseNote
