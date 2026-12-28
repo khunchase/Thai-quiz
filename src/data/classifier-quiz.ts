@@ -74,14 +74,17 @@ const ALSO_FOR: Record<string, string[]> = {
 
 const also = (classifiers: string, ids: string) => ids.split(' ').map((id) => [id, classifiers.split(' ')] as const);
 
-/** Said for one noun. */
-const ALSO_FOR_NOUN: Record<string, string[]> = Object.fromEntries([
+/** Said for one noun, which can be in more than one line. */
+const ALSO_FOR_NOUN: Record<string, string[]> = {};
+for (const [id, classifiers] of [
   ...also('เชือก', 'animal-elephant'),
   ...also('ตน', 'school-ghost'),
   ...also('ชุด', 'household-sofa'),
   ...also('เครื่อง', 'house-elevator place-escalator tech-cctv'),
 
   ...also('ใบ ลูก', 'food-egg'),
+  ...also('ลูก', 'household-pillow household-pot household-bucket food-can'),
+  ...also('แผ่น', 'clothing-mask'),
   ...also('ใบ', 'food-fried-egg household-rice-cooker household-cutting-board clothing-mask household-cabinet school-paper school-map'),
   ...also('ลูก', 'tech-battery house-dry-battery household-kettle'),
   ...also('แผ่น', 'health-prescription shopping-banknote shopping-receipt shopping-bill tech-picture transport-ticket transport-plane-ticket shop-label shop-tax-invoice shop-slip office-queue-ticket work-form money-invoice shop-small-notes shop-banknote-spoken'),
@@ -121,7 +124,9 @@ const ALSO_FOR_NOUN: Record<string, string[]> = Object.fromEntries([
   ...also('แท่ง', 'school-pen'),
   ...also('มาตรา ข้อ', 'work-law'),
   ...also('ข้อ', 'school-test-paper'),
-]);
+]) {
+  ALSO_FOR_NOUN[id] = [...(ALSO_FOR_NOUN[id] ?? []), ...classifiers];
+}
 
 /** Not asked: hard to count, or counted another way more often. */
 const NOT_ASKED = new Set(
@@ -141,7 +146,7 @@ const COUNTS_ITSELF = new Set(
 /** Small things, which people often count with อัน or ชิ้น when they don't stop to think. */
 const SMALL_THINGS = new Set('อัน ใบ ลูก ชิ้น เล่ม คู่ ฟอง เส้น แผ่น ดอก เม็ด ก้อน ผืน ชุด วง ด้าม บาน ดวง มวน ไม้ หัว ฉบับ องค์ เครื่อง'.split(' '));
 const SMALL_KHAN = new Set(['clothing-umbrella', 'household-spoon', 'household-fork']);
-const SMALL_TUA = /^(clothing|household|tech|house|transport-life|school-alphabet)/;
+const SMALL_TUA = /^(clothing|household|tech|house|transport-life|school-alphabet|work-desk)/;
 
 export interface Counted {
   id: string;

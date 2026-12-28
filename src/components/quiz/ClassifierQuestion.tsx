@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { QuizQuestion, Grade } from '../../types/quiz';
 import type { Word } from '../../types/word';
 import { COUNTED_BY, alsoCounts } from '../../data/classifier-quiz';
+import { KOREAN_NOTES, koreanPhrase } from '../../data/classifier-korean';
 import { CLASSIFIERS } from '../../data/classifiers';
 import { NUMBER_SOUNDS, checkClassifier, othersCounted, type ClassifierVerdict } from '../../lib/classifier-quiz';
 import { isPaused, pauseQuestions } from '../../lib/question-pause';
@@ -45,6 +46,7 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
 
   const right = given?.verdict === 'right' || given?.verdict === 'also';
   const phrase = `${noun.thai}${number}${classifier.thai}`;
+  const korean = koreanPhrase(noun.id, number);
   const by = COUNTED_BY[classifier.thai];
   const alternatives = alsoCounts(noun, classifier.thai);
   const mixedUp = given?.verdict === 'wrong' && given.answer ? CLASSIFIERS[given.answer] : undefined;
@@ -111,7 +113,12 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
           <div className="mt-1 text-txt-secondary">
             {noun.pronunciation ?? noun.romanization} {NUMBER_SOUNDS[number]} {given ? classifier.pronunciation : '…'}
           </div>
-          <div className="mt-1 text-lg font-semibold text-balance">
+          {korean && (
+            <div lang="ko" className="mt-2 text-xl font-semibold text-balance break-keep">
+              {korean}
+            </div>
+          )}
+          <div className={korean ? 'mt-0.5 text-[15px] text-txt-secondary text-balance' : 'mt-1 text-lg font-semibold text-balance'}>
             {noun.english}
             {by && <span className="font-normal text-txt-secondary"> · {by}</span>}
           </div>
@@ -195,6 +202,9 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
           <div className="flex flex-col gap-1 leading-relaxed">
             <p>
               <WithThai text={`${classifier.thai} counts ${classifier.usedFor}.`} thaiFont={thaiFont} />
+            </p>
+            <p>
+              <WithThai text={`${classifier.thai} = ${KOREAN_NOTES[classifier.thai]}`} thaiFont={thaiFont} />
             </p>
             {mixedUp && (
               <p className="text-txt-secondary">
