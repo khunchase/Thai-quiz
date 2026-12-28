@@ -3,12 +3,14 @@ import { createPortal } from 'react-dom';
 import type { QuizQuestion, Grade } from '../../types/quiz';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { closestOrder, isCorrectOrder } from '../../data/word-order';
+import { misplacedNote, wordUseIn, type WordUse } from '../../data/word-uses';
 import { scoreId } from '../../lib/grammar-points';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton, SecondaryButton } from '../ui/Button';
 import { CheckIcon, CloseIcon } from '../ui/icons';
 import { ANSWER_STYLE, RESULT_PILL } from './answer-style';
 import { ExerciseLayout, ExerciseTools, type ExerciseFrame } from './ExerciseLayout';
+import { ExampleLine } from './ItemSheet';
 import { WordPopup } from './WordBreakdown';
 import { useWordLookup } from './use-word-lookup';
 import { ToneColoredThai, WithThai } from './ThaiWord';
@@ -188,6 +190,7 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
     onAnswered(GRADE_GIVE_UP, false);
   }
 
+  const use = wordUseIn(sentence.chunks);
   const blockBase = `${thaiFont} text-[28px] font-medium min-h-14 min-w-12 px-3 py-1.5 rounded-lg border leading-normal select-none`;
   const handlers = (block: number, from: 'answer' | 'bank') => ({
     onPointerDown: (e: ReactPointerEvent<HTMLElement>) => onPointerDown(e, block, from),
@@ -351,6 +354,15 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
       )}
 
       {answered && sentence.grammar && <GrammarNote grammar={sentence.grammar} thaiFont={thaiFont} />}
+      {answered && use && (
+        <WordUseNote
+          use={use}
+          word={lookup(use.thai)}
+          misplaced={result === 'wrong' ? misplacedNote(use, built) : undefined}
+          thaiFont={thaiFont}
+          onOpen={setPeek}
+        />
+      )}
 
       {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
 
@@ -398,6 +410,40 @@ function GrammarNote({ grammar, thaiFont }: { grammar: { pattern: string; note: 
   );
 }
 
+/** After answering: what ไป or มา does in this sentence, with an example of its own. */
+function WordUseNote({
+  use,
+  word,
+  misplaced,
+  thaiFont,
+  onOpen,
+}: {
+  use: WordUse;
+  word: Word;
+  misplaced?: string;
+  thaiFont: string;
+  onOpen: (word: Word) => void;
+}) {
+  return (
+    <div className="rounded-lg border border-transparent light:border-border bg-app-card px-4 pt-3 pb-1 flex flex-col gap-2">
+      <div className="text-base font-semibold">
+        What <WithThai text={use.thai} thaiFont={thaiFont} /> means here
+      </div>
+      {[misplaced, use.note].map(
+        (text) =>
+          text && (
+            <p key={text} className="text-txt-secondary text-[15px] leading-relaxed">
+              <WithThai text={text} thaiFont={thaiFont} />
+            </p>
+          )
+      )}
+      <ul className="-mx-3 border-t border-border">
+        <ExampleLine word={word} example={use.example} onOpen={onOpen} />
+      </ul>
+    </div>
+  );
+}
+
 /** One hint, hidden until tapped so the learner takes only as much help as they need. */
 function Hint({ title, shown, onShow, children }: { title: string; shown: boolean; onShow: () => void; children: ReactNode }) {
   return (
@@ -439,6 +485,7 @@ function OrderHints({
   const show = (k: string) => setShown((s) => new Set(s).add(k));
   const is = (k: string) => answered || shown.has(k);
   const order = blockOrder.length ? blockOrder : sentence.chunks.map((_, i) => i);
+  const use = wordUseIn(sentence.chunks);
   const seen = new Set<string>();
   const words = order.map((i) => sentence.chunks[i]).filter((c) => !seen.has(c) && seen.add(c));
 
@@ -451,19 +498,20 @@ function OrderHints({
         <div className="flex flex-col divide-y divide-border">
           {words.map((chunk) => {
             const w = lookup(chunk);
+            const meaning = use?.thai === chunk ? `here: ${use.meaning}` : null;
             return (
               <div key={chunk} className="flex items-center gap-3 py-2">
                 <span className={`${thaiFont} shrink-0 min-w-16 text-2xl leading-normal font-medium`}>{colored(chunk)}</span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-base font-medium">
-                    {w.english ? (
+                    {meaning ?? (w.english ? (
                       <>
                         <PosTag thai={chunk} english={w.english} className="text-[0.85em] mr-1" />
                         {w.english}
                       </>
                     ) : (
                       <span className="text-txt-secondary font-normal">grammar word</span>
-                    )}
+                    ))}
                   </span>
                   <span className="block text-txt-secondary text-sm">{w.pronunciation ?? w.romanization}</span>
                 </span>
