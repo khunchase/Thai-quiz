@@ -252,7 +252,7 @@ export function TappablePieces({ text, english, headword, onOpen }: TappableSent
  * One word of a sentence, as a button. Not a <button>: that's a box, which would change where the Thai wraps.
  * It needs no padding: the Thai fonts already make it as tall as the line.
  */
-function SentenceWord({ onOpen, className = '', children }: { onOpen: () => void; className?: string; children: ReactNode }) {
+export function SentenceWord({ onOpen, className = '', children }: { onOpen: () => void; className?: string; children: ReactNode }) {
   return (
     <span
       role="button"

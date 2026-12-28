@@ -17,7 +17,7 @@ import { AudioButton } from './AudioButton';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { WordHead } from './ItemSheet';
 import { fitThai } from './thai-size';
-import { ToneColoredThai, WithThai } from './ThaiWord';
+import { SentenceWord, ToneColoredThai, WithThai } from './ThaiWord';
 import { WordPopup } from './WordBreakdown';
 import { SectionRow, WordSection } from './WordSection';
 
@@ -47,6 +47,9 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
 
   const right = given?.verdict === 'right' || given?.verdict === 'also';
   const phrase = `${noun.thai}${number}${classifier.thai}`;
+  /** The classifier's own card, which has an example; one that's also an everyday word (ลูก, child) has none. */
+  const classifierCard = words.find((w) => w.id.startsWith('clf-') && w.thai === classifier.thai) ?? question.word;
+  const numberCard = words.find((w) => w.thai === number);
   const korean = koreanPhrase(noun.id, number);
   const by = COUNTED_BY[classifier.thai];
   const alternatives = alsoCounts(noun, classifier.thai);
@@ -101,14 +104,25 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
       <div className={typing ? 'min-h-64 flex flex-col' : 'contents'}>
         <WordStage label={typing ? 'Type the word that counts it' : 'Which word counts it?'}>
           <div lang="th" className={`${thaiFont} text-[clamp(32px,9.5vw,44px)] leading-[1.5] font-medium text-balance`}>
-            <ToneColoredThai text={noun.thai} pronunciation={noun.pronunciation} />{' '}
-            <ToneColoredThai text={number} pronunciation={NUMBER_SOUNDS[number]} />{' '}
             {given ? (
-              <span className="underline decoration-2 underline-offset-[10px]">
-                <ToneColoredThai text={classifier.thai} pronunciation={classifier.pronunciation} />
-              </span>
+              <>
+                <SentenceWord onOpen={() => setOpened(noun)}>
+                  <ToneColoredThai text={noun.thai} pronunciation={noun.pronunciation} />
+                </SentenceWord>{' '}
+                <SentenceWord onOpen={() => numberCard && setOpened(numberCard)}>
+                  <ToneColoredThai text={number} pronunciation={NUMBER_SOUNDS[number]} />
+                </SentenceWord>{' '}
+                <SentenceWord onOpen={() => setOpened(classifierCard)} className="underline decoration-2 underline-offset-[10px]">
+                  <ToneColoredThai text={classifier.thai} pronunciation={classifier.pronunciation} />
+                </SentenceWord>
+              </>
             ) : (
-              <span role="img" aria-label="blank" className="inline-block w-14 border-b-2 border-edge" />
+              // Not to be tapped yet: the noun's card names its classifier.
+              <>
+                <ToneColoredThai text={noun.thai} pronunciation={noun.pronunciation} />{' '}
+                <ToneColoredThai text={number} pronunciation={NUMBER_SOUNDS[number]} />{' '}
+                <span role="img" aria-label="blank" className="inline-block w-14 border-b-2 border-edge" />
+              </>
             )}
           </div>
           <div className="mt-1 text-txt-secondary">

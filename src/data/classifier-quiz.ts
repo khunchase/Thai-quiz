@@ -62,12 +62,8 @@ const ALSO_FOR: Record<string, string[]> = {
   คน: ['ท่าน'],
   แก้ว: ['ถ้วย'],
   ชาม: ['ถ้วย'],
-  ลูก: ['ผล'],
   เครื่อง: ['ตัว'],
   แห่ง: ['ที่'],
-  ข้อ: ['ประการ', 'อย่าง', 'เรื่อง'],
-  ฉบับ: ['ใบ', 'ชุด', 'แผ่น'],
-  สาย: ['เส้น'],
   ชุด: ['ตัว'],
   รูป: ['องค์'],
 };
@@ -77,6 +73,12 @@ const also = (classifiers: string, ids: string) => ids.split(' ').map((id) => [i
 /** Said for one noun, which can be in more than one line. */
 const ALSO_FOR_NOUN: Record<string, string[]> = {};
 for (const [id, classifiers] of [
+  ...also('ผล', 'food-fruit food-mango food-banana food-lime food-coconut food-pineapple food-watermelon food-orange-fruit food-durian food-tomato food-cucumber food-papaya'),
+  ...also('ประการ อย่าง', 'school-problem school-issue school-reason school-advantage school-disadvantage school-condition school-fact work-mistake work-qualifications'),
+  ...also('เรื่อง', 'school-problem school-issue school-agreement school-proposal school-fact work-mistake'),
+  ...also('ใบ ชุด แผ่น', 'school-test-paper work-document work-contract work-resume house-lease office-marriage-registration work-document-copy'),
+  ...also('เล่ม', 'tech-newspaper'),
+  ...also('เส้น', 'places-road transport-highway transport-expressway'),
   ...also('เชือก', 'animal-elephant'),
   ...also('ตน', 'school-ghost'),
   ...also('ชุด', 'household-sofa'),
