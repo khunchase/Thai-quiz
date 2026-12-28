@@ -69,6 +69,7 @@ export function ItemSheet({ word, progressId = word.id, open, onOpenChange, answ
   const reviewState = useProgressStore((s) => s.reviewStates[progressId]);
   const peekRef = useRef<HTMLDivElement>(null);
   const safeAreaRef = useRef<HTMLDivElement>(null);
+  const isOpen = useRef(open);
   const sheetRef = useCardFocus(word.id, () => onOpenChange(false), open);
   /** When this screen appeared or one of its buttons was last pressed. */
   const pressedAt = useRef(-Infinity);
@@ -104,13 +105,11 @@ export function ItemSheet({ word, progressId = word.id, open, onOpenChange, answ
     const peek = peekRef.current;
     const safeArea = safeAreaRef.current;
     if (!sheet || !peek || !safeArea) return;
-    let first = true;
     const measure = () => {
       const next = Math.max(0, sheet.offsetHeight - peek.offsetHeight - safeArea.offsetHeight);
       setTravel(next);
-      // Start collapsed without animating up from the open position.
-      if (first) y.jump(next);
-      first = false;
+      // Collapsed, it goes straight there: at the start, and when the keyboard changes how tall it is.
+      if (!isOpen.current) y.jump(next);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -119,6 +118,7 @@ export function ItemSheet({ word, progressId = word.id, open, onOpenChange, answ
   }, [y, sheetRef]);
 
   useEffect(() => {
+    isOpen.current = open;
     const controls = animate(y, open ? 0 : travel, reducedMotion ? { duration: 0 } : SPRING);
     return () => controls.stop();
   }, [open, travel, y, reducedMotion]);
@@ -141,7 +141,8 @@ export function ItemSheet({ word, progressId = word.id, open, onOpenChange, answ
         className={`outline-none! absolute inset-x-0 bottom-0 z-30 h-[85%] flex flex-col border-t transition-colors ${
           open
             ? 'rounded-t-3xl border-border bg-app-card'
-            : 'border-transparent bg-app-bg light:border-border light:bg-app-card'
+            : // Out of the way of what's typed in, which has a Check of its own.
+              'in-data-keyboard:invisible border-transparent bg-app-bg light:border-border light:bg-app-card'
         }`}
       >
         {!open && (

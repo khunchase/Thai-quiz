@@ -102,7 +102,7 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
       playDisabled={!given}
     >
       {/* While typing, the card doesn't fill the screen, so the box below stays above the phone's keyboard. */}
-      <div className={typing ? 'min-h-64 flex flex-col' : 'contents'}>
+      <div className={typing ? 'min-h-64 in-data-keyboard:min-h-52 flex flex-col' : 'contents'}>
         <WordStage label={typing ? 'Type the word that counts it' : 'Which word counts it?'}>
           <div lang="th" className={`${thaiFont} text-[clamp(32px,9.5vw,44px)] leading-[1.5] font-medium text-balance`}>
             <SentenceWord onOpen={() => setOpened(noun)}>
@@ -119,8 +119,8 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
               <span role="img" aria-label="blank" className="inline-block w-14 border-b-2 border-edge" />
             )}
           </div>
-          {/* Only the Thai until it's answered. The rest keeps its room, so nothing moves when it's shown. */}
-          <div className={given ? '' : 'invisible'}>
+          {/* Only the Thai until it's answered. The rest keeps its room, so nothing moves when it's shown, unless the keyboard needs it. */}
+          <div className={given ? '' : 'invisible in-data-keyboard:hidden'}>
             <div className="mt-1 text-txt-secondary">
               {noun.pronunciation ?? noun.romanization} {NUMBER_SOUNDS[number]} {classifier.pronunciation}
             </div>
@@ -170,7 +170,7 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
                 placeholder="พิมพ์ภาษาไทย"
                 className={`${thaiFont} flex-1 min-w-0 h-full rounded-[inherit] bg-transparent px-4 text-2xl outline-none!`}
               />
-              {/* The phone's keyboard covers the Check below, so there's one here too while typing. */}
+              {/* The Check below makes way for the phone's keyboard, so there's one here too while typing. */}
               {value.trim() && (
                 <button type="button" onClick={submit} className="h-11 mr-1.5 px-4 shrink-0 rounded-xl bg-app-surface font-semibold">
                   Check

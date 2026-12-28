@@ -5,6 +5,9 @@ import '@fontsource/sarabun/thai-500.css'
 import '@fontsource/sarabun/thai-600.css'
 import './index.css'
 import App from './App.tsx'
+import { followKeyboard } from './lib/keyboard'
+
+followKeyboard()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

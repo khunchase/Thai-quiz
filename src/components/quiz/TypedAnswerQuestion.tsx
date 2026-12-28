@@ -96,7 +96,7 @@ export function TypedAnswerQuestion({ question, onAnswered, onCantType, ...frame
       playDisabled={!result}
     >
       {/* The card doesn't fill the screen here, so the box below stays above the phone's keyboard. */}
-      <div className={result ? '' : 'min-h-64 flex flex-col'}>
+      <div className={result ? '' : 'min-h-64 in-data-keyboard:min-h-52 flex flex-col'}>
         <WordStage label={spoken ? 'Say it in Thai' : 'Type it in Thai'} hideTools={!!result}>
           <StageMeaning text={word.english} />
         </WordStage>
@@ -124,7 +124,7 @@ export function TypedAnswerQuestion({ question, onAnswered, onCantType, ...frame
             placeholder={spoken ? 'ภาษาไทย' : 'พิมพ์ภาษาไทย'}
             className={`${thaiFont} flex-1 min-w-0 h-full rounded-[inherit] bg-transparent px-4 text-2xl outline-none!`}
           />
-          {/* The phone's keyboard covers the Check below, so there's one here too while typing. */}
+          {/* The Check below makes way for the phone's keyboard, so there's one here too while typing. */}
           {value.trim() ? (
             <button type="button" onClick={submit} className="h-11 mr-1.5 px-4 shrink-0 rounded-xl bg-app-surface font-semibold">
               Check
