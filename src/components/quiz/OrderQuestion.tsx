@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import type { QuizQuestion, Grade } from '../../types/quiz';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { closestOrder, isCorrectOrder } from '../../data/word-order';
-import { misplacedNote, wordUseIn, type WordUse } from '../../data/word-uses';
+import { joinIdiom, mistakeNote, wordUseIn, type WordUse } from '../../data/word-uses';
 import { scoreId } from '../../lib/grammar-points';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton, SecondaryButton } from '../ui/Button';
@@ -15,6 +15,7 @@ import { WordPopup } from './WordBreakdown';
 import { useWordLookup } from './use-word-lookup';
 import { ToneColoredThai, WithThai } from './ThaiWord';
 import type { Word } from '../../types/word';
+import { relatedCard } from '../../lib/related-words';
 import type { OrderSentence } from '../../data/word-order';
 import { PosTag } from './PosTag';
 
@@ -191,6 +192,8 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
   }
 
   const use = wordUseIn(sentence.chunks);
+  // An idiom has a card of its own only here: as a word everywhere, it would be cut out of ก็ + ได้งาน "then got a job" too.
+  const useWord = use && (use.idiom ? relatedCard([use.thai, use.idiom.pronunciation, use.meaning], []) : lookup(use.thai));
   const blockBase = `${thaiFont} text-[28px] font-medium min-h-14 min-w-12 px-3 py-1.5 rounded-lg border leading-normal select-none`;
   const handlers = (block: number, from: 'answer' | 'bank') => ({
     onPointerDown: (e: ReactPointerEvent<HTMLElement>) => onPointerDown(e, block, from),
@@ -332,14 +335,19 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
           {result !== 'right' && <div className="text-lg font-semibold">The answer is</div>}
           {result !== 'right' && (
             <div className="flex flex-wrap justify-center gap-2 mt-1">
-              {sentence.chunks.map((chunk, i) => (
+              {joinIdiom(sentence.chunks, use).map((blocks, i) => (
                 <button
                   key={i}
                   type="button"
-                  onClick={() => setPeek(lookup(chunk))}
+                  onClick={() => setPeek(useWord && blocks.length > 1 ? useWord : lookup(blocks[0]))}
                   className={`${blockBase} light:bg-app-card border-edge text-txt-primary active:scale-95`}
                 >
-                  {colored(chunk)}
+                  {/* An idiom's blocks share a box, with a line where they meet. */}
+                  {blocks.map((chunk, j) => (
+                    <span key={j} className={j > 0 ? 'ml-2 pl-2 border-l border-dashed border-edge' : ''}>
+                      {colored(chunk)}
+                    </span>
+                  ))}
                 </button>
               ))}
             </div>
@@ -354,11 +362,11 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
       )}
 
       {answered && sentence.grammar && <GrammarNote grammar={sentence.grammar} thaiFont={thaiFont} />}
-      {answered && use && (
+      {answered && use && useWord && (
         <WordUseNote
           use={use}
-          word={lookup(use.thai)}
-          misplaced={result === 'wrong' ? misplacedNote(use, built) : undefined}
+          word={useWord}
+          mistake={result === 'wrong' ? mistakeNote(sentence.chunks, built) : undefined}
           thaiFont={thaiFont}
           onOpen={setPeek}
         />
@@ -410,26 +418,34 @@ function GrammarNote({ grammar, thaiFont }: { grammar: { pattern: string; note: 
   );
 }
 
-/** After answering: what ไป or มา does in this sentence, with an example of its own. */
+/** After answering: what a word like ไป, or an idiom, does in this sentence, with examples of its own. */
 function WordUseNote({
   use,
   word,
-  misplaced,
+  mistake,
   thaiFont,
   onOpen,
 }: {
   use: WordUse;
   word: Word;
-  misplaced?: string;
+  mistake?: string;
   thaiFont: string;
   onOpen: (word: Word) => void;
 }) {
   return (
     <div className="rounded-lg border border-transparent light:border-border bg-app-card px-4 pt-3 pb-1 flex flex-col gap-2">
       <div className="text-base font-semibold">
-        What <WithThai text={use.thai} thaiFont={thaiFont} /> means here
+        {use.idiom ? (
+          <>
+            Idiom: <WithThai text={use.thai} thaiFont={thaiFont} /> · {use.meaning}
+          </>
+        ) : (
+          <>
+            What <WithThai text={use.thai} thaiFont={thaiFont} /> means here
+          </>
+        )}
       </div>
-      {[misplaced, use.note].map(
+      {[mistake, use.note].map(
         (text) =>
           text && (
             <p key={text} className="text-txt-secondary text-[15px] leading-relaxed">
@@ -437,8 +453,10 @@ function WordUseNote({
             </p>
           )
       )}
-      <ul className="-mx-3 border-t border-border">
-        <ExampleLine word={word} example={use.example} onOpen={onOpen} />
+      <ul className="-mx-3 border-t border-border divide-y divide-border">
+        {use.examples.map((example) => (
+          <ExampleLine key={example.thai} word={word} example={example} onOpen={onOpen} />
+        ))}
       </ul>
     </div>
   );
