@@ -72,6 +72,11 @@ account or backend required.
   one (ไข่ ฟอง or ใบ), each counts as right, and a typed อัน or ชิ้น for a small
   thing gets a free second try. Once four are known, some questions are whole
   phrases to put in order.
+- **Already solved** — under every question until it's answered. It keeps that
+  kind of question about that word away for 7 days, on all your devices, and
+  puts another in its place. Other kinds still ask the word, and nothing is
+  counted. For Order, connecting words, tones, replies and stories only that
+  sentence or question is hidden. **Undo** shows for a few seconds.
 - **Practice** — one Continue button that decides what to ask. The first
   Continue of the day plays today's set: 20 questions mixing multiple choice,
   word in context (fill the blank in an example sentence), typed answers,

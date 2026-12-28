@@ -8,6 +8,7 @@ import { scoreId } from '../../lib/grammar-points';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton, SecondaryButton } from '../ui/Button';
 import { CheckIcon, CloseIcon } from '../ui/icons';
+import { SolvedButton } from './SolvedButton';
 import { ANSWER_STYLE, RESULT_PILL } from './answer-style';
 import { ExerciseLayout, ExerciseTools, type ExerciseFrame } from './ExerciseLayout';
 import { ExampleLine } from './ItemSheet';
@@ -318,9 +319,10 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
         </div>
       )}
 
-      {!answered && placed.length > 0 && (
-        <div className="flex justify-center">
-          <GhostButton onClick={() => setPlaced([])}>Clear</GhostButton>
+      {!answered && (
+        <div className="flex justify-center gap-x-2">
+          <SolvedButton />
+          {placed.length > 0 && <GhostButton onClick={() => setPlaced([])}>Clear</GhostButton>}
         </div>
       )}
 

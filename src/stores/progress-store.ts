@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import type { ReviewState, DailyLogEntry } from '../types/progress';
 import type { Grade } from '../types/quiz';
 import { createInitialReviewState, scheduleNextReview, type ScheduleOptions } from '../lib/srs';
+import { markSolved } from '../lib/solved';
 import { foldMergedWords } from '../lib/merged-words';
 import { todayKey, daysBetweenKeys } from '../lib/date-utils';
 import { keepLatestMistakes, logFirstTry, takeBackFirstTry, type FirstTry } from '../lib/mistakes';
@@ -81,6 +82,8 @@ interface ProgressStore {
    * touching the streak. Only call it along with an answer: any write saves and syncs the whole store.
    */
   addPracticeSeconds: (seconds: number, waiting?: SecondsByDay) => void;
+  /** Keeps these (`solvedKeys`) away for a week, or lets them back in. No answer is counted. */
+  setSolved: (keys: string[], solved: boolean) => void;
   resetProgress: () => void;
   hydrate: (data: {
     reviewStates: Record<string, ReviewState>;
@@ -191,6 +194,8 @@ export const useProgressStore = create<ProgressStore>()(
           return { dailyLog };
         });
       },
+
+      setSolved: (keys, solved) => set((state) => ({ reviewStates: markSolved(state.reviewStates, keys, solved) })),
 
       resetProgress: () => {
         clearWaitingTime();

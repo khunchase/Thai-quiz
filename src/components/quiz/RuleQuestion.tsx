@@ -7,6 +7,7 @@ import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../
 import { useAllWords } from '../../stores/deck-store';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
+import { SolvedButton } from './SolvedButton';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { WordDetails } from './ItemSheet';
 import { StringBox } from './StringBox';
@@ -112,7 +113,10 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
         <TonePicker onPick={choose} answer={done ? rule.tone : undefined} picked={pick} />
         {!done && (
           <UnderAnswers>
-            <GhostButton onClick={giveUp}>I don't know</GhostButton>
+            <div className="flex flex-wrap justify-center gap-x-2">
+              <GhostButton onClick={giveUp}>I don't know</GhostButton>
+              <SolvedButton />
+            </div>
           </UnderAnswers>
         )}
       </div>

@@ -7,8 +7,10 @@ import { orderPicker, weakestPoints } from './grammar-points';
 import { isExamWord, sentenceWords } from './learner-level';
 import { DRILLS, type PracticeMode } from './practice-modes';
 import { ROUND_SIZE, baseId, openWithAnother, type RoundOptions } from './practice-round';
-import { buildOrderQuestion, buildQuestions, listeningQuizWords, typingQuizWords, wordsToType } from './quiz-generator';
+import { LISTEN_ITEM_PREFIX, buildOrderQuestion, buildQuestions, listeningQuizWords, typingQuizWords, wordsToType } from './quiz-generator';
 import { shuffle } from './shuffle';
+import { hasOpenSentence } from './seen-sentences';
+import { isSolved } from './solved';
 import { isFullyLearned } from './srs';
 import { contextSentences } from './word-questions';
 
@@ -122,11 +124,12 @@ export function buildWorkOnRound(options: RoundOptions, dailyLog: DailyLog): Qui
 
   type WordType = Exclude<QuestionType, 'order'>;
   function typesFor(word: Word): WordType[] {
-    if (CONNECTOR_INFO[word.id]) return ['connector'];
-    const types: WordType[] = ['multiple-choice'];
-    if (contextSentences(word).length) types.push('context');
+    if (CONNECTOR_INFO[word.id]) return hasOpenSentence(word, reviewStates, now) ? ['connector'] : [];
+    const open = (type: WordType, prefix = '') => !isSolved(type, prefix + word.id, reviewStates, now);
+    const types: WordType[] = open('multiple-choice') ? ['multiple-choice'] : [];
+    if (contextSentences(word).length && open('context')) types.push('context');
     if (typeable.has(word.id)) types.push('typed');
-    if (listening) types.push('listening');
+    if (listening && open('listening', LISTEN_ITEM_PREFIX)) types.push('listening');
     return types;
   }
 
@@ -134,6 +137,7 @@ export function buildWorkOnRound(options: RoundOptions, dailyLog: DailyLog): Qui
   const used = (type: WordType) => timesUsed.get(type) ?? 0;
   const asked = shuffle(toWorkOn.slice(0, ROUND_SIZE - orders.length)).flatMap((word) => {
     const type = shuffle(typesFor(word)).sort((a, b) => used(a) - used(b))[0];
+    if (!type) return [];
     timesUsed.set(type, used(type) + 1);
     const keyed = type === 'typed' ? typingQuizWords([word]) : type === 'listening' ? listeningQuizWords([word]) : [word];
     return buildQuestions(type, keyed, { allWords, reviewStates, direction });

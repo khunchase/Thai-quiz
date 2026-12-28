@@ -1,5 +1,6 @@
 import type { ReviewState } from '../types/progress';
 import type { Reading } from '../types/reading';
+import { solvedAt } from './solved';
 
 /** What the answer to a story's question is saved under. */
 export const readingScoreId = (reading: Reading, question: number) => `read:${reading.id}:${question + 1}`;
@@ -13,6 +14,7 @@ export function readingScore(reading: Reading, reviewStates: Record<string, Revi
 
 /** The first story with questions not answered yet; once all are read, the one read longest ago. */
 export function nextReading(readings: Reading[], reviewStates: Record<string, ReviewState>): Reading {
-  const readAt = (r: Reading) => Math.min(...r.questions.map((_, i) => reviewStates[readingScoreId(r, i)]?.lastReviewedAt ?? 0));
+  const doneAt = (id: string) => Math.max(reviewStates[id]?.lastReviewedAt ?? 0, solvedAt('reading', id, reviewStates));
+  const readAt = (r: Reading) => Math.min(...r.questions.map((_, i) => doneAt(readingScoreId(r, i))));
   return readings.reduce((best, r) => (readAt(r) < readAt(best) ? r : best));
 }

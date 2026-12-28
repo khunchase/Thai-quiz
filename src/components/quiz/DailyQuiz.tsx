@@ -5,8 +5,8 @@ import { isCard } from '../../lib/new-word-cards';
 import { baseId, spareQuestion } from '../../lib/practice-round';
 import { pauseQuestions, type PausableType } from '../../lib/question-pause';
 import { sayId } from '../../lib/quiz-generator';
-import { askedSentenceKey } from '../../lib/seen-sentences';
-import { hasThaiVoice } from '../../lib/speech';
+import { askedSentenceKey, solvedKeys } from '../../lib/seen-sentences';
+import { hasThaiVoice, stopSpeaking } from '../../lib/speech';
 import { GRADE_KNOWN, gradeForMultipleChoice } from '../../lib/srs';
 import { openDailySet } from '../../lib/use-daily-set';
 import { roundOptions } from '../../lib/use-learner';
@@ -22,6 +22,7 @@ import { AccentButton, GhostButton } from '../ui/Button';
 import { ProgressBar } from '../ui/ProgressBar';
 import type { MissedPairs } from './MatchQuestion';
 import { QuestionRenderer, type AnswerOptions } from './QuestionRenderer';
+import { SolvedNote } from './SolvedButton';
 
 interface Props {
   onExit: () => void;
@@ -34,6 +35,8 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
   const stored = useDailyStore((s) => s.session);
   /** Once answered, the store has moved on to the next question; this is the set as it was, shown until Next. */
   const [given, setGiven] = useState<{ session: DailySession; saved?: SavedAnswer } | null>(null);
+  /** The set before the last "Already solved", while it can be undone. */
+  const [beforeSolved, setBeforeSolved] = useState<DailySession | null>(null);
   const session = given?.session ?? stored;
   const words = useAllWords();
   const recordAnswer = useProgressStore((s) => s.recordAnswer);
@@ -48,6 +51,7 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
   const retrying = session.answered >= session.total;
 
   function countInSet(correct: boolean, missedWordIds: string[]) {
+    setBeforeSolved(null);
     markAnswer();
     useDailyStore.getState().answer(correct, missedWordIds);
     saveIfFinished();
@@ -62,12 +66,14 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
 
   /** Leaves this question and the set's others of its type unanswered; nothing is recorded for them. */
   function handleCantNow(type: PausableType) {
+    setBeforeSolved(null);
     pauseQuestions(type);
     useDailyStore.getState().skip(type);
     saveIfFinished();
   }
 
   function handleNext() {
+    setBeforeSolved(null);
     const onCard = isCard(question);
     if (onCard) markAnswer(false);
     useDailyStore.getState().passCards(onCard ? question.word.id : undefined);
@@ -76,18 +82,46 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
 
   /** "I know this" on a card: like a swipe in passing, it doesn't count as an answer. */
   function handleKnown() {
+    setBeforeSolved(null);
     const { id } = question.word;
     recordAnswer(id, GRADE_KNOWN, true, { countActivity: false, markedKnown: true });
     markAnswer();
-    const { reviewStates } = useProgressStore.getState();
-    const options = roundOptions(words, reviewStates, useSettingsStore.getState().settings, hasThaiVoice());
+    useDailyStore.getState().replaceKnown(id, findSpare());
+    saveOrStartOver();
+  }
+
+  function currentOptions() {
+    return roundOptions(words, useProgressStore.getState().reviewStates, useSettingsStore.getState().settings, hasThaiVoice());
+  }
+
+  function findSpare() {
+    const options = currentOptions();
     const inSet = session!.queue.flatMap((q) => q.pairs ?? [q.word]).map((w) => w.id);
     // The set's answered words aren't in its queue any more, but they're among the recent ones.
-    const spare = spareQuestion(options, [...(options.previousWordIds ?? []), ...inSet]);
-    useDailyStore.getState().replaceKnown(id, spare);
+    return spareQuestion(options, [...(options.previousWordIds ?? []), ...inSet]);
+  }
+
+  function saveOrStartOver() {
     // Every word so far was known, so there's no score to show yet.
-    if (!useDailyStore.getState().session?.total) openDailySet(words, options.examUnlocked);
+    if (!useDailyStore.getState().session?.total) openDailySet(words, currentOptions().examUnlocked);
     else saveIfFinished();
+  }
+
+  /** Keeps this question away for a week, with another in its place unless it was only being asked again. */
+  function handleSolved() {
+    stopSpeaking();
+    markAnswer(false);
+    useProgressStore.getState().setSolved(solvedKeys(question), true);
+    useDailyStore.getState().dropSolved(retrying ? undefined : findSpare());
+    setBeforeSolved(session);
+    saveOrStartOver();
+  }
+
+  function undoSolved() {
+    stopSpeaking();
+    useProgressStore.getState().setSolved(solvedKeys(beforeSolved!.queue[0]), false);
+    useDailyStore.getState().restore(beforeSolved!);
+    setBeforeSolved(null);
   }
 
   function handleAnswered(grade: Grade, correct: boolean, answer?: string, { spoken, ...options }: AnswerOptions = {}) {
@@ -119,21 +153,27 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
   return (
     <>
       <ProgressBar value={(session.answered / session.total) * 100} className="shrink-0 rounded-none! light:border-x-0 light:border-t-0 [&>div]:rounded-l-none" />
-      <QuestionRenderer
-        key={question.id}
-        question={question}
-        title="Today's set"
-        subtitle={retrying ? `Try again · ${session.queue.length} left` : `${session.answered + 1} of ${session.total}`}
-        onExit={onExit}
-        onNext={handleNext}
-        onAnswered={handleAnswered}
-        onPairsAnswered={handlePairs}
-        onCantNow={handleCantNow}
-        onKnown={handleKnown}
-        onMarkWord={(wordId, grade, correct) =>
-          recordAnswer(wordId, grade, correct, { countActivity: false, markedKnown: correct })
-        }
-      />
+      <div className="relative flex-1 min-h-0 flex flex-col">
+        {beforeSolved && (
+          <SolvedNote key={beforeSolved.queue[0].id} onUndo={undoSolved} onDone={() => setBeforeSolved(null)} />
+        )}
+        <QuestionRenderer
+          key={question.id}
+          question={question}
+          title="Today's set"
+          subtitle={retrying ? `Try again · ${session.queue.length} left` : `${session.answered + 1} of ${session.total}`}
+          onExit={onExit}
+          onNext={handleNext}
+          onAnswered={handleAnswered}
+          onPairsAnswered={handlePairs}
+          onCantNow={handleCantNow}
+          onKnown={handleKnown}
+          onSolved={handleSolved}
+          onMarkWord={(wordId, grade, correct) =>
+            recordAnswer(wordId, grade, correct, { countActivity: false, markedKnown: correct })
+          }
+        />
+      </div>
     </>
   );
 }

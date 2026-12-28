@@ -10,6 +10,7 @@ import { GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton, SecondaryButton } from '../ui/Button';
 import { CheckIcon, CloseIcon, EarIcon, MicIcon, PlayIcon } from '../ui/icons';
+import { SolvedButton } from './SolvedButton';
 import { RESULT_PILL } from './answer-style';
 import { ExerciseLayout, StageWord, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { Romanization } from './Romanization';
@@ -342,8 +343,9 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
       )}
 
       {!done && (
-        <div className="flex justify-center">
+        <div className="flex flex-wrap justify-center gap-x-2">
           <GhostButton onClick={() => setGaveUp(true)}>Can't speak now</GhostButton>
+          <SolvedButton />
         </div>
       )}
 

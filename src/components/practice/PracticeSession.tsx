@@ -11,10 +11,10 @@ import { firstTryOf, scoreId } from '../../lib/grammar-points';
 import { isExamWord, practicePool, sentenceWords } from '../../lib/learner-level';
 import { isCard, passCards, replaceQuestion } from '../../lib/new-word-cards';
 import { drillTitle, type DrillMode } from '../../lib/practice-modes';
-import { askedIds, baseId, buildRound, skipType, spareQuestion } from '../../lib/practice-round';
+import { askedIds, baseId, buildRound, skipSolved, skipType, spareQuestion } from '../../lib/practice-round';
 import { pauseQuestions, type PausableType } from '../../lib/question-pause';
 import { LISTEN_ITEM_PREFIX, TYPE_ITEM_PREFIX, generateQuiz, sayId } from '../../lib/quiz-generator';
-import { askedSentenceKey } from '../../lib/seen-sentences';
+import { askedSentenceKey, solvedKeys } from '../../lib/seen-sentences';
 import { hasThaiVoice, stopSpeaking } from '../../lib/speech';
 import { SPEAK_ITEM_PREFIX } from '../../lib/tone';
 import { isSetFinished } from '../../lib/use-daily-set';
@@ -27,6 +27,7 @@ import { displayedStreak, useProgressStore, type SavedAnswer } from '../../store
 import { useSettingsStore } from '../../stores/settings-store';
 import { DailyQuiz } from '../quiz/DailyQuiz';
 import { QuestionRenderer, type AnswerOptions } from '../quiz/QuestionRenderer';
+import { SolvedNote } from '../quiz/SolvedButton';
 import { AccentButton } from '../ui/Button';
 import { RoundCard } from './RoundCard';
 import { StreakNote } from './StreakNote';
@@ -79,6 +80,9 @@ export function PracticeSession({ mode, point, onExit }: Props) {
   const [missedIds, setMissedIds] = useState<string[]>([]);
   /** The answer to the question on screen, once it's given. */
   const [given, setGiven] = useState<SavedAnswer | null>(null);
+
+  /** The questions before the last "Already solved", while it can be undone. */
+  const [beforeSolved, setBeforeSolved] = useState<{ questions: QuizQuestion[]; index: number; total: number } | null>(null);
 
   const asking = stage === 'asking';
   /** The question on screen is this one of the round's, from 0. */
@@ -148,6 +152,7 @@ export function PracticeSession({ mode, point, onExit }: Props) {
   }
 
   function handleAnswered(grade: Grade, correct: boolean, answer?: string, { spoken, ...options }: AnswerOptions = {}) {
+    setBeforeSolved(null);
     const question = questions[index];
     // "Can't speak now" is no mistake, though it does bring the word back sooner.
     const cantSpeak = question.type === 'speak' && !answer;
@@ -162,6 +167,7 @@ export function PracticeSession({ mode, point, onExit }: Props) {
   }
 
   function handleNext() {
+    setBeforeSolved(null);
     const { reviewStates } = useProgressStore.getState();
     const next = [...questions.slice(0, index + 1), ...passCards(questions.slice(index + 1), reviewStates)];
     if (isCard(questions[index])) {
@@ -188,6 +194,7 @@ export function PracticeSession({ mode, point, onExit }: Props) {
 
   /** Leaves this question and the round's others of its type unanswered; nothing is recorded for them. */
   function handleCantNow(type: PausableType) {
+    setBeforeSolved(null);
     stopSpeaking();
     pauseQuestions(type);
     if (mode === type) {
@@ -199,11 +206,34 @@ export function PracticeSession({ mode, point, onExit }: Props) {
 
   /** "I know this" on a card: like a swipe in passing, it doesn't count as an answer. */
   function handleKnown() {
+    setBeforeSolved(null);
     const { id } = questions[index].word;
     recordAnswer(id, GRADE_KNOWN, true, { countActivity: false, markedKnown: true });
     markAnswer();
     const spare = spareQuestion(currentOptions(), questions.map((q) => q.word.id));
     goOn(replaceQuestion(questions, index, total, id, spare), index + 1);
+  }
+
+  /** Keeps this question away for a week. In a round another takes its place, unless it was only being asked again. */
+  function handleSolved() {
+    stopSpeaking();
+    markAnswer(false);
+    useProgressStore.getState().setSolved(solvedKeys(questions[index]), true);
+    setBeforeSolved({ questions, index, total });
+    const spare = inRounds && !retrying ? spareQuestion(currentOptions(), questions.map((q) => q.word.id)) : undefined;
+    const left = skipSolved(questions, index, total, spare);
+    if (inRounds || index < left.questions.length) goOn(left, index);
+    else play(nextQuestions(askedIds(questions)));
+  }
+
+  function undoSolved() {
+    const { questions, index, total } = beforeSolved!;
+    stopSpeaking();
+    useProgressStore.getState().setSolved(solvedKeys(questions[index]), false);
+    setQuestions(questions);
+    setIndex(index);
+    setTotal(total);
+    setBeforeSolved(null);
   }
 
   /** Carries on at `at` after the round changed, if anything is left there. */
@@ -243,7 +273,7 @@ export function PracticeSession({ mode, point, onExit }: Props) {
             <p className="mt-2 text-txt-secondary text-base">
               {nothingToType
                 ? "Typing asks words you've already met. Play a round of Continue first."
-                : 'Everything here is learned — come back when reviews are due.'}
+                : 'Everything here is learned or hidden for now — come back when reviews are due.'}
             </p>
             {answered > 0 && (
               <p className="mt-4 text-txt-secondary text-base">
@@ -265,20 +295,30 @@ export function PracticeSession({ mode, point, onExit }: Props) {
   const question = questions[index];
   const position = retrying ? `Try again · ${questions.length - index} left` : `${place + 1} / ${total}`;
   return (
-    <QuestionRenderer
-      key={question.id}
-      question={question}
-      title={inRounds ? 'Practice' : point ? GRAMMAR_POINTS[point].name : drillTitle(mode)}
-      subtitle={inRounds ? position : undefined}
-      onExit={onExit}
-      onNext={handleNext}
-      onAnswered={handleAnswered}
-      onCantNow={handleCantNow}
-      onKnown={handleKnown}
-      // Only swipes mark other words, so a correct one is a "known" swipe.
-      onMarkWord={(wordId, grade, correct) =>
-        recordAnswer(wordId, grade, correct, { countActivity: false, markedKnown: correct })
-      }
-    />
+    <div className="relative flex-1 min-h-0 flex flex-col">
+      {beforeSolved && (
+        <SolvedNote
+          key={beforeSolved.questions[beforeSolved.index].id}
+          onUndo={undoSolved}
+          onDone={() => setBeforeSolved(null)}
+        />
+      )}
+      <QuestionRenderer
+        key={question.id}
+        question={question}
+        title={inRounds ? 'Practice' : point ? GRAMMAR_POINTS[point].name : drillTitle(mode)}
+        subtitle={inRounds ? position : undefined}
+        onExit={onExit}
+        onNext={handleNext}
+        onAnswered={handleAnswered}
+        onCantNow={handleCantNow}
+        onKnown={handleKnown}
+        onSolved={handleSolved}
+        // Only swipes mark other words, so a correct one is a "known" swipe.
+        onMarkWord={(wordId, grade, correct) =>
+          recordAnswer(wordId, grade, correct, { countActivity: false, markedKnown: correct })
+        }
+      />
+    </div>
   );
 }

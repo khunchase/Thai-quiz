@@ -9,8 +9,9 @@ import { SPEAK_ITEM_PREFIX, toneQuizSyllables } from './tone';
 import { ruleQuizWords } from './tone-rules';
 import { toneQuizSentences, toneSentenceOf } from './tone-sentences';
 import { classQuizWords } from './letter-classes';
-import { nextConnectorSentence, rankKnownConnectors } from './seen-sentences';
+import { hasOpenSentence, nextConnectorSentence, rankKnownConnectors } from './seen-sentences';
 import { shuffle } from './shuffle';
+import { isSolved } from './solved';
 import { buildContextOptions, contextSentences, tooClose, typeableIds } from './word-questions';
 
 /** Prefix for listening progress, so knowing a word by ear is scheduled apart from knowing it on sight. */
@@ -181,7 +182,7 @@ export function buildQuestions(type: Exclude<QuestionType, 'order'>, sessionWord
   switch (type) {
     case 'connector':
       return sessionWords.map((word, index) => {
-        const sentence = nextConnectorSentence(word, reviewStates[word.id]);
+        const sentence = nextConnectorSentence(word, reviewStates);
         return {
           id: questionId(word, index),
           word,
@@ -292,7 +293,10 @@ export function generateQuiz(options: GenerateQuizOptions): QuizQuestion[] {
       pick ? [buildOrderQuestion(pick, `${pick.word.id}-${i}-${Date.now()}`)] : []
     );
   }
-  return buildQuestions(forceType, selectSessionWords({ ...options, words: quizWords(options) }), { allWords, reviewStates, direction });
+  const open = quizWords(options).filter((w) =>
+    forceType === 'connector' ? hasOpenSentence(w, reviewStates) : !isSolved(forceType, w.id, reviewStates)
+  );
+  return buildQuestions(forceType, selectSessionWords({ ...options, words: open }), { allWords, reviewStates, direction });
 }
 
 /** Block indexes in a random order that isn't already a right answer, so there's always something to do. */
@@ -351,7 +355,9 @@ export function typingStates(reviewStates: Record<string, ReviewState>, now = Da
  */
 export function wordsToType(words: Word[], reviewStates: Record<string, ReviewState>, now = Date.now()): Word[] {
   const typeable = typeableIds(words);
-  const known = words.filter((w) => typeable.has(w.id) && isKnown(reviewStates[w.id], now));
+  const known = words.filter(
+    (w) => typeable.has(w.id) && isKnown(reviewStates[w.id], now) && !isSolved('typed', TYPE_ITEM_PREFIX + w.id, reviewStates, now)
+  );
   const states = typingStates(reviewStates, now);
   const rank = (list: Word[]) => {
     const { reviews, learning, unseen } = classifyWords(typingQuizWords(list), states, now);
