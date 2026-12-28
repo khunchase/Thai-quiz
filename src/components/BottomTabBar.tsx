@@ -12,7 +12,7 @@ export function BottomTabBar() {
   const { currentTab, setTab } = useNavigationStore();
 
   return (
-    <nav aria-label="Main" className="flex shrink-0 border-t border-border bg-app-bg pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Main" className="flex in-data-keyboard:hidden shrink-0 border-t border-border bg-app-bg pb-[env(safe-area-inset-bottom)]">
       {tabs.map(({ id, label, Icon }) => {
         const isSelected = currentTab === id;
         return (

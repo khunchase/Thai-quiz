@@ -182,6 +182,12 @@ body {
   background: var(--color-app-bg);
 }
 
+/* Only the part of the screen above the phone's keyboard; see lib/keyboard.ts. */
+[data-keyboard] #root {
+  top: var(--view-top);
+  height: var(--view-height);
+}
+
 ::placeholder {
   color: var(--color-txt-secondary);
   opacity: 1;
