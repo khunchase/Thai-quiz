@@ -10,6 +10,9 @@ import { GhostButton } from '../ui/Button';
 import { SolvedButton } from './SolvedButton';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { WordDetails } from './ItemSheet';
+import { ThaiRun } from './ThaiWord';
+import { WordPopup } from './WordBreakdown';
+import type { Word } from '../../types/word';
 import { StringBox } from './StringBox';
 import { ToneChip } from './ToneExplanation';
 import { TonePicker } from './TonePicker';
@@ -41,6 +44,7 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
   const parts = ruleParts(rule);
   const [pick, setPick] = useState<Tone | null>(null);
   const [gaveUp, setGaveUp] = useState(false);
+  const [peek, setPeek] = useState<Word | null>(null);
   const examples = ruleExamples(words)[rule.id] ?? [];
 
   const done = gaveUp || pick !== null;
@@ -135,13 +139,13 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
             {allExamples.map((ex) => (
               <div key={ex.thai} className="flex items-center gap-3 py-2 border-t border-border">
                 <span className={`${thaiFont} min-w-12 text-2xl leading-normal font-medium ${TONE_STYLE[rule.tone].text}`}>
-                  {ex.thai}
+                  {ex.fromWord ? ex.thai : <ThaiRun text={ex.thai} onOpen={setPeek} />}
                 </span>
                 <span className="flex-1 min-w-0 text-sm text-txt-secondary">
                   <span className="text-txt-primary text-base font-medium mr-2">{ex.pronunciation}</span>
                   {ex.fromWord ? (
                     <>
-                      in <span className={thaiFont}>{ex.fromWord}</span> ({ex.english})
+                      in <span className={thaiFont}><ThaiRun text={ex.fromWord} onOpen={setPeek} /></span> ({ex.english})
                     </>
                   ) : (
                     ex.english
@@ -153,6 +157,7 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
           </div>
         </div>
       )}
+      {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
     </ExerciseLayout>
   );
 }

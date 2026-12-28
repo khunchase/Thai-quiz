@@ -16,6 +16,9 @@ import { ExerciseLayout, StageWord, WordStage, type ExerciseFrame } from './Exer
 import { Romanization } from './Romanization';
 import { ToneChip } from './ToneExplanation';
 import { ToneContour } from './ToneContour';
+import { ThaiRun } from './ThaiWord';
+import { WordPopup } from './WordBreakdown';
+import type { Word } from '../../types/word';
 import { WordDetailsRow } from './ItemSheet';
 import { PITCH_LEVELS, TONE_LABEL, TONE_STYLE } from './tone-style';
 
@@ -71,6 +74,7 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
   const syllable = useMemo(() => toneQuizSyllables(word.thai, word.pronunciation)?.[0] ?? null, [word]);
   const target = syllable?.tone ?? 'mid';
   const recorder = useVoiceRecorder();
+  const [peek, setPeek] = useState<Word | null>(null);
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [gaveUp, setGaveUp] = useState(false);
   const [calibrating, setCalibrating] = useState(() => {
@@ -255,7 +259,7 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
         <div className="rounded-lg border border-edge px-4 pt-4 pb-1 flex flex-col items-center gap-2 text-center">
           <div className="text-lg font-semibold">Find your normal pitch</div>
           <div className="text-txt-secondary text-base leading-snug">
-            Tap the mic and say <span className={`${thaiFont} text-txt-primary text-xl font-medium`}>{CALIBRATION}</span> once,
+            Tap the mic and say <span className={`${thaiFont} text-txt-primary text-xl font-medium`}><ThaiRun text={CALIBRATION} onOpen={setPeek} /></span> once,
             in your relaxed everyday voice.
           </div>
           <MicButton recording={busy} main={!done} live={recorder.live} onClick={() => void calibrate()} />
@@ -322,7 +326,7 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
           )}
           {canCheckSounds && (
             <div className="flex flex-col gap-2 border-t border-border pt-3">
-              {heard !== null && heard !== 'listening' && <WordHeard heard={heard} thai={word.thai} thaiFont={thaiFont} />}
+              {heard !== null && heard !== 'listening' && <WordHeard heard={heard} thai={word.thai} thaiFont={thaiFont} onOpen={setPeek} />}
               <button
                 type="button"
                 onClick={() => void soundCheck()}
@@ -368,6 +372,7 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
           <WordDetailsRow word={word} />
         </div>
       )}
+      {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
     </ExerciseLayout>
   );
 }
@@ -479,7 +484,7 @@ function PitchChart({ guess, target, calibrated }: { guess: ToneGuess; target: T
 }
 
 /** The sound check: did the recognizer hear the right word? */
-function WordHeard({ heard, thai, thaiFont }: { heard: Heard | 'failed'; thai: string; thaiFont: string }) {
+function WordHeard({ heard, thai, thaiFont, onOpen }: { heard: Heard | 'failed'; thai: string; thaiFont: string; onOpen: (word: Word) => void }) {
   if (heard === 'failed')
     return (
       <div className="text-txt-secondary text-sm">
@@ -498,12 +503,12 @@ function WordHeard({ heard, thai, thaiFont }: { heard: Heard | 'failed'; thai: s
       <span className="text-txt-secondary">Sounds:</span>
       {ok ? (
         <span className="inline-flex items-baseline gap-1 font-semibold">
-          <CheckIcon className="self-center w-4 h-4 [stroke-width:2.8]" /> heard <span className={`${thaiFont} text-lg`}>{thai}</span>
+          <CheckIcon className="self-center w-4 h-4 [stroke-width:2.8]" /> heard <span className={`${thaiFont} text-lg`}><ThaiRun text={thai} onOpen={onOpen} /></span>
         </span>
       ) : (
         <>
           <span className="inline-flex items-baseline gap-1 font-semibold">
-            <CloseIcon className="self-center w-4 h-4 [stroke-width:2.6]" /> heard <span className={`${thaiFont} text-lg`}>{best}</span>
+            <CloseIcon className="self-center w-4 h-4 [stroke-width:2.6]" /> heard <span className={`${thaiFont} text-lg`}><ThaiRun text={best ?? ''} onOpen={onOpen} /></span>
           </span>
           <span className="text-txt-secondary text-sm">
             {sameSounds ? 'right sounds, but it heard a different tone' : 'check the consonant and vowel'}

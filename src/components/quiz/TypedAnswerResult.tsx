@@ -10,6 +10,7 @@ import { AnswerMark } from './AnswerRow';
 import { ANSWER_STYLE } from './answer-style';
 import { AudioButton } from './AudioButton';
 import { ExampleLine, WordDetailsRow } from './ItemSheet';
+import { SentenceWord, ThaiRun } from './ThaiWord';
 import { SyllableRow } from './ToneExplanation';
 import { useWordLookup } from './use-word-lookup';
 import { WordPopup } from './WordBreakdown';
@@ -33,7 +34,7 @@ export function TypedAnswerResult({ word, typed, spoken = false, correct }: Prop
   const comparison = useMemo(() => (typed && !spoken ? compareSpelling(typed, word) : null), [typed, spoken, word]);
   const syllables = useMemo(() => (correct ? null : explainTones(word.thai, word.pronunciation)), [correct, word]);
   const example = examplesOf(word)[0];
-  /** A word of the example, tapped to see its card. */
+  /** A word tapped to see its card. */
   const [opened, setOpened] = useState<Word | null>(null);
 
   // Typing may have scrolled the question up, and an iPhone also moves the whole page to clear its keyboard.
@@ -58,7 +59,7 @@ export function TypedAnswerResult({ word, typed, spoken = false, correct }: Prop
             {comparison ? (
               <Letters letters={comparison.letters} side="typed" thaiFont={thaiFont} />
             ) : (
-              <div className={`${thaiFont} text-2xl leading-normal wrap-anywhere`}>{typed.trim()}</div>
+              <div className={`${thaiFont} text-2xl leading-normal wrap-anywhere`}><ThaiRun text={typed.trim()} onOpen={setOpened} /></div>
             )}
           </div>
         )}
@@ -68,7 +69,7 @@ export function TypedAnswerResult({ word, typed, spoken = false, correct }: Prop
           {/* Room for a tone mark on top of a vowel (เสื้อ), which stands taller than the line. */}
           <div className="mt-2 flex items-center gap-3">
             <div className="flex-1 min-w-0">
-              <div className={`${thaiFont} text-3xl font-medium leading-normal wrap-anywhere`}>{word.thai}</div>
+              <div className={`${thaiFont} text-3xl font-medium leading-normal wrap-anywhere`}><SentenceWord onOpen={() => setOpened(word)}>{word.thai}</SentenceWord></div>
               <div className="text-lg leading-6 wrap-anywhere">{word.pronunciation ?? word.romanization}</div>
             </div>
             <AudioButton text={word.thai} variant="bare" className="-mr-2 text-on-correct!" />
@@ -82,7 +83,7 @@ export function TypedAnswerResult({ word, typed, spoken = false, correct }: Prop
           <ul className="mt-1 flex flex-col gap-0.5">
             {notes.map((note, n) => (
               <li key={n}>
-                {note.split(/([◌\u0E00-\u0E7F]+)/).map((piece, i) => (i % 2 ? <span key={i} className={`${thaiFont} text-lg font-medium`}>{piece}</span> : piece))}
+                {note.split(/([◌\u0E00-\u0E7F]+)/).map((piece, i) => (i % 2 ? <span key={i} className={`${thaiFont} text-lg font-medium`}><ThaiRun text={piece} onOpen={setOpened} /></span> : piece))}
               </li>
             ))}
           </ul>

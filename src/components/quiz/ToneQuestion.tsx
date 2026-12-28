@@ -27,7 +27,7 @@ interface Props extends ExerciseFrame {
  * Name the tones of a sentence's hard syllables, one at a time: the current
  * one is highlighted and each pick is marked straight away. Once they're
  * done, tapping a syllable shows why it has its tone.
- * There's no hint: a word's card would give the tones away.
+ * There's no hint: a tap on a word shows its card, without its tones.
  */
 export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
@@ -35,7 +35,7 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
   const { word, toneSentence } = question;
   const [picks, setPicks] = useState<Tone[]>([]);
   const [gaveUp, setGaveUp] = useState(false);
-  /** The word of the sentence whose card is open, after answering. */
+  /** The word of the sentence whose card is open. Until it's answered, the card leaves out the tones. */
   const [peek, setPeek] = useState<Word | null>(null);
   /** The syllable whose tone card is open, after answering. */
   const [why, setWhy] = useState<SyllableTone | null>(null);
@@ -76,7 +76,7 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
     >
       <WordStage hideTools label={done ? 'Tap a syllable to see why' : 'Pick the tone of each marked syllable'}>
         <div lang="th" className={`${thaiFont} text-[26px] font-medium leading-[1.65]`}>
-          {done ? <TappableSentence text={example.thai} english={example.english} onOpen={setPeek} /> : <AskedSentence pieces={pieces} current={current} />}
+          {done ? <TappableSentence text={example.thai} english={example.english} onOpen={setPeek} /> : <AskedSentence pieces={pieces} current={current} english={example.english} onOpen={setPeek} />}
         </div>
         {done && (
           <div className="mt-1 text-[15px] leading-6">

@@ -11,7 +11,7 @@ import { AnswerRow } from './AnswerRow';
 import { answerState } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { WordDetailPopup, type ReviewStatus } from './MultipleChoiceQuestion';
-import { ColoredPieces, Sentences, TappablePieces, WithThai } from './ThaiWord';
+import { Sentences, TappablePieces, WithThai } from './ThaiWord';
 import { WordPopup } from './WordBreakdown';
 import { fitThai } from './thai-size';
 import { THAI_BREAK } from '../../lib/thai-break';
@@ -72,9 +72,9 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
     setDetailWord(null);
   }
 
-  // One of the choices opens the card its row does, where swiping grades this question.
+  // Once answered, one of the choices opens the card its row does, where swiping grades this question.
   function openWord(tapped: Word) {
-    const option = options.find((o) => o.word.id === tapped.id);
+    const option = answered && options.find((o) => o.word.id === tapped.id);
     if (option) setDetailWord(option.word);
     else setPeek(tapped);
   }
@@ -83,7 +83,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
   const hasEnds = splitSentences(sentence.thai, english).length > 1;
   const clause = (text: string) => (
     <Sentences sentences={hasEnds ? text.split(' ') : [text]}>
-      {(part) => (answered ? <TappablePieces text={part} english={english} onOpen={openWord} /> : <ColoredPieces text={part} />)}
+      {(part) => <TappablePieces text={part} english={english} onOpen={openWord} />}
     </Sentences>
   );
 
@@ -159,7 +159,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
             </div>
           )}
         </UnderAnswers>
-        {answered && note && <p className="mt-1 rounded-lg bg-app-card px-4 py-3 text-[15px] leading-6"><WithThai text={note} thaiFont={thaiFont} /></p>}
+        {answered && note && <p className="mt-1 rounded-lg bg-app-card px-4 py-3 text-[15px] leading-6"><WithThai text={note} thaiFont={thaiFont} onOpen={openWord} /></p>}
       </div>
 
       {detailWord && (

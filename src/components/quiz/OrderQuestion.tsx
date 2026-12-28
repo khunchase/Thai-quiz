@@ -14,7 +14,7 @@ import { ExerciseLayout, ExerciseTools, type ExerciseFrame } from './ExerciseLay
 import { ExampleLine } from './ItemSheet';
 import { WordPopup } from './WordBreakdown';
 import { useWordLookup } from './use-word-lookup';
-import { ToneColoredThai, WithThai } from './ThaiWord';
+import { SentenceWord, ToneColoredThai, WithThai } from './ThaiWord';
 import type { Word } from '../../types/word';
 import { relatedCard } from '../../lib/related-words';
 import type { OrderSentence } from '../../data/word-order';
@@ -56,7 +56,7 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
   const [placed, setPlaced] = useState<number[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
-  /** The word whose card is open, after answering. */
+  /** The word whose card is open. */
   const [peek, setPeek] = useState<Word | null>(null);
   const lookup = useWordLookup();
   /** A block's Thai, each syllable in its tone's color when tone colors are on. */
@@ -229,6 +229,7 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
             thaiFont={thaiFont}
             colored={colored}
             lookup={lookup}
+            onOpen={setPeek}
           />
         ),
       }}
@@ -356,14 +357,19 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
           )}
           {result === 'right' && built.join('') !== fullThai && (
             <div className="text-txt-secondary text-sm">
-              Also right: <span className={thaiFont}>{sentence.chunks.join(' ')}</span>
+              Also right: {sentence.chunks.map((chunk, i) => (
+                <span key={i} className={thaiFont}>
+                  {i > 0 && ' '}
+                  <SentenceWord onOpen={() => setPeek(lookup(chunk))}>{chunk}</SentenceWord>
+                </span>
+              ))}
             </div>
           )}
           <div className="text-txt-secondary text-[13px] mt-2">Tap a word to see what it means</div>
         </div>
       )}
 
-      {answered && sentence.grammar && <GrammarNote grammar={sentence.grammar} thaiFont={thaiFont} />}
+      {answered && sentence.grammar && <GrammarNote grammar={sentence.grammar} thaiFont={thaiFont} onOpen={setPeek} />}
       {answered && use && useWord && (
         <WordUseNote
           use={use}
@@ -392,14 +398,14 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
 }
 
 /** "[fact], ดังนั้น + [conclusion]" as pieces in boxes. */
-function PatternPieces({ pattern, thaiFont }: { pattern: string; thaiFont: string }) {
+function PatternPieces({ pattern, thaiFont, onOpen }: { pattern: string; thaiFont: string; onOpen: (word: Word) => void }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-[15px]">
       {pattern.split(' + ').map((piece, i) => (
         <span key={i} className="flex items-center gap-1.5">
           {i > 0 && <span className="text-txt-secondary">+</span>}
           <span className="rounded-[10px] border border-edge px-2 py-0.5 text-txt-secondary">
-            <WithThai text={piece} thaiFont={thaiFont} />
+            <WithThai text={piece} thaiFont={thaiFont} onOpen={onOpen} />
           </span>
         </span>
       ))}
@@ -408,13 +414,13 @@ function PatternPieces({ pattern, thaiFont }: { pattern: string; thaiFont: strin
 }
 
 /** After answering: the sentence's pattern and a short note on how it's built. */
-function GrammarNote({ grammar, thaiFont }: { grammar: { pattern: string; note: string }; thaiFont: string }) {
+function GrammarNote({ grammar, thaiFont, onOpen }: { grammar: { pattern: string; note: string }; thaiFont: string; onOpen: (word: Word) => void }) {
   return (
     <div className="rounded-lg border border-transparent light:border-border bg-app-card px-4 py-3 flex flex-col gap-2">
       <div className="text-base font-semibold">How it's built</div>
-      <PatternPieces pattern={grammar.pattern} thaiFont={thaiFont} />
+      <PatternPieces pattern={grammar.pattern} thaiFont={thaiFont} onOpen={onOpen} />
       <p className="text-txt-secondary text-[15px] leading-relaxed">
-        <WithThai text={grammar.note} thaiFont={thaiFont} />
+        <WithThai text={grammar.note} thaiFont={thaiFont} onOpen={onOpen} />
       </p>
     </div>
   );
@@ -434,16 +440,17 @@ function WordUseNote({
   thaiFont: string;
   onOpen: (word: Word) => void;
 }) {
+  const cardFor = (thai: string) => (thai === use.thai ? word : undefined);
   return (
     <div className="rounded-lg border border-transparent light:border-border bg-app-card px-4 pt-3 pb-1 flex flex-col gap-2">
       <div className="text-base font-semibold">
         {use.idiom ? (
           <>
-            Idiom: <WithThai text={use.thai} thaiFont={thaiFont} /> · {use.meaning}
+            Idiom: <WithThai text={use.thai} thaiFont={thaiFont} onOpen={onOpen} cardFor={cardFor} /> · {use.meaning}
           </>
         ) : (
           <>
-            What <WithThai text={use.thai} thaiFont={thaiFont} /> means here
+            What <WithThai text={use.thai} thaiFont={thaiFont} onOpen={onOpen} cardFor={cardFor} /> means here
           </>
         )}
       </div>
@@ -451,7 +458,7 @@ function WordUseNote({
         (text) =>
           text && (
             <p key={text} className="text-txt-secondary text-[15px] leading-relaxed">
-              <WithThai text={text} thaiFont={thaiFont} />
+              <WithThai text={text} thaiFont={thaiFont} onOpen={onOpen} cardFor={cardFor} />
             </p>
           )
       )}
@@ -493,6 +500,7 @@ function OrderHints({
   thaiFont,
   colored,
   lookup,
+  onOpen,
 }: {
   sentence: OrderSentence;
   blockOrder: number[];
@@ -500,6 +508,7 @@ function OrderHints({
   thaiFont: string;
   colored: (thai: string) => ReactNode;
   lookup: (thai: string) => Word;
+  onOpen: (word: Word) => void;
 }) {
   const [shown, setShown] = useState<Set<string>>(new Set());
   const show = (k: string) => setShown((s) => new Set(s).add(k));
@@ -521,7 +530,9 @@ function OrderHints({
             const meaning = use?.thai === chunk ? `here: ${use.meaning}` : null;
             return (
               <div key={chunk} className="flex items-center gap-3 py-2">
-                <span className={`${thaiFont} shrink-0 min-w-16 text-2xl leading-normal font-medium`}>{colored(chunk)}</span>
+                <span className={`${thaiFont} shrink-0 min-w-16 text-2xl leading-normal font-medium`}>
+                  <SentenceWord onOpen={() => onOpen(w)}>{colored(chunk)}</SentenceWord>
+                </span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-base font-medium">
                     {meaning ?? (w.english ? (
@@ -543,12 +554,14 @@ function OrderHints({
 
       {sentence.grammar && (
         <Hint title="2. Sentence pattern" shown={is('pattern')} onShow={() => show('pattern')}>
-          <PatternPieces pattern={sentence.grammar.pattern} thaiFont={thaiFont} />
+          <PatternPieces pattern={sentence.grammar.pattern} thaiFont={thaiFont} onOpen={onOpen} />
         </Hint>
       )}
 
       <Hint title={`${sentence.grammar ? 3 : 2}. The first word`} shown={is('first')} onShow={() => show('first')}>
-        <div className={`${thaiFont} text-[28px] leading-normal font-medium`}>{colored(sentence.chunks[0])}</div>
+        <div className={`${thaiFont} text-[28px] leading-normal font-medium`}>
+          <SentenceWord onOpen={() => onOpen(lookup(sentence.chunks[0]))}>{colored(sentence.chunks[0])}</SentenceWord>
+        </div>
       </Hint>
     </div>
   );

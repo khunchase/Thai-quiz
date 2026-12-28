@@ -15,6 +15,8 @@ import { TypedAnswerResult } from './TypedAnswerResult';
 import { WithThai } from './ThaiWord';
 import { useSentenceTones } from './use-sentence-tones';
 import { useWordLookup } from './use-word-lookup';
+import { WordPopup } from './WordBreakdown';
+import type { Word } from '../../types/word';
 
 interface Props extends ExerciseFrame {
   question: QuizQuestion;
@@ -31,6 +33,7 @@ type Result = 'correct' | 'incorrect' | 'gave-up';
  * it's ignored.
  */
 export function TypedAnswerQuestion({ question, onAnswered, onCantType, ...frame }: Props) {
+  const [peek, setPeek] = useState<Word | null>(null);
   const [value, setValue] = useState('');
   const [result, setResult] = useState<Result | null>(null);
   const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
@@ -139,7 +142,7 @@ export function TypedAnswerQuestion({ question, onAnswered, onCantType, ...frame
           {notThai ? (
             "That didn't come out in Thai. Switch to your Thai keyboard, then tap its mic."
           ) : misheard !== null ? (
-            <WithThai text={`Heard “${misheard}”. Say it once more: that miss doesn't count.`} thaiFont={thaiFont} />
+            <WithThai text={`Heard “${misheard}”. Say it once more: that miss doesn't count.`} thaiFont={thaiFont} onOpen={setPeek} />
           ) : (
             'Tap the mic on your Thai keyboard and say the word.'
           )}
@@ -154,6 +157,7 @@ export function TypedAnswerQuestion({ question, onAnswered, onCantType, ...frame
           </div>
         </UnderAnswers>
       )}
+      {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
     </ExerciseLayout>
   );
 }

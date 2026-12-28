@@ -8,7 +8,7 @@ import { AudioButton } from './AudioButton';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { useCardFocus } from '../../lib/use-card-focus';
 import { BackIcon, CloseIcon } from '../ui/icons';
-import { type SyllableTone } from '../../lib/tone';
+import { withoutTones, type SyllableTone } from '../../lib/tone';
 import { TONE_STYLE } from './tone-style';
 import { ToneColoredThai, WithThai } from './ThaiWord';
 import { ReadingButtons } from './ReadingButtons';
@@ -24,7 +24,7 @@ import { ToneSiblingsSection } from './ToneSiblings';
 import { PosTag } from './PosTag';
 import { SectionRow, WordSection } from './WordSection';
 import { SwipeToMark, SwipeHint } from './SwipeToMark';
-import { useHiddenToneClasses } from './tones-hidden';
+import { TonesHidden, useHiddenToneClasses } from './tones-hidden';
 import { Unanswered } from './unanswered';
 import { THAI_BREAK } from '../../lib/thai-break';
 
@@ -145,7 +145,7 @@ function RelatedSection({ title, rows, onOpen }: { title: string; rows?: Related
 const STYLES = { neutral: 'Neutral: fine anywhere', formal: 'Formal: mostly writing, news and speeches', spoken: 'Spoken: everyday talk' };
 
 /** A connector's style, place and closest matches. Hidden before answering, since it says which sentence it fits. */
-function UsageSection({ word }: { word: Word }) {
+function UsageSection({ word, onOpen }: { word: Word; onOpen: (word: Word) => void }) {
   const unanswered = useContext(Unanswered);
   const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
   const note = CONNECTOR_NOTES[word.id];
@@ -154,7 +154,7 @@ function UsageSection({ word }: { word: Word }) {
     <WordSection title="How to use it">
       {[STYLES[note.style], note.place, note.differs].map((text) => (
         <li key={text} className="px-3 py-2.5 text-[15px] leading-6">
-          <WithThai text={text} thaiFont={thaiFont} />
+          <WithThai text={text} thaiFont={thaiFont} onOpen={onOpen} />
         </li>
       ))}
     </WordSection>
@@ -174,10 +174,10 @@ export function WordSections({ word, onOpen, children }: { word: Word; onOpen?: 
     <div className="w-full flex flex-col gap-6">
       <MadeOf word={word} onOpen={open} />
       <ToneExplanation key={word.id} word={word} />
-      <ToneSiblingsSection word={word} />
+      <ToneSiblingsSection word={word} onOpen={open} />
       <RelatedSection title="Similar words" rows={related?.similar} onOpen={open} />
       <RelatedSection title="Opposites" rows={related?.opposite} onOpen={open} />
-      <UsageSection word={word} />
+      <UsageSection word={word} onOpen={open} />
       {children}
       {opened && <WordPopup word={opened} onClose={() => setOpened(null)} />}
     </div>
@@ -212,7 +212,10 @@ interface PeekProps {
 }
 
 /** A word's card on top of everything: the word, how to say it, what it means, and what it's made of. */
-function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
+function WordPeek({ word: opened, canGoBack, onBack, onClose, onOpen }: PeekProps) {
+  const hidden = useContext(TonesHidden);
+  // While the tones are the question, neither the marks nor the sound may give them away.
+  const word = hidden ? { ...opened, pronunciation: undefined, romanization: withoutTones(opened.pronunciation ?? opened.romanization) } : opened;
   const cardRef = useCardFocus(word.id, onClose);
 
   return (
@@ -270,10 +273,10 @@ function WordPeek({ word, canGoBack, onBack, onClose, onOpen }: PeekProps) {
             </div>
           ) : (
             <div className="mt-4 text-txt-secondary text-[15px] text-center">
-              Not in your word list yet. Tap play to hear it.
+              Not in your word list yet.{hidden ? '' : ' Tap play to hear it.'}
             </div>
           )}
-          <AudioButton text={word.thai} variant="tile" className="mt-4 mb-6" />
+          {hidden ? <div className="mb-6" /> : <AudioButton text={word.thai} variant="tile" className="mt-4 mb-6" />}
 
           <WordSections word={word} onOpen={onOpen} />
         </div>

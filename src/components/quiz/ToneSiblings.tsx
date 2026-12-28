@@ -6,8 +6,10 @@ import { useToneSiblingLookup, type ToneSibling } from '../../lib/tone-siblings'
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { AudioButton } from './AudioButton';
 import { ToneChip } from './ToneExplanation';
-import { ToneColoredThai } from './ThaiWord';
+import { SentenceWord, ToneColoredThai } from './ThaiWord';
 import { TonedRomanization } from './TonedRomanization';
+import { relatedCard } from '../../lib/related-words';
+import { useAllWords } from '../../stores/deck-store';
 import { SectionRow, WordSection } from './WordSection';
 
 interface SiblingSet {
@@ -44,7 +46,8 @@ function useSiblingSets(word: Word): SiblingSet[] {
  * "Same sound, other tones": words that sound like this one (or like its
  * parts) apart from the tone, to hear and learn side by side.
  */
-export function ToneSiblingsSection({ word }: { word: Word }) {
+export function ToneSiblingsSection({ word, onOpen }: { word: Word; onOpen: (word: Word) => void }) {
+  const words = useAllWords();
   const sets = useSiblingSets(word);
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
   if (!sets.length) return null;
@@ -58,19 +61,23 @@ export function ToneSiblingsSection({ word }: { word: Word }) {
           </li>
         ),
         ...siblings.map((s) => (
-          <SiblingRow key={`${piece?.thai} ${s.thai}`} sibling={s} selfLabel={piece ? 'this part' : 'this word'} />
+          <SiblingRow key={`${piece?.thai} ${s.thai}`} sibling={s} selfLabel={piece ? 'this part' : 'this word'}
+            // The word itself is the card it's on, and a syllable with no meaning has no card.
+            onOpen={(!piece && s.isSelf) || !s.english ? undefined : () => onOpen(relatedCard([s.thai, s.pronunciation, s.english], words))}
+          />
         )),
       ])}
     </WordSection>
   );
 }
 
-function SiblingRow({ sibling, selfLabel }: { sibling: ToneSibling; selfLabel: string }) {
+function SiblingRow({ sibling, selfLabel, onOpen }: { sibling: ToneSibling; selfLabel: string; onOpen?: () => void }) {
   const toneColors = useSettingsStore((s) => s.settings.toneColors);
+  const colored = <ToneColoredThai text={sibling.thai} pronunciation={sibling.pronunciation} />;
   return (
     <SectionRow
       thai={sibling.thai}
-      colored={<ToneColoredThai text={sibling.thai} pronunciation={sibling.pronunciation} />}
+      colored={onOpen ? <SentenceWord onOpen={onOpen}>{colored}</SentenceWord> : colored}
       english={sibling.english}
       sound={
         <>

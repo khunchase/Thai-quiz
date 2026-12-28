@@ -4,7 +4,7 @@ import { createContext, useContext } from 'react';
 export const PLAIN_TONES =
   '[--color-tone-mid:currentColor] [--color-tone-low:currentColor] [--color-tone-falling:currentColor] [--color-tone-high:currentColor] [--color-tone-rising:currentColor]';
 
-/** True inside the hint sheet of a tone question that isn't answered yet. */
+/** True inside a tone question that isn't answered yet, its hint sheet and the cards opened from it. */
 export const TonesHidden = createContext(false);
 
 /**
