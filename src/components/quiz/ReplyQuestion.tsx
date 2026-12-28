@@ -69,12 +69,12 @@ export function ReplyQuestion({ question, onAnswered, ...frame }: Props) {
       }}
     >
       <WordStage label="What would you say back?">
-        <div className="text-[15px] leading-5 text-txt-secondary">{situation}</div>
-        <div className={`${thaiFont} pt-1 text-[28px] font-medium leading-normal`}>
+        <div className="w-full text-left text-[15px] leading-5 text-txt-secondary">{situation}</div>
+        <div className={`${thaiFont} w-full text-left pt-1 text-[28px] font-medium leading-normal`}>
           <TappableSentence text={line.thai} english={line.english} onOpen={setPeek} />
         </div>
         {/* Keeps its room, so nothing moves when it's shown. */}
-        <div className={`mt-1 text-[17px] leading-6 text-txt-secondary text-balance ${answered ? '' : 'invisible'}`}>{line.english}</div>
+        <div className={`w-full text-left mt-1 text-[17px] leading-6 text-txt-secondary ${answered ? '' : 'invisible'}`}>{line.english}</div>
       </WordStage>
 
       <div className="flex flex-col">
