@@ -31,20 +31,26 @@ interface HeaderProps extends ExerciseFrame {
 /** Back, the title over the count, and how Thai is shown. */
 export function ExerciseHeader({ title, subtitle, onExit, playText, playSpeed }: HeaderProps) {
   return (
-    <div className="shrink-0 h-13 px-2 flex items-center">
-      <button
-        type="button"
-        onClick={onExit}
-        aria-label="Back"
-        className="w-12 h-12 shrink-0 rounded-full text-txt-secondary flex items-center justify-center active:scale-95 transition-transform"
-      >
-        <BackIcon className="w-[26px] h-[26px]" />
-      </button>
-      <div className="flex-1 min-w-0 pl-1">
-        <div className="text-base leading-5 font-semibold truncate">{title}</div>
-        {subtitle && <div className="text-txt-secondary text-sm leading-[18px]">{subtitle}</div>}
+    <div className="shrink-0 h-13">
+      {/* Fixed, with a ground of its own from the very top: an iPhone blurs whatever scrolls up to its clock, and its
+          keyboard scrolls the page. `--view-offset` is from lib/keyboard.ts. */}
+      <div className="fixed top-0 in-data-keyboard:top-(--view-offset) inset-x-0 mx-auto max-w-[480px] pt-[env(safe-area-inset-top)] bg-app-bg">
+        <div className="h-13 px-2 flex items-center">
+          <button
+            type="button"
+            onClick={onExit}
+            aria-label="Back"
+            className="w-12 h-12 shrink-0 rounded-full text-txt-secondary flex items-center justify-center active:scale-95 transition-transform"
+          >
+            <BackIcon className="w-[26px] h-[26px]" />
+          </button>
+          <div className="flex-1 min-w-0 pl-1">
+            <div className="text-base leading-5 font-semibold truncate">{title}</div>
+            {subtitle && <div className="text-txt-secondary text-sm leading-[18px]">{subtitle}</div>}
+          </div>
+          {playText ? <AudioButton text={playText} speed={playSpeed} variant="bare" /> : <ReadingButtons />}
+        </div>
       </div>
-      {playText ? <AudioButton text={playText} speed={playSpeed} variant="bare" /> : <ReadingButtons />}
     </div>
   );
 }
