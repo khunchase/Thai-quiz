@@ -3,7 +3,7 @@ import type { Reply } from '../data/replies';
 import type { OrderSentence } from '../data/word-order';
 import type { ToneSentence } from '../lib/tone-sentences';
 
-export type QuestionType = 'multiple-choice' | 'typed' | 'flashcard' | 'connector' | 'order' | 'tone' | 'speak' | 'rule' | 'letter-class' | 'listening' | 'context' | 'match' | 'reply'
+export type QuestionType = 'multiple-choice' | 'typed' | 'flashcard' | 'connector' | 'order' | 'tone' | 'speak' | 'rule' | 'letter-class' | 'listening' | 'context' | 'match' | 'reply' | 'classifier'
   /** Not a question: the card that introduces a word before its first one. */
   | 'new-word';
 /** Which side is shown: Thai → English or English → Thai. */
@@ -32,6 +32,11 @@ export interface QuizQuestion {
   toneSentence?: ToneSentence;
   /** For 'reply' questions: what's said, and what to say back. `word` stands in for it, with its own progress. */
   reply?: Reply;
+  /**
+   * For 'classifier' questions: the noun, how many there are, and whether to type the classifier. `word` stands in for
+   * the classifier, with its own progress.
+   */
+  counted?: { noun: Word; number: string; typed: boolean };
   /** For 'match' questions: the words to pair with their meanings, `word` included. */
   pairs?: Word[];
 }

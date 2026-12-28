@@ -131,6 +131,7 @@ const WORD_CLASSIFIERS: Record<string, string> = Object.fromEntries([
   ...by('ขบวน', ['transport-train', 'transport-skytrain', 'transport-subway']),
   ...by('ลำ', ['transport-boat', 'transport-airplane']),
   ...by('เล่ม', ['school-book', 'school-notebook', 'school-textbook', 'transport-passport', 'household-knife', 'school-scissors']),
+  ...by('บาน', ['household-door', 'household-window', 'household-mirror']),
   ...by('ด้าม', ['school-pen', 'school-pencil']),
   ...by('แผ่น', ['school-paper', 'school-map']),
   ...by('ฉบับ', ['work-document', 'work-contract', 'work-resume', 'school-test-paper']),

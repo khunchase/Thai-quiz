@@ -12,6 +12,7 @@ import { SpeakQuestion } from './SpeakQuestion';
 import { ReplyQuestion } from './ReplyQuestion';
 import { RuleQuestion } from './RuleQuestion';
 import { MatchQuestion, type MissedPairs } from './MatchQuestion';
+import { ClassifierQuestion } from './ClassifierQuestion';
 import { LetterClassQuestion } from './LetterClassQuestion';
 import { NewWordCard } from './NewWordCard';
 
@@ -68,6 +69,8 @@ export function QuestionRenderer({ question, onMarkWord, onCantNow, onPairsAnswe
       return <RuleQuestion question={question} {...props} />;
     case 'letter-class':
       return <LetterClassQuestion question={question} {...props} />;
+    case 'classifier':
+      return <ClassifierQuestion question={question} {...props} />;
     case 'new-word':
       return <NewWordCard question={question} onKnown={onKnown} {...props} />;
   }

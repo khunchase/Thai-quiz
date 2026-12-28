@@ -63,6 +63,14 @@ account or backend required.
   ผีฝากถุงข้าวสารให้ฉัน for high). Each of the 42 consonants is its own
   review item. It never runs out: letters you're due for, new to or still
   learning come first, then the ones you answered longest ago.
+- **Classifiers quiz** — see a noun and a number (ร่ม สอง …) and give the word
+  that counts it. New classifiers are picked from four, the wrong ones being
+  those easily mixed up; once one has been right, it's typed about half the
+  time. The score is the classifier's, so its nouns take turns, a missed one
+  first. Twelve everyday ones come before the rest. Where people say more than
+  one (ไข่ ฟอง or ใบ), each counts as right, and a typed อัน or ชิ้น for a small
+  thing gets a free second try. Once four are known, some questions are whole
+  phrases to put in order.
 - **Practice** — one Continue button that decides what to ask. The first
   Continue of the day plays today's set: 20 questions mixing multiple choice,
   word in context (fill the blank in an example sentence), typed answers,
