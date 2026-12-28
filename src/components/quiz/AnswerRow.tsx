@@ -32,7 +32,8 @@ const AUDIO_STYLE: Partial<Record<AnswerState, string>> = {
 
 interface Props {
   state: AnswerState;
-  onClick: () => void;
+  /** Left out once there's nothing more for the row to do, so what's in it can be tapped instead. */
+  onClick?: () => void;
   marked?: 'known' | 'learn';
   /** Thai to read out from a strip at the end of the row. */
   audio?: string;
@@ -43,11 +44,11 @@ interface Props {
 
 /** One choice, as wide as the screen. */
 export function AnswerRow({ state, onClick, marked, audio, meaning, children }: Props) {
+  const Row = onClick ? 'button' : 'div';
   return (
     <div className={`w-full rounded-lg border flex items-stretch transition-colors ${ANSWER_STYLE[state]}`}>
-      <button
-        type="button"
-        onClick={onClick}
+      <Row
+        {...(onClick && { type: 'button' as const, onClick })}
         className="flex-1 min-w-0 min-h-[clamp(56px,calc(10dvh_-_22px),72px)] rounded-[inherit] px-4 py-1 flex items-center gap-3 text-left text-base leading-snug"
       >
         {state === 'wrong' ? (
@@ -61,7 +62,7 @@ export function AnswerRow({ state, onClick, marked, audio, meaning, children }: 
         )}
         {marked && <MarkedAs status={marked} />}
         <AnswerMark state={state} />
-      </button>
+      </Row>
       {audio && (
         <AudioButton
           text={audio}

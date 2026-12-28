@@ -7,8 +7,10 @@ import { AudioButton } from './AudioButton';
 import { ReadingButtons } from './ReadingButtons';
 import { ItemSheet } from './ItemSheet';
 import { spokenResult, type AnswerResult } from './answer-style';
-import { ToneColoredThai } from './ThaiWord';
+import { SentenceWord, ToneColoredThai } from './ThaiWord';
 import { fitThai } from './thai-size';
+import { TonesHidden } from './tones-hidden';
+import { Unanswered } from './unanswered';
 
 /** What the screen hosting an exercise decides: its title and where Back and Next go. */
 export interface ExerciseFrame {
@@ -106,8 +108,13 @@ export function WordStage({ label, beforePlay, hideTools, children }: StageProps
   );
 }
 
-/** The Thai asked about, as large as fits on one line. In Daylight it sits on the lines of a practice book. */
-export function StageWord({ text, pronunciation }: { text: string; pronunciation?: string }) {
+/**
+ * The Thai asked about, as large as fits on one line. In Daylight it sits on the lines of a practice book.
+ * Tapping it shows its details, as Hint does, unless a tap there already does something (`plain`).
+ */
+export function StageWord({ text, pronunciation, plain = false }: { text: string; pronunciation?: string; plain?: boolean }) {
+  const tools = useContext(ToolsContext);
+  const colored = <ToneColoredThai text={text} pronunciation={pronunciation} />;
   const fontStyle = useSettingsStore((s) => s.settings.thaiFontStyle);
   return (
     // As wide as the card, so the lines run to its edges. The size is measured against the part inside the padding.
@@ -132,7 +139,7 @@ export function StageWord({ text, pronunciation }: { text: string; pronunciation
           lang="th"
           className="relative light:before:content-[attr(data-thai)_/_''] before:absolute before:inset-0 before:-z-10 before:text-transparent before:[-webkit-text-stroke:6px_var(--color-app-card)]"
         >
-          <ToneColoredThai text={text} pronunciation={pronunciation} />
+          {tools && !plain ? <SentenceWord onOpen={tools.onHint}>{colored}</SentenceWord> : colored}
         </div>
       </div>
     </div>
@@ -224,7 +231,9 @@ export function ExerciseLayout({
         {/* Bottom padding clears the collapsed sheet. Children never shrink: when the content is taller than the
             screen it scrolls, instead of squashing a box (like the Order answer row) so its blocks spill out. */}
         <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(5rem+env(safe-area-inset-bottom))] flex flex-col gap-3 [&>*]:shrink-0">
-          {children}
+          <Unanswered value={!answered}>
+            <TonesHidden value={!!hideTones}>{children}</TonesHidden>
+          </Unanswered>
         </div>
         <ItemSheet
           key={word.id}

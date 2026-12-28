@@ -6,7 +6,9 @@ import { CLASS_MNEMONIC, classTip, consonantFor, lettersOfClass } from '../../li
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { SolvedButton } from './SolvedButton';
-import { WithThai } from './ThaiWord';
+import { ThaiRun, WithThai } from './ThaiWord';
+import { WordPopup } from './WordBreakdown';
+import type { Word } from '../../types/word';
 import { GhostButton } from '../ui/Button';
 import { AnswerMark } from './AnswerRow';
 import { ANSWER_STYLE, answerState } from './answer-style';
@@ -39,6 +41,7 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
   const cls = consonantClass(consonant.letter);
   const [pick, setPick] = useState<ConsonantClass | null>(null);
   const [gaveUp, setGaveUp] = useState(false);
+  const [peek, setPeek] = useState<Word | null>(null);
 
   const still = useReducedMotion();
 
@@ -81,7 +84,7 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
         <span className={`${thaiFont} text-[clamp(72px,12dvh,104px)] leading-[1.4] font-medium`}>{consonant.letter}</span>
         <span className="text-txt-secondary text-base">
           <span className={`${thaiFont} text-lg`}>
-            {consonant.letter} {consonant.nameWord}
+            {consonant.letter} <ThaiRun text={consonant.nameWord} onOpen={setPeek} />
           </span>
           {done && <> · {consonant.pronunciation}</>} · {consonant.english}
         </span>
@@ -138,7 +141,7 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
 
       {done && (
         <div className="flex flex-col gap-3 pb-3">
-          {tip && <div className="text-txt-secondary text-[15px] leading-relaxed"><WithThai text={tip} thaiFont={thaiFont} /></div>}
+          {tip && <div className="text-txt-secondary text-[15px] leading-relaxed"><WithThai text={tip} thaiFont={thaiFont} onOpen={setPeek} /></div>}
 
           <div className="rounded-lg border border-transparent light:border-border bg-app-card px-4 py-3 flex flex-col gap-2">
             <div className="text-base font-semibold">{LABEL[cls]} class letters</div>
@@ -155,7 +158,7 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
             {mnemonic ? (
               <div className="text-[15px] text-txt-secondary leading-relaxed border-t border-border pt-2">
                 <div>Remember it with:</div>
-                <div className={`${thaiFont} text-lg text-txt-primary`}>{mnemonic.thai}</div>
+                <div className={`${thaiFont} text-lg text-txt-primary`}><ThaiRun text={mnemonic.thai} onOpen={setPeek} /></div>
                 <div>{mnemonic.romanization}</div>
                 <div>“{mnemonic.english}”</div>
               </div>
@@ -168,6 +171,7 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
           </div>
         </div>
       )}
+      {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
     </ExerciseLayout>
   );
 }

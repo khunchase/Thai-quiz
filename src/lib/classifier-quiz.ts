@@ -43,7 +43,7 @@ const KNOWN_FOR_PHRASES = 4;
 export const classifierId = (classifier: string) => CLASSIFIER_ITEM_PREFIX + classifier;
 
 /** The classifier as a quiz item, its score apart from the word card's. */
-function itemFor(classifier: string): Word {
+export function itemFor(classifier: string): Word {
   const { thai, romanization, pronunciation, usedFor } = CLASSIFIERS[classifier];
   return { id: classifierId(classifier), thai, romanization, pronunciation, english: usedFor, categoryId: 'classifiers' };
 }

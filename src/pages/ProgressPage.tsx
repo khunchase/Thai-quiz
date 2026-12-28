@@ -266,7 +266,7 @@ function WorkOnThese({
               {pairs.map((pair) => (
                 <li key={pair.map((w) => w.id).join()} className="px-4 pt-2 pb-2.5 grid grid-cols-2 gap-4">
                   {pair.map((w) => (
-                    <div key={w.id} className="min-w-0">
+                    <button key={w.id} type="button" onClick={() => onOpenWord(w)} className="min-w-0 text-left active:opacity-70">
                       <ThaiWord
                         text={w.thai}
                         pronunciation={w.pronunciation}
@@ -275,7 +275,7 @@ function WorkOnThese({
                         className="text-2xl! leading-9! wrap-anywhere"
                       />
                       <span className="block text-txt-secondary text-[15px] leading-5 wrap-anywhere">{w.english}</span>
-                    </div>
+                    </button>
                   ))}
                 </li>
               ))}

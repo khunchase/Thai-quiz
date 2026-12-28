@@ -18,6 +18,7 @@ import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './E
 import { WordHead } from './ItemSheet';
 import { fitThai } from './thai-size';
 import { SentenceWord, ToneColoredThai, WithThai } from './ThaiWord';
+import { useClassifierCard } from './use-word-lookup';
 import { WordPopup } from './WordBreakdown';
 import { SectionRow, WordSection } from './WordSection';
 
@@ -47,8 +48,8 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
 
   const right = given?.verdict === 'right' || given?.verdict === 'also';
   const phrase = `${noun.thai}${number}${classifier.thai}`;
-  /** The classifier's own card, which has an example; one that's also an everyday word (ลูก, child) has none. */
-  const classifierCard = words.find((w) => w.id.startsWith('clf-') && w.thai === classifier.thai) ?? question.word;
+  const cardFor = useClassifierCard();
+  const openClassifier = () => setOpened(cardFor(classifier.thai) ?? null);
   const numberCard = words.find((w) => w.thai === number);
   const korean = koreanPhrase(noun.id, number);
   const by = COUNTED_BY[classifier.thai];
@@ -104,25 +105,18 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
       <div className={typing ? 'min-h-64 flex flex-col' : 'contents'}>
         <WordStage label={typing ? 'Type the word that counts it' : 'Which word counts it?'}>
           <div lang="th" className={`${thaiFont} text-[clamp(32px,9.5vw,44px)] leading-[1.5] font-medium text-balance`}>
+            <SentenceWord onOpen={() => setOpened(noun)}>
+              <ToneColoredThai text={noun.thai} pronunciation={noun.pronunciation} />
+            </SentenceWord>{' '}
+            <SentenceWord onOpen={() => numberCard && setOpened(numberCard)}>
+              <ToneColoredThai text={number} pronunciation={NUMBER_SOUNDS[number]} />
+            </SentenceWord>{' '}
             {given ? (
-              <>
-                <SentenceWord onOpen={() => setOpened(noun)}>
-                  <ToneColoredThai text={noun.thai} pronunciation={noun.pronunciation} />
-                </SentenceWord>{' '}
-                <SentenceWord onOpen={() => numberCard && setOpened(numberCard)}>
-                  <ToneColoredThai text={number} pronunciation={NUMBER_SOUNDS[number]} />
-                </SentenceWord>{' '}
-                <SentenceWord onOpen={() => setOpened(classifierCard)} className="underline decoration-2 underline-offset-[10px]">
-                  <ToneColoredThai text={classifier.thai} pronunciation={classifier.pronunciation} />
-                </SentenceWord>
-              </>
+              <SentenceWord onOpen={openClassifier} className="underline decoration-2 underline-offset-[10px]">
+                <ToneColoredThai text={classifier.thai} pronunciation={classifier.pronunciation} />
+              </SentenceWord>
             ) : (
-              // Not to be tapped yet: the noun's card names its classifier.
-              <>
-                <ToneColoredThai text={noun.thai} pronunciation={noun.pronunciation} />{' '}
-                <ToneColoredThai text={number} pronunciation={NUMBER_SOUNDS[number]} />{' '}
-                <span role="img" aria-label="blank" className="inline-block w-14 border-b-2 border-edge" />
-              </>
+              <span role="img" aria-label="blank" className="inline-block w-14 border-b-2 border-edge" />
             )}
           </div>
           <div className="mt-1 text-txt-secondary">
@@ -150,7 +144,9 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
                 </div>
               )}
               <div className={`rounded-lg border px-4 py-2 flex items-center gap-3 ${ANSWER_STYLE.right}`}>
-                <span className={`${thaiFont} text-3xl leading-normal`}>{classifier.thai}</span>
+                <span className={`${thaiFont} text-3xl leading-normal`}>
+                  <SentenceWord onOpen={openClassifier}>{classifier.thai}</SentenceWord>
+                </span>
                 <span className="flex-1">{classifier.pronunciation}</span>
                 <AudioButton text={classifier.thai} variant="bare" className="-mr-2 text-on-correct!" />
               </div>
@@ -181,7 +177,7 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
           )}
           {!given && casual && (
             <p role="status" className="text-center text-[15px] leading-5 text-txt-secondary text-balance">
-              <WithThai text={`You'll hear ${casual}, but there's a better one for this. Try once more: that didn't count.`} thaiFont={thaiFont} />
+              <WithThai text={`You'll hear ${casual}, but there's a better one for this. Try once more: that didn't count.`} thaiFont={thaiFont} onOpen={setOpened} cardFor={cardFor} />
             </p>
           )}
         </div>
@@ -193,7 +189,7 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
               state={answerState(!!given, text === classifier.thai, text === given?.answer)}
               audio={text}
               meaning={word.english}
-              onClick={() => (given ? setOpened(word) : choose(text))}
+              onClick={() => (given ? setOpened(cardFor(text) ?? word) : choose(text))}
             >
               <span className={`${thaiFont} block leading-normal`} style={{ fontSize: fitThai(text, '28px', 20) }}>
                 <ToneColoredThai text={text} pronunciation={word.pronunciation} />
@@ -217,19 +213,19 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
         <div className="flex flex-col gap-4 pb-3">
           <div className="flex flex-col gap-1 leading-relaxed">
             <p>
-              <WithThai text={`${classifier.thai} counts ${classifier.usedFor}.`} thaiFont={thaiFont} />
+              <WithThai text={`${classifier.thai} counts ${classifier.usedFor}.`} thaiFont={thaiFont} onOpen={setOpened} cardFor={cardFor} />
             </p>
             <p>
-              <WithThai text={`${classifier.thai} = ${KOREAN_NOTES[classifier.thai]}`} thaiFont={thaiFont} />
+              <WithThai text={`${classifier.thai} = ${KOREAN_NOTES[classifier.thai]}`} thaiFont={thaiFont} onOpen={setOpened} cardFor={cardFor} />
             </p>
             {mixedUp && (
               <p className="text-txt-secondary">
-                <WithThai text={`${mixedUp.thai} is for ${mixedUp.usedFor}.`} thaiFont={thaiFont} />
+                <WithThai text={`${mixedUp.thai} is for ${mixedUp.usedFor}.`} thaiFont={thaiFont} onOpen={setOpened} cardFor={cardFor} />
               </p>
             )}
             {alternatives.length > 0 && (
               <p className="text-txt-secondary">
-                <WithThai text={`Also said here: ${alternatives.join(' · ')}`} thaiFont={thaiFont} />
+                <WithThai text={`Also said here: ${alternatives.join(' · ')}`} thaiFont={thaiFont} onOpen={setOpened} cardFor={cardFor} />
               </p>
             )}
           </div>

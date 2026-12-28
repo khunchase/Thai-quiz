@@ -150,15 +150,16 @@ export function ColoredPieces({ text }: { text: string }) {
 }
 
 /** The Tones quiz's sentence before it's answered, all in one color: the syllables to name are underlined, the current one filled. */
-export function AskedSentence({ pieces, current }: { pieces: ToneSentencePiece[]; current: number }) {
+export function AskedSentence({ pieces, current, english, onOpen }: { pieces: ToneSentencePiece[]; current: number; english: string; onOpen: (word: Word) => void }) {
   const whole = useWholeWord();
+  const lookup = useWordLookup();
   return (
     <>
       {pieces.map(({ thai, syllables }, i) => (
         <Fragment key={i}>
           <Gap left={pieces[i - 1]?.thai} right={thai} />
           {syllables ? (
-            <span className={whole(thai)}>
+            <SentenceWord onOpen={() => onOpen(lookup(thai, english))} className={whole(thai)}>
               {syllables.map((s, j) => (
                 <span
                   key={j}
@@ -171,7 +172,11 @@ export function AskedSentence({ pieces, current }: { pieces: ToneSentencePiece[]
                   {s.thai}
                 </span>
               ))}
-            </span>
+            </SentenceWord>
+          ) : lookup(thai, english).english ? (
+            <SentenceWord onOpen={() => onOpen(lookup(thai, english))} className={whole(thai)}>
+              {thai}
+            </SentenceWord>
           ) : (
             <PlainPiece thai={thai} />
           )}
@@ -273,19 +278,37 @@ export function SentenceWord({ onOpen, className = '', children }: { onOpen: () 
   );
 }
 
-/** Thai runs (with the spaces between them) in the Thai font, a shade stronger; the rest as plain text. */
-export function WithThai({ text, thaiFont }: { text: string; thaiFont: string }) {
+interface WithThaiProps {
+  text: string;
+  thaiFont: string;
+  onOpen: (word: Word) => void;
+  /** The card for a run of Thai that isn't the one its spelling opens, like the classifier ลูก and not the child. */
+  cardFor?: (thai: string) => Word | undefined;
+}
+
+/** Thai runs (with the spaces between them) in the Thai font, a shade stronger, their words opening their cards; the rest as plain text. */
+export function WithThai({ text, thaiFont, onOpen, cardFor }: WithThaiProps) {
   return (
     <>
       {text.split(/([\u0E00-\u0E7F]+(?:\s+[\u0E00-\u0E7F]+)*)/).map((part, i) =>
         i % 2 ? (
           <span key={i} className={`${thaiFont} text-txt-primary font-medium`}>
-            {part}
+            <ThaiRun text={part} onOpen={onOpen} card={cardFor?.(part)} />
           </span>
         ) : (
           part
         )
       )}
     </>
+  );
+}
+
+/** Thai with no English to go with it: opens `card`, or else each of its words opens its own. */
+export function ThaiRun({ text, onOpen, card }: { text: string; onOpen: (word: Word) => void; card?: Word }) {
+  if (!card) return <TappablePieces text={text} english="" onOpen={onOpen} />;
+  return (
+    <SentenceWord onOpen={() => onOpen(card)}>
+      <ToneColoredThai text={text} pronunciation={card.pronunciation} />
+    </SentenceWord>
   );
 }

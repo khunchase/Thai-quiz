@@ -56,7 +56,7 @@ export function ReplyQuestion({ question, onAnswered, ...frame }: Props) {
             {(answered ? [line, answer] : [line]).map((sentence) => (
               <div key={sentence.thai}>
                 <div className={`${thaiFont} text-2xl leading-normal`}>
-                  <ToneColoredSentence text={sentence.thai} english={sentence.english} />
+                  <TappableSentence text={sentence.thai} english={sentence.english} onOpen={setPeek} />
                 </div>
                 <div className="text-[15px] text-txt-secondary">
                   <SentenceRomanization sentence={sentence} />
@@ -71,11 +71,7 @@ export function ReplyQuestion({ question, onAnswered, ...frame }: Props) {
       <WordStage label="What would you say back?">
         <div className="text-[15px] leading-5 text-txt-secondary">{situation}</div>
         <div className={`${thaiFont} pt-1 text-[28px] font-medium leading-normal`}>
-          {answered ? (
-            <TappableSentence text={line.thai} english={line.english} onOpen={setPeek} />
-          ) : (
-            <ToneColoredSentence text={line.thai} english={line.english} />
-          )}
+          <TappableSentence text={line.thai} english={line.english} onOpen={setPeek} />
         </div>
         {/* Keeps its room, so nothing moves when it's shown. */}
         <div className={`mt-1 text-[17px] leading-6 text-txt-secondary text-balance ${answered ? '' : 'invisible'}`}>{line.english}</div>
@@ -92,18 +88,22 @@ export function ReplyQuestion({ question, onAnswered, ...frame }: Props) {
                 state={state}
                 audio={answered ? option.text : undefined}
                 meaning={english}
-                onClick={() => choose(option.word.id)}
+                onClick={answered ? undefined : () => choose(option.word.id)}
               >
                 <span className={`${thaiFont} block text-[22px] leading-normal`}>
-                  <ToneColoredSentence text={option.text} english={english} />
+                  {answered ? (
+                    <TappableSentence text={option.text} english={english} onOpen={setPeek} />
+                  ) : (
+                    <ToneColoredSentence text={option.text} english={english} />
+                  )}
                 </span>
                 {answered && state !== 'wrong' && <span className="block pb-1 text-sm font-normal">{english}</span>}
               </AnswerRow>
             );
           })}
         </div>
-        <UnderAnswers>{answered ? 'Tap a word they said to see its card' : <div className="flex flex-wrap justify-center gap-x-2"><GhostButton onClick={giveUp}>I don't know</GhostButton><SolvedButton /></div>}</UnderAnswers>
-        {answered && <p className="rounded-lg bg-app-card px-4 py-3 text-[15px] leading-6"><WithThai text={why} thaiFont={thaiFont} /></p>}
+        <UnderAnswers>{answered ? 'Tap any word to see its card' : <div className="flex flex-wrap justify-center gap-x-2"><GhostButton onClick={giveUp}>I don't know</GhostButton><SolvedButton /></div>}</UnderAnswers>
+        {answered && <p className="rounded-lg bg-app-card px-4 py-3 text-[15px] leading-6"><WithThai text={why} thaiFont={thaiFont} onOpen={setPeek} /></p>}
       </div>
       {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
     </ExerciseLayout>

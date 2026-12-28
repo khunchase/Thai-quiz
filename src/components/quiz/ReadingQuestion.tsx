@@ -67,10 +67,14 @@ export function ReadingQuestion({ reading, index, onAnswered, ...frame }: Props)
                 state={state}
                 audio={answered ? option.thai : undefined}
                 meaning={option.english}
-                onClick={() => choose(option)}
+                onClick={answered ? undefined : () => choose(option)}
               >
                 <span className={`${thaiFont} block text-[20px] leading-normal`}>
-                  <ToneColoredSentence text={option.thai} english={option.english} />
+                  {answered ? (
+                    <TappableSentence text={option.thai} english={option.english} onOpen={setPeek} />
+                  ) : (
+                    <ToneColoredSentence text={option.thai} english={option.english} />
+                  )}
                 </span>
                 {answered && state !== 'wrong' && <span className="block pb-1 text-sm font-normal">{option.english}</span>}
               </AnswerRow>
@@ -85,7 +89,7 @@ export function ReadingQuestion({ reading, index, onAnswered, ...frame }: Props)
             </div>
           )}
         </UnderAnswers>
-        {answered && <p className="rounded-lg bg-app-card px-4 py-3 text-[15px] leading-6"><WithThai text={why} thaiFont={thaiFont} /></p>}
+        {answered && <p className="rounded-lg bg-app-card px-4 py-3 text-[15px] leading-6"><WithThai text={why} thaiFont={thaiFont} onOpen={setPeek} /></p>}
       </div>
       {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
     </ExerciseLayout>

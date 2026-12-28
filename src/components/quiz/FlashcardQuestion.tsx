@@ -60,7 +60,7 @@ export function FlashcardQuestion({ question, onAnswered, ...frame }: Props) {
         >
           <div className={FACE} aria-hidden={flipped}>
             {direction === 'th-en' ? (
-              <StageWord text={word.thai} pronunciation={word.pronunciation} />
+              <StageWord plain text={word.thai} pronunciation={word.pronunciation} />
             ) : (
               <StageMeaning text={word.english} />
             )}
@@ -68,7 +68,7 @@ export function FlashcardQuestion({ question, onAnswered, ...frame }: Props) {
           </div>
           <div className={FACE} style={{ transform: 'rotateY(180deg)' }} aria-hidden={!flipped}>
             {direction === 'en-th' ? (
-              <StageWord text={word.thai} pronunciation={word.pronunciation} />
+              <StageWord plain text={word.thai} pronunciation={word.pronunciation} />
             ) : (
               <StageMeaning text={word.english} />
             )}
