@@ -119,17 +119,20 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
               <span role="img" aria-label="blank" className="inline-block w-14 border-b-2 border-edge" />
             )}
           </div>
-          <div className="mt-1 text-txt-secondary">
-            {noun.pronunciation ?? noun.romanization} {NUMBER_SOUNDS[number]} {given ? classifier.pronunciation : '…'}
-          </div>
-          {korean && (
-            <div lang="ko" className="mt-2 text-xl font-semibold text-balance break-keep">
-              {korean}
+          {/* Only the Thai until it's answered. The rest keeps its room, so nothing moves when it's shown. */}
+          <div className={given ? '' : 'invisible'}>
+            <div className="mt-1 text-txt-secondary">
+              {noun.pronunciation ?? noun.romanization} {NUMBER_SOUNDS[number]} {classifier.pronunciation}
             </div>
-          )}
-          <div className={korean ? 'mt-0.5 text-[15px] text-txt-secondary text-balance' : 'mt-1 text-lg font-semibold text-balance'}>
-            {noun.english}
-            {by && <span className="font-normal text-txt-secondary"> · {by}</span>}
+            {korean && (
+              <div lang="ko" className="mt-2 text-xl font-semibold text-balance break-keep">
+                {korean}
+              </div>
+            )}
+            <div className={korean ? 'mt-0.5 text-[15px] text-txt-secondary text-balance' : 'mt-1 text-lg font-semibold text-balance'}>
+              {noun.english}
+              {by && <span className="font-normal text-txt-secondary"> · {by}</span>}
+            </div>
           </div>
         </WordStage>
       </div>

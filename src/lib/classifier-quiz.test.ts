@@ -71,6 +71,9 @@ describe('checkClassifier', () => {
     // Listed on two lines, for ใบ and for ตู้.
     expect(check('ใบ', 'household-cabinet')).toBe('also');
     expect(check('ตู้', 'household-cabinet')).toBe('also');
+    // The question doesn't say which container.
+    expect(check('ขวด', 'food-water')).toBe('also');
+    expect(check('จาน', 'food-water')).toBe('wrong');
     // ผล counts fruit, not everything ลูก does.
     expect(check('ผล', 'food-mango')).toBe('also');
     expect(check('ผล', 'weather-wave')).toBe('wrong');
