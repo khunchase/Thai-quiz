@@ -8,6 +8,7 @@ import { learnedPercent } from '../../lib/srs';
 import { GhostButton, NextButton } from '../ui/Button';
 import { ProgressBar } from '../ui/ProgressBar';
 import { CheckIcon, ChevronDownIcon, CloseIcon } from '../ui/icons';
+import { WordByWord } from './SentenceExplained';
 import { AudioButton } from './AudioButton';
 import { ReadingButtons } from './ReadingButtons';
 import { BreakdownHeadword, WordPopup, WordSections } from './WordBreakdown';
@@ -322,6 +323,7 @@ export function ExampleLine({ word, example, onOpen }: { word: Word; example: Ex
           <SentenceRomanization sentence={example} headword={word} />
         </div>
         <div className="text-base mt-1">{example.english}</div>
+        <WordByWord text={example.thai} english={example.english} headword={word} onOpen={onOpen} />
       </div>
       <AudioButton text={example.thai} />
     </li>

@@ -7,6 +7,7 @@ import { READING_WORDS } from './readings';
  */
 export const SENTENCE_WORDS: [thai: string, pronunciation: string, english: string][] = [
   ...ADDED_SENTENCE_WORDS,
+  ['แต่เช้า', 'tɛ̀ɛ cháau', 'early in the morning'],
   ['ชาย', 'chaai', 'male, man'],
   ['เกิน', 'kəən', 'over, more than'],
   ['เสาร์', 'sǎu', 'Saturday'],
@@ -1333,6 +1334,7 @@ export const SENTENCE_WORDS: [thai: string, pronunciation: string, english: stri
 
 /** Phrases in the sentences that splitting into the fewest words gets wrong, with spaces between their words. */
 export const SENTENCE_SPLITS: string[] = [
+  'ตั้งแต่ เช้า',
   ...['ทำ การบ้าน', 'ให้ การบ้าน', 'กับ ข้าวเหนียว', 'ทาง การศึกษา', 'ทาง การเมือง', 'รู้ เรื่อง นี้', 'จน ได้ ราคา', 'ก็ ตาม มา'],
   ...['หมอ ดู หน่อย', 'หมอ ดู แผล', 'นัก ดำน้ำ ลง', 'เต็มที่ แล้ว', 'โลก ร้อน ขึ้น', 'เจ็ดสิบ ห้า', 'สี่สิบ สอง', 'ค่าเช่า รถ'],
   ...['ที่ สูง เกิน', 'ที่ สูง ไม่', 'ที่ สูง ขึ้น', 'ที่ สูง ที่สุด', 'ทั้งที่ อยู่', 'ใบ ที่ อยู่', 'ที่ อยู่ ใกล้', 'ที่ อยู่ กลาง'],
@@ -1369,7 +1371,7 @@ export const OTHER_MEANINGS: Record<string, [when: RegExp, pronunciation: string
     'classifier: round things: fruit, balls, mountains, storms',
   ],
   ใส่: [without('wear|wears|wearing|wore|worn'), 'sài', 'to put on / put in'],
-  พอ: [/^(?!.*\benough\b).*\b(when|once|as|by|after|if|until)\b/i, 'phɔɔ', 'once / as soon as (casual)'],
+  พอ: [/^(?!.*\benough\b)(At |.*\b(when|once|as|by|after|if|until)\b)/i, 'phɔɔ', 'once / as soon as (casual)'],
   เย็น: [/\b(cold|colder|cool|cooler|iced?|icy|chilly|calm|over ice)\b/i, 'yen', 'cool / cold (to the touch)'],
   สาย: [without('late|later'), 'sǎai', 'line, route / strap, wire / phone call'],
   ตรง: [without('straight|directly'), 'troŋ', 'at, right at (a place) / to match'],
@@ -1402,7 +1404,7 @@ export const OTHER_MEANINGS: Record<string, [when: RegExp, pronunciation: string
   บาน: [/\b(blossoms?|bloom|bell-bottoms)\b/i, 'baan', 'to bloom / flared'],
   หก: [/\bspill/i, 'hòk', 'to spill'],
   พัน: [/\bwrap/i, 'phan', 'to wrap around'],
-  ปู: [/\b(carpets?|mat)\b/i, 'puu', 'to spread out, to lay'],
+  ปู: [/\b(carpets?|mat|beds?)\b/i, 'puu', 'to spread out, to lay'],
   ชา: [/\bnumb\b/i, 'chaa', 'numb'],
   ตา: [/\bgrandpa\b/i, 'taa', 'grandfather (maternal)'],
   สระ: [/\bpool\b/i, 'sà', 'pool'],

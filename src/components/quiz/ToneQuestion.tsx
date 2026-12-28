@@ -6,6 +6,7 @@ import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
 import { CheckIcon, CloseIcon } from '../ui/icons';
+import { SentenceExplained } from './SentenceExplained';
 import { AnswerMark } from './AnswerRow';
 import { RESULT_PILL } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
@@ -160,6 +161,7 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
           </div>
         </div>
       )}
+      {done && <SentenceExplained text={example.thai} english={example.english} onOpen={setPeek} />}
       {why && <ToneCard syllable={why} thaiFont={thaiFont} onClose={() => setWhy(null)} />}
       {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
     </ExerciseLayout>
