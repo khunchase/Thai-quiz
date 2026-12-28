@@ -81,7 +81,7 @@ export function PracticeSession({ mode, point, onExit }: Props) {
   /** The answer to the question on screen, once it's given. */
   const [given, setGiven] = useState<SavedAnswer | null>(null);
 
-  /** The questions before the last "Already solved", while it can be undone. */
+  /** The questions before the last "Skip", while it can be undone. */
   const [beforeSolved, setBeforeSolved] = useState<{ questions: QuizQuestion[]; index: number; total: number } | null>(null);
 
   const asking = stage === 'asking';

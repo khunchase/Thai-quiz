@@ -1,6 +1,6 @@
 import type { AnswerType, ReviewState } from '../types/progress';
 
-// "Already solved" keeps one kind of question about one thing away for a week. It's saved among the scores, under an id
+// "Skip" keeps one kind of question about one thing away for a week. It's saved among the scores, under an id
 // of its own, so it syncs like them: `lastReviewedAt` is when the button was pressed and `dueAt` when it ends.
 
 type States = Record<string, ReviewState>;

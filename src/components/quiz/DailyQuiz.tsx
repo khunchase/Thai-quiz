@@ -35,7 +35,7 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
   const stored = useDailyStore((s) => s.session);
   /** Once answered, the store has moved on to the next question; this is the set as it was, shown until Next. */
   const [given, setGiven] = useState<{ session: DailySession; saved?: SavedAnswer } | null>(null);
-  /** The set before the last "Already solved", while it can be undone. */
+  /** The set before the last "Skip", while it can be undone. */
   const [beforeSolved, setBeforeSolved] = useState<DailySession | null>(null);
   const session = given?.session ?? stored;
   const words = useAllWords();

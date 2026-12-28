@@ -5,10 +5,18 @@ import { SolvedContext } from './solved-context';
 
 const NOTE_MS = 6000;
 
-/** Keeps this kind of question about this word away for a week. Shown until it's answered. */
-export function SolvedButton() {
+/** Keeps this kind of question about this word away for a week. In the question's top right corner until it's answered. */
+export function SkipButton({ className = '' }: { className?: string }) {
   const onSolved = useContext(SolvedContext);
-  return onSolved && <GhostButton onClick={onSolved}>Already solved</GhostButton>;
+  return (
+    onSolved && (
+      <span className={`absolute z-10 ${className}`}>
+        <GhostButton size="small" onClick={onSolved}>
+          Skip
+        </GhostButton>
+      </span>
+    )
+  );
 }
 
 /** Says what the button did, over the title for a few seconds, with a way back. */

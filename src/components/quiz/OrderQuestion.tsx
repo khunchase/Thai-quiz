@@ -8,7 +8,7 @@ import { scoreId } from '../../lib/grammar-points';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton, SecondaryButton } from '../ui/Button';
 import { CheckIcon, CloseIcon } from '../ui/icons';
-import { SolvedButton } from './SolvedButton';
+import { SkipButton } from './SolvedButton';
 import { ANSWER_STYLE, RESULT_PILL } from './answer-style';
 import { ExerciseLayout, ExerciseTools, type ExerciseFrame } from './ExerciseLayout';
 import { ExampleLine } from './ItemSheet';
@@ -237,7 +237,8 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
       // Hearing the sentence would give the order away.
       playDisabled={!answered}
     >
-      <div className="flex flex-col gap-1 pt-1">
+      <div className="relative flex flex-col gap-1 pt-1">
+        {!answered && <SkipButton className="-top-2 -right-3" />}
         <h2 className="text-base leading-5 font-medium text-txt-secondary">Put the words in order</h2>
         <div className="text-xl leading-snug font-semibold text-balance">{sentence.english}</div>
       </div>
@@ -320,10 +321,10 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
         </div>
       )}
 
+      {/* Keeps its room, so nothing moves with the first word placed. */}
       {!answered && (
-        <div className="flex justify-center gap-x-2">
-          <SolvedButton />
-          {placed.length > 0 && <GhostButton onClick={() => setPlaced([])}>Clear</GhostButton>}
+        <div className={`flex justify-center ${placed.length > 0 ? '' : 'invisible'}`}>
+          <GhostButton onClick={() => setPlaced([])}>Clear</GhostButton>
         </div>
       )}
 

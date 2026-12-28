@@ -34,7 +34,7 @@ interface DailyStore {
   passCards: (wordId?: string) => void;
   /** "I know this" on a card: `spare` takes the place of the word's question, or without one the set gets shorter. */
   replaceKnown: (wordId: string, spare?: QuizQuestion) => void;
-  /** "Already solved" on the question at the front: `spare` takes its place, or without one the set gets shorter. */
+  /** "Skip" on the question at the front: `spare` takes its place, or without one the set gets shorter. */
   dropSolved: (spare?: QuizQuestion) => void;
   /** Puts the set back as it was. */
   restore: (session: DailySession) => void;

@@ -6,7 +6,6 @@ import { CONNECTOR_GROUP_LABELS, CONNECTOR_INFO, fillBlank } from '../../data/co
 import { CONNECTOR_NOTES } from '../../data/connector-usage';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
-import { SolvedButton } from './SolvedButton';
 import { AnswerRow } from './AnswerRow';
 import { answerState } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
@@ -163,10 +162,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
               {group ? 'Tap a word to see details' : 'Tap a word to see details, then swipe to mark it known or to learn'}
             </>
           ) : (
-            <div className="flex flex-wrap justify-center gap-x-2">
-              <GhostButton onClick={giveUp}>I don't know</GhostButton>
-              <SolvedButton />
-            </div>
+            <GhostButton onClick={giveUp}>I don't know</GhostButton>
           )}
         </UnderAnswers>
         {answered && note && <p className="mt-1 rounded-lg bg-app-card px-4 py-3 text-[15px] leading-6"><WithThai text={note} thaiFont={thaiFont} onOpen={openWord} /></p>}

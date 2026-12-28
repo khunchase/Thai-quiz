@@ -35,7 +35,7 @@ interface Props extends ExerciseFrame {
   onKnown: () => void;
 }
 
-export function QuestionRenderer({ onSolved, ...props }: Props & { /** "Already solved". */ onSolved: () => void }) {
+export function QuestionRenderer({ onSolved, ...props }: Props & { /** "Skip". */ onSolved: () => void }) {
   return (
     <SolvedContext value={onSolved}>
       <QuestionOfType {...props} />

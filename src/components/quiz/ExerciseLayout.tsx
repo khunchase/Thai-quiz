@@ -6,6 +6,7 @@ import { BackIcon, LightbulbIcon } from '../ui/icons';
 import { AudioButton } from './AudioButton';
 import { ReadingButtons } from './ReadingButtons';
 import { ItemSheet } from './ItemSheet';
+import { SkipButton } from './SolvedButton';
 import { spokenResult, type AnswerResult } from './answer-style';
 import { SentenceWord, ToneColoredThai } from './ThaiWord';
 import { fitThai } from './thai-size';
@@ -95,11 +96,13 @@ interface StageProps {
 
 /** The card a question is asked on: the instruction, what's asked about, then Play and Hint. Fills the room left over. */
 export function WordStage({ label, beforePlay, hideTools, children }: StageProps) {
+  const unanswered = useContext(Unanswered);
   return (
-    <section className="flex-[1_0_auto] flex flex-col items-center rounded-lg border border-transparent light:border-border bg-app-card px-4 py-3 text-center">
+    <section className="relative flex-[1_0_auto] flex flex-col items-center rounded-lg border border-transparent light:border-border bg-app-card px-4 py-3 text-center">
       {label && (
-        <h2 className="mb-[clamp(8px,calc(8dvh_-_58px),12px)] text-base leading-5 font-medium text-txt-secondary">{label}</h2>
+        <h2 className="mb-[clamp(8px,calc(8dvh_-_58px),12px)] px-9 text-balance text-base leading-5 font-medium text-txt-secondary">{label}</h2>
       )}
+      {label && unanswered && <SkipButton className="top-0 right-0" />}
       <div className="my-auto w-full flex flex-col items-center">
         {children}
         {!hideTools && <ExerciseTools before={beforePlay} className="mt-[clamp(8px,calc(10dvh_-_70px),24px)]" />}

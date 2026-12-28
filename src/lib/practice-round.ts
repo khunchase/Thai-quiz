@@ -287,7 +287,7 @@ export function spareQuestion(options: RoundOptions, askedIds: string[]): QuizQu
   );
 }
 
-/** "Already solved": `spare` takes the place of the question at `index`, and others it keeps away go too. See `changeAhead` for `total`. */
+/** "Skip": `spare` takes the place of the question at `index`, and others it keeps away go too. See `changeAhead` for `total`. */
 export function skipSolved(questions: QuizQuestion[], index: number, total: number, spare?: QuizQuestion) {
   const current = questions[index];
   const keys = new Set(solvedKeys(current));

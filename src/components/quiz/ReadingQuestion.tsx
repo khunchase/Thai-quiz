@@ -6,7 +6,6 @@ import { shuffle } from '../../lib/shuffle';
 import { gradeForMultipleChoice, GRADE_GIVE_UP } from '../../lib/srs';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { GhostButton } from '../ui/Button';
-import { SolvedButton } from './SolvedButton';
 import { AnswerRow } from './AnswerRow';
 import { answerState } from './answer-style';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
@@ -83,10 +82,7 @@ export function ReadingQuestion({ reading, index, onAnswered, ...frame }: Props)
         </div>
         <UnderAnswers>
           {answered ? 'Tap the light bulb to see the story' : (
-            <div className="flex flex-wrap justify-center gap-x-2">
-              <GhostButton onClick={() => choose('gave-up')}>I don't know</GhostButton>
-              <SolvedButton />
-            </div>
+            <GhostButton onClick={() => choose('gave-up')}>I don't know</GhostButton>
           )}
         </UnderAnswers>
         {answered && <p className="rounded-lg bg-app-card px-4 py-3 text-[15px] leading-6"><WithThai text={why} thaiFont={thaiFont} onOpen={setPeek} /></p>}
