@@ -13,6 +13,7 @@ import { readUnsent } from '../lib/unsent';
 import { useLearner } from '../lib/use-learner';
 import { weakestPoints } from '../lib/grammar-points';
 import { coachSummary } from '../lib/coach-summary';
+import { rawData } from '../lib/raw-data';
 import { knownCount } from '../lib/learner-level';
 import { groupWords } from '../lib/word-groups';
 import { xpProgress } from '../lib/level';
@@ -192,21 +193,20 @@ function Profile() {
   );
 }
 
-/** Copies the learner's progress, with instructions, to paste into a Claude chat. */
+/** Copies the learner's progress, to paste into Claude: with instructions for advice, or raw for new questions. */
 function Coach() {
   const words = useAllWords();
   const { level } = useLearner();
-  const [result, setResult] = useState<'copied' | 'failed' | null>(null);
+  const [result, setResult] = useState<'coach' | 'raw' | 'failed' | null>(null);
 
-  async function copy() {
+  async function copy(what: 'coach' | 'raw') {
     const progress = useProgressStore.getState();
     const { reviewStates, dailyLog } = progress;
     const goalMinutes = useSettingsStore.getState().settings.dailyGoalMinutes;
     try {
-      await navigator.clipboard.writeText(
-        coachSummary({ words, reviewStates, dailyLog, level, streak: displayedStreak(progress), goalMinutes })
-      );
-      setResult('copied');
+      const data = { words, reviewStates, dailyLog, level, goalMinutes };
+      await navigator.clipboard.writeText(what === 'raw' ? rawData(data) : coachSummary({ ...data, streak: displayedStreak(progress) }));
+      setResult(what);
     } catch {
       setResult('failed');
     }
@@ -216,14 +216,20 @@ function Coach() {
     <section className="mb-7 pb-6 border-b border-border">
       <h2 className="mb-1 text-base leading-5 font-semibold">Ask Claude to coach you</h2>
       <p className="mb-3 text-[15px] leading-5 text-txt-secondary">
-        Copies your scores and mistakes, without your name or email. Paste them into a Claude chat for advice and a weekly
-        plan.
+        Copies your scores and mistakes, without your name or email. Paste your progress into a Claude chat for advice
+        and a weekly plan, or the raw data where you build this app, to get new Pop quiz questions.
       </p>
-      <SecondaryButton className="w-full" onClick={copy}>
-        Copy my progress
-      </SecondaryButton>
+      <div className="flex flex-col gap-2">
+        <SecondaryButton className="w-full" onClick={() => copy('coach')}>
+          Copy my progress
+        </SecondaryButton>
+        <SecondaryButton className="w-full" onClick={() => copy('raw')}>
+          Copy raw data
+        </SecondaryButton>
+      </div>
       <p role="status" className="mt-2 text-sm text-txt-secondary empty:hidden">
-        {result === 'copied' && 'Copied. Open Claude and paste it into a new chat.'}
+        {result === 'coach' && 'Copied. Open Claude and paste it into a new chat.'}
+        {result === 'raw' && 'Raw data copied. Paste it into the chat where you build this app.'}
         {result === 'failed' && "Couldn't copy. Please try again."}
       </p>
     </section>

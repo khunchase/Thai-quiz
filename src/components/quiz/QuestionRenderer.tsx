@@ -14,6 +14,7 @@ import { RuleQuestion } from './RuleQuestion';
 import { MatchQuestion, type MissedPairs } from './MatchQuestion';
 import { ClassifierQuestion } from './ClassifierQuestion';
 import { LetterClassQuestion } from './LetterClassQuestion';
+import { PickQuestion } from './PickQuestion';
 import { NewWordCard } from './NewWordCard';
 import { SolvedContext } from './solved-context';
 
@@ -80,6 +81,9 @@ function QuestionOfType({ question, onMarkWord, onCantNow, onPairsAnswered, onKn
       return <LetterClassQuestion question={question} {...props} />;
     case 'classifier':
       return <ClassifierQuestion question={question} {...props} />;
+    case 'spelling':
+    case 'usage':
+      return <PickQuestion question={question} {...props} />;
     case 'new-word':
       return <NewWordCard question={question} onKnown={onKnown} {...props} />;
   }

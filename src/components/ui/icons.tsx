@@ -270,6 +270,14 @@ export function PlusIcon(props: IconProps) {
   );
 }
 
+export function BoltIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
+    </LineIcon>
+  );
+}
+
 export function LightbulbIcon(props: IconProps) {
   return (
     <LineIcon {...props}>

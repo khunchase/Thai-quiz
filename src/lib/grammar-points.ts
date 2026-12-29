@@ -8,7 +8,7 @@ import { shuffle } from './shuffle';
 import { isSolved } from './solved';
 import { isDue, isFullyLearned, isKnown, learnedPercent } from './srs';
 
-// Order questions practise a grammar point, not the word their sentence is listed under, so each point has a score.
+// Order and usage questions practise a grammar point, not the word their sentence is listed under, so each point has a score.
 
 type States = Record<string, ReviewState>;
 
@@ -18,8 +18,9 @@ const GRAMMAR_ITEM_PREFIX = 'grammar:';
 const pointId = (point: GrammarTag) => GRAMMAR_ITEM_PREFIX + point;
 
 /** The id a question's answer is saved under. */
-export function scoreId({ word, orderSentence }: QuizQuestion): string {
-  return orderSentence?.grammar ? pointId(orderSentence.grammar.tag) : word.id;
+export function scoreId({ word, orderSentence, usage }: QuizQuestion): string {
+  const point = usage?.point ?? orderSentence?.grammar?.tag;
+  return point ? pointId(point) : word.id;
 }
 
 /** What to log for a question's first answer; an Order question's says which word the sentence is for, a classifier's which noun. */

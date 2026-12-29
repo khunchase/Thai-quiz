@@ -1,9 +1,11 @@
 import type { ClozeSentence, Word } from './word';
 import type { Reply } from '../data/replies';
-import type { OrderSentence } from '../data/word-order';
+import type { GrammarTag, OrderSentence } from '../data/word-order';
 import type { ToneSentence } from '../lib/tone-sentences';
 
 export type QuestionType = 'multiple-choice' | 'typed' | 'flashcard' | 'connector' | 'order' | 'tone' | 'speak' | 'rule' | 'letter-class' | 'listening' | 'context' | 'match' | 'reply' | 'classifier'
+  /** Made for the Pop quiz: a word's right spelling, and a sentence written for a grammar point. */
+  | 'spelling' | 'usage'
   /** Not a question: the card that introduces a word before its first one. */
   | 'new-word';
 /** Which side is shown: Thai → English or English → Thai. */
@@ -22,7 +24,7 @@ export interface QuizQuestion {
   type: QuestionType;
   direction: Direction;
   options?: MultipleChoiceOption[];
-  /** For 'connector' and 'context' questions: the sentence whose blank `word` fills. */
+  /** For 'connector' and 'context' questions: the sentence whose blank `word` fills. For 'usage' ones, the answer does. */
   sentence?: ClozeSentence;
   /** For 'order' questions: the sentence to rebuild from its word blocks. */
   orderSentence?: OrderSentence;
@@ -37,6 +39,10 @@ export interface QuizQuestion {
    * the classifier, with its own progress.
    */
   counted?: { noun: Word; number: string; typed: boolean };
+  /** For 'spelling' questions: spellings of the word to choose from, or of its end when `start` is given. */
+  spelling?: { start?: string; answer: string; choices: string[] };
+  /** For 'usage' questions: the grammar point, which has the progress, and what may go in the sentence's blank. */
+  usage?: { point: GrammarTag; answer: string; choices: string[] };
   /** For 'match' questions: the words to pair with their meanings, `word` included. */
   pairs?: Word[];
 }
