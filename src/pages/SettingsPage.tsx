@@ -8,6 +8,7 @@ import { useProgressStore } from '../stores/progress-store';
 import { useDailyStore } from '../stores/daily-store';
 import { useNavigationStore } from '../stores/navigation-store';
 import { usePwaStore } from '../stores/pwa-store';
+import { TopBar } from '../components/ui/TopBar';
 import { Card } from '../components/ui/Card';
 import { GhostButton, SecondaryButton } from '../components/ui/Button';
 import { Segmented } from '../components/ui/Segmented';
@@ -104,7 +105,7 @@ export function SettingsPage() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <header className="relative z-[15] isolate top-fade h-13 shrink-0 px-5 flex items-center gap-3">
+      <TopBar className="px-5 gap-3">
         <button
           type="button"
           onClick={() => setTab('practice')}
@@ -114,7 +115,7 @@ export function SettingsPage() {
           <BackIcon className="w-6 h-6" />
         </button>
         <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Settings</h1>
-      </header>
+      </TopBar>
 
       <div className="under-top [--top-gap:0.75rem] flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(var(--menu-room)+0.75rem)] flex flex-col gap-8 [&>*]:shrink-0">
         <AccountCard />

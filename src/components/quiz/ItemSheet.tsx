@@ -45,6 +45,8 @@ interface Props {
   action?: { label: string; onClick: () => void; disabled?: boolean };
   /** A quieter button beside `action`, e.g. "I don't know". */
   secondaryAction?: { label: string; onClick: () => void };
+  /** Nothing shows while closed: an answer box is along the bottom instead. */
+  hideBar?: boolean;
 }
 
 const SPRING = { type: 'spring', stiffness: 420, damping: 42 } as const;
@@ -66,7 +68,7 @@ function Verdict({ result }: { result: 'right' | 'wrong' }) {
 }
 
 /** Bottom sheet: "progress on this item" while collapsed, the word's details when opened with Hint. Not draggable. */
-export function ItemSheet({ word, progressId = word.id, open, onOpenChange, answered, result, hideTones = false, onNext, hideProgress, details, action, secondaryAction }: Props) {
+export function ItemSheet({ word, progressId = word.id, open, onOpenChange, answered, result, hideTones = false, onNext, hideProgress, details, action, secondaryAction, hideBar }: Props) {
   const reviewState = useProgressStore((s) => s.reviewStates[progressId]);
   const peekRef = useRef<HTMLDivElement>(null);
   const safeAreaRef = useRef<HTMLDivElement>(null);
@@ -143,7 +145,7 @@ export function ItemSheet({ word, progressId = word.id, open, onOpenChange, answ
           open
             ? 'rounded-t-3xl border-border bg-app-card'
             : // Out of the way of what's typed in, which has a Check of its own.
-              'in-data-keyboard:invisible border-transparent pointer-events-none'
+              `${hideBar ? 'invisible' : 'in-data-keyboard:invisible'} border-transparent pointer-events-none`
         }`}
       >
         {!open && (

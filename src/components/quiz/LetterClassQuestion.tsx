@@ -8,7 +8,7 @@ import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-sto
 import { ThaiRun, WithThai } from './ThaiWord';
 import { WordPopup } from './WordBreakdown';
 import type { Word } from '../../types/word';
-import { GhostButton } from '../ui/Button';
+import { ChipButton } from '../ui/Button';
 import { AnswerMark } from './AnswerRow';
 import { ANSWER_STYLE, answerState } from './answer-style';
 import { WordDetails } from './ItemSheet';
@@ -90,7 +90,7 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
       </WordStage>
 
       <div className="flex flex-col">
-        <div className="rounded-lg border border-edge light:bg-app-card overflow-clip">
+        <div className="rounded-lg border border-border bg-app-card overflow-clip">
           {CLASSES.map((c) => {
             const state = answerState(done, c.cls === cls, c.cls === pick);
             const marked = state === 'right' || state === 'wrong';
@@ -130,7 +130,7 @@ export function LetterClassQuestion({ question, onAnswered, ...frame }: Props) {
         </div>
         {!done && (
           <UnderAnswers>
-            <GhostButton onClick={giveUp}>I don't know</GhostButton>
+            <ChipButton onClick={giveUp}>I don't know</ChipButton>
           </UnderAnswers>
         )}
       </div>

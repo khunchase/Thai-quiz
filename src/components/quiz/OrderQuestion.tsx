@@ -270,7 +270,7 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
             }
             const placedPos = placed.indexOf(item);
             const inPlace = built[placedPos] === target[placedPos];
-            const style = answered ? ANSWER_STYLE[inPlace ? 'right' : 'wrong'] : 'bg-app-card border-edge text-txt-primary';
+            const style = answered ? ANSWER_STYLE[inPlace ? 'right' : 'wrong'] : 'bg-app-card border-border text-txt-primary';
             const MarkIcon = inPlace ? CheckIcon : CloseIcon;
             return (
               <button

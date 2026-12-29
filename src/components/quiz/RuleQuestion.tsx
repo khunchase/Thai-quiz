@@ -6,7 +6,7 @@ import { stringPicture } from '../../lib/tone-strings';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useAllWords } from '../../stores/deck-store';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
-import { GhostButton } from '../ui/Button';
+import { ChipButton } from '../ui/Button';
 import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { WordDetails } from './ItemSheet';
 import { ThaiRun } from './ThaiWord';
@@ -116,7 +116,7 @@ export function RuleQuestion({ question, onAnswered, ...frame }: Props) {
         <TonePicker onPick={choose} answer={done ? rule.tone : undefined} picked={pick} />
         {!done && (
           <UnderAnswers>
-            <GhostButton onClick={giveUp}>I don't know</GhostButton>
+            <ChipButton onClick={giveUp}>I don't know</ChipButton>
           </UnderAnswers>
         )}
       </div>

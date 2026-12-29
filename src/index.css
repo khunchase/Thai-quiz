@@ -43,30 +43,30 @@
   unicode-range: U+011B, U+014B, U+01CE, U+01D0, U+01D2, U+01D4, U+0254, U+0259, U+025B, U+026F, U+0300-0302, U+030C, U+2190, U+2192, U+2713;
 }
 
-/* Evening, the dark look. Daylight's values are below, under the same names. */
+/* Evening, the dark look, in deep greens. Daylight's values are below, under the same names. */
 @theme static {
-  --color-app-bg: #191511;
-  --color-app-card: #25201a;
-  --color-app-surface: #3b3329;
+  --color-app-bg: #0f1a14;
+  --color-app-card: #192820;
+  --color-app-surface: #294034;
 
   --color-accent: #ecb842;
   --color-accent-edge: #ecb842;
   --color-on-accent: #1f1705;
 
-  --color-txt-primary: #f6f0e4;
-  --color-txt-secondary: #bdb2a0;
+  --color-txt-primary: #eef6ef;
+  --color-txt-secondary: #a9bcaf;
 
   /* Hairlines, then the outlines of controls. */
-  --color-border: #3a3329;
-  --color-edge: #7d7160;
+  --color-border: #263a2f;
+  --color-edge: #6b8475;
 
   /* Progress bars. */
-  --color-track: #4b4235;
-  --color-bar: #d3c6ae;
+  --color-track: #33483c;
+  --color-bar: #c3d8c8;
 
   /* The picked one of a few choices, clearly apart from the panel it sits on. */
-  --color-picked: #6b5f4b;
-  --color-on-picked: #f6f0e4;
+  --color-picked: #4b6656;
+  --color-on-picked: #eef6ef;
 
   /* Fills only: a right answer, and a wrong pick. */
   --color-correct: #84d886;
@@ -82,7 +82,7 @@
   --color-tone-rising: #c998ff;
 
   --radius-med: 10px;
-  --radius-lg: 16px;
+  --radius-lg: 22px;
 
   --font-sans: 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
   --font-thai: 'Kanit', 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
@@ -97,27 +97,27 @@
 :root[data-look='light'] {
   color-scheme: light;
 
-  --color-app-bg: #e9f2f6;
+  --color-app-bg: #e6f2e8;
   --color-app-card: #ffffff;
-  --color-app-surface: #d9e6ec;
+  --color-app-surface: #d5e8d9;
 
   --color-accent: #ffd60a;
   --color-accent-edge: #9c7800;
-  --color-on-accent: #10242e;
+  --color-on-accent: #10291b;
 
-  --color-txt-primary: #10242e;
-  --color-txt-secondary: #465a65;
+  --color-txt-primary: #10291b;
+  --color-txt-secondary: #46604f;
 
-  --color-border: #c3d9e3;
-  --color-edge: #6b838f;
+  --color-border: #c4dbca;
+  --color-edge: #658471;
 
   --color-track: #ffffff;
-  --color-bar: #10242e;
+  --color-bar: #10291b;
 
-  --color-picked: #10242e;
+  --color-picked: #10291b;
   --color-on-picked: #ffffff;
 
-  --color-correct: #a3e4a1;
+  --color-correct: #93dd93;
   --color-on-correct: #0b4413;
   --color-wrong: #ffc4bc;
   --color-on-wrong: #7a1b13;
@@ -240,7 +240,7 @@ body {
 :root[data-look='light'] {
   --glass: rgb(255 255 255 / 0.66);
   --glass-edge: rgb(255 255 255 / 0.95);
-  --glass-shadow: 0 0 0 1px rgb(16 36 46 / 0.08), 0 4px 18px rgb(16 36 46 / 0.12);
+  --glass-shadow: 0 0 0 1px rgb(16 46 28 / 0.08), 0 4px 18px rgb(16 46 28 / 0.12);
 }
 [data-keyboard] {
   --menu-room: 0px;
@@ -260,19 +260,24 @@ body {
   backdrop-filter: blur(18px) saturate(1.7);
 }
 
-/* A header the page scrolls behind: what's there blurs and fades out towards the top of the screen. */
+/* A header the page scrolls behind: what's there blurs and fades out, and is all but gone behind the title. */
 @utility top-fade {
   &::before {
     content: '';
     position: absolute;
     z-index: -1;
-    inset: calc(-1 * env(safe-area-inset-top)) 0 -14px;
+    inset: 0 0 -16px;
     pointer-events: none;
-    background: linear-gradient(to bottom, var(--color-app-bg) 35%, transparent);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent);
-    mask-image: linear-gradient(to bottom, #000 65%, transparent);
+    background: linear-gradient(
+      to bottom,
+      var(--color-app-bg) calc(100% - 4.25rem),
+      color-mix(in srgb, var(--color-app-bg) 88%, transparent) calc(100% - 2rem),
+      transparent
+    );
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.75rem), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 1.75rem), transparent);
   }
 }
 

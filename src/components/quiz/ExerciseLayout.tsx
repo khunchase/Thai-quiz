@@ -2,7 +2,9 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { Word } from '../../types/word';
 import { isSpeechSupported } from '../../lib/speech';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
+import { ChipButton } from '../ui/Button';
 import { BackIcon, LightbulbIcon } from '../ui/icons';
+import { TopBar } from '../ui/TopBar';
 import { AudioButton } from './AudioButton';
 import { ReadingButtons } from './ReadingButtons';
 import { ItemSheet } from './ItemSheet';
@@ -31,27 +33,21 @@ interface HeaderProps extends ExerciseFrame {
 /** Back, the title over the count, and how Thai is shown. */
 export function ExerciseHeader({ title, subtitle, onExit, playText, playSpeed }: HeaderProps) {
   return (
-    <div className="shrink-0 h-13">
-      {/* Fixed, and while typing with a ground of its own from the very top: an iPhone blurs whatever scrolls up to its
-          clock, and its keyboard scrolls the page. `--view-offset` is from lib/keyboard.ts. */}
-      <div className="fixed top-0 in-data-keyboard:top-(--view-offset) inset-x-0 mx-auto max-w-[480px] pt-[env(safe-area-inset-top)] z-[15] isolate top-fade in-data-keyboard:bg-app-bg">
-        <div className="h-13 px-3 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onExit}
-            aria-label="Back"
-            className="glass w-11 h-11 shrink-0 rounded-full text-txt-primary flex items-center justify-center active:scale-95 transition-transform"
-          >
-            <BackIcon className="w-6 h-6" />
-          </button>
-          <div className="flex-1 min-w-0">
-            <div className="text-base leading-5 font-semibold truncate">{title}</div>
-            {subtitle && <div className="text-txt-secondary text-sm leading-[18px]">{subtitle}</div>}
-          </div>
-          {playText ? <AudioButton text={playText} speed={playSpeed} variant="bare" /> : <ReadingButtons floating />}
-        </div>
+    <TopBar className="px-3 gap-2">
+      <button
+        type="button"
+        onClick={onExit}
+        aria-label="Back"
+        className="glass w-11 h-11 shrink-0 rounded-full text-txt-primary flex items-center justify-center active:scale-95 transition-transform"
+      >
+        <BackIcon className="w-6 h-6" />
+      </button>
+      <div className="flex-1 min-w-0">
+        <div className="text-base leading-5 font-semibold truncate">{title}</div>
+        {subtitle && <div className="text-txt-secondary text-sm leading-[18px]">{subtitle}</div>}
       </div>
-    </div>
+      {playText ? <AudioButton text={playText} speed={playSpeed} variant="bare" /> : <ReadingButtons floating />}
+    </TopBar>
   );
 }
 
@@ -64,8 +60,21 @@ interface Tools {
 
 const ToolsContext = createContext<Tools | null>(null);
 
+/** Hint as one of the small buttons above an answer box. */
+export function HintChip() {
+  const tools = useContext(ToolsContext);
+  return (
+    tools && (
+      <ChipButton onClick={tools.onHint} aria-label={tools.hintLabel} className="flex items-center gap-1">
+        <LightbulbIcon className="w-[18px] h-[18px]" />
+        Hint
+      </ChipButton>
+    )
+  );
+}
+
 /** Play in the middle and Hint beside it. `before` sits on Play's other side. */
-export function ExerciseTools({ before, className = '' }: { before?: ReactNode; className?: string }) {
+export function ExerciseTools({ before, hideHint, className = '' }: { before?: ReactNode; hideHint?: boolean; className?: string }) {
   const audioEnabled = useSettingsStore((s) => s.settings.audioEnabled);
   const tools = useContext(ToolsContext);
   if (!tools) return null;
@@ -75,17 +84,19 @@ export function ExerciseTools({ before, className = '' }: { before?: ReactNode; 
     <div className={`relative w-full h-14 flex items-center justify-center ${className}`}>
       {before && <div className="absolute right-[calc(50%+44px)]">{before}</div>}
       {showPlay && <AudioButton text={tools.playText!} variant="tile" disabled={tools.playDisabled} />}
-      <button
-        type="button"
-        onClick={tools.onHint}
-        aria-label={tools.hintLabel}
-        title={tools.hintLabel}
-        className={`w-12 h-12 rounded-full inline-flex items-center justify-center text-txt-secondary active:scale-90 transition-transform ${
-          showPlay ? 'absolute left-[calc(50%+52px)]' : ''
-        }`}
-      >
-        <LightbulbIcon className="w-[23px] h-[23px]" />
-      </button>
+      {!hideHint && (
+        <button
+          type="button"
+          onClick={tools.onHint}
+          aria-label={tools.hintLabel}
+          title={tools.hintLabel}
+          className={`w-12 h-12 rounded-full inline-flex items-center justify-center text-txt-secondary active:scale-90 transition-transform ${
+            showPlay ? 'absolute left-[calc(50%+52px)]' : ''
+          }`}
+        >
+          <LightbulbIcon className="w-[23px] h-[23px]" />
+        </button>
+      )}
     </div>
   );
 }
@@ -97,11 +108,13 @@ interface StageProps {
   beforePlay?: ReactNode;
   /** Leave out Play and Hint, where what's below the card has them. */
   hideTools?: boolean;
+  /** Leave out only Hint, where it's a HintChip below. */
+  hideHint?: boolean;
   children?: ReactNode;
 }
 
 /** The card a question is asked on: the instruction, what's asked about, then Play and Hint. Fills the room left over. */
-export function WordStage({ label, beforePlay, hideTools, children }: StageProps) {
+export function WordStage({ label, beforePlay, hideTools, hideHint, children }: StageProps) {
   const unanswered = useContext(Unanswered);
   return (
     <section className="relative flex-[1_0_auto] flex flex-col items-center rounded-lg border border-transparent light:border-border bg-app-card px-4 py-3 text-center">
@@ -111,7 +124,7 @@ export function WordStage({ label, beforePlay, hideTools, children }: StageProps
       {label && unanswered && <SkipButton className="top-0 right-0" />}
       <div className="my-auto w-full flex flex-col items-center">
         {children}
-        {!hideTools && <ExerciseTools before={beforePlay} className="mt-[clamp(8px,calc(10dvh_-_70px),24px)]" />}
+        {!hideTools && <ExerciseTools before={beforePlay} hideHint={hideHint} className="mt-[clamp(8px,calc(10dvh_-_70px),24px)]" />}
       </div>
     </section>
   );
@@ -164,7 +177,7 @@ export function StageMeaning({ text }: { text: string }) {
 /** The line under the answers, always as tall as "I don't know" so nothing jumps when it's swapped for a note. */
 export function UnderAnswers({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-11 flex flex-col items-center justify-center text-center text-txt-secondary text-[13px] leading-[18px] text-balance">
+    <div className="min-h-13 pt-2 flex flex-col items-center justify-center text-center text-txt-secondary text-[13px] leading-[18px] text-balance">
       {children}
     </div>
   );
@@ -194,6 +207,8 @@ interface LayoutProps extends ExerciseFrame {
   action?: { label: string; onClick: () => void; disabled?: boolean };
   /** A quieter button beside `action`. */
   secondaryAction?: { label: string; onClick: () => void };
+  /** Sits along the bottom in place of the progress and Next: an AnswerBox with its small buttons, while typing. */
+  composer?: ReactNode;
   children: ReactNode;
 }
 
@@ -215,6 +230,7 @@ export function ExerciseLayout({
   sheet,
   action,
   secondaryAction,
+  composer,
   children,
   ...header
 }: LayoutProps) {
@@ -239,11 +255,18 @@ export function ExerciseLayout({
         </div>
         {/* Bottom padding clears the collapsed sheet. Children never shrink: when the content is taller than the
             screen it scrolls, instead of squashing a box (like the Order answer row) so its blocks spill out. */}
-        <div className="under-top flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(6rem+env(safe-area-inset-bottom))] in-data-keyboard:pb-2 flex flex-col gap-3 [&>*]:shrink-0">
+        <div
+          className={`under-top flex-1 min-h-0 overflow-y-auto px-5 flex flex-col gap-3 [&>*]:shrink-0 ${
+            composer ? 'pb-2' : 'pb-[calc(6rem+env(safe-area-inset-bottom))] in-data-keyboard:pb-2'
+          }`}
+        >
           <Unanswered value={!answered}>
             <TonesHidden value={!!hideTones}>{children}</TonesHidden>
           </Unanswered>
         </div>
+        {composer && (
+          <div className="shrink-0 px-4 pt-1 pb-(--menu-bottom) in-data-keyboard:pb-2 flex flex-col gap-2.5">{composer}</div>
+        )}
         <ItemSheet
           key={word.id}
           word={word}
@@ -258,6 +281,7 @@ export function ExerciseLayout({
           details={sheet?.content}
           action={action}
           secondaryAction={secondaryAction}
+          hideBar={!!composer}
         />
       </div>
     </ToolsContext>

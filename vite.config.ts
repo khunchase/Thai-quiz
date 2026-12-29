@@ -62,8 +62,8 @@ export default defineConfig({
         name: 'Thai Word Quiz',
         short_name: 'Thai Quiz',
         description: 'Learn Thai vocabulary, tones and sentences — works offline.',
-        theme_color: '#191511',
-        background_color: '#191511',
+        theme_color: '#0F1A14',
+        background_color: '#0F1A14',
         display: 'standalone',
         start_url: '/',
         icons: [

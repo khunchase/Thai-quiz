@@ -9,11 +9,12 @@ import { isPaused, pauseQuestions } from '../../lib/question-pause';
 import { GRADE_GIVE_UP, gradeForMultipleChoice, gradeForTyped } from '../../lib/srs';
 import { useAllWords } from '../../stores/deck-store';
 import { singleThaiFontClass, useSettingsStore } from '../../stores/settings-store';
-import { GhostButton } from '../ui/Button';
+import { ChipButton } from '../ui/Button';
 import { AnswerRow } from './AnswerRow';
 import { ANSWER_STYLE, answerState } from './answer-style';
+import { AnswerBox } from './AnswerBox';
 import { AudioButton } from './AudioButton';
-import { ExerciseLayout, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
+import { ExerciseLayout, HintChip, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { WordHead } from './ItemSheet';
 import { fitThai } from './thai-size';
 import { SentenceWord, ToneColoredThai, WithThai } from './ThaiWord';
@@ -96,13 +97,29 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
       result={given ? [right ? 'right' : given.verdict === 'gave-up' ? 'gave-up' : 'wrong', classifier.thai] : undefined}
       // The noun's own card names its classifier.
       sheet={given ? undefined : { label: 'Hint: show the noun', content: <WordHead word={noun} /> }}
-      action={typing && !given ? { label: 'Check', onClick: submit, disabled: !value.trim() } : undefined}
       playText={phrase}
       playDisabled={!given}
+      composer={
+        typing &&
+        !given && (
+          <>
+            {casual && (
+              <p role="status" className="text-center text-[15px] leading-5 text-txt-secondary text-balance">
+                <WithThai text={`You'll hear ${casual}, but there's a better one for this. Try once more: that didn't count.`} thaiFont={thaiFont} onOpen={setOpened} cardFor={cardFor} />
+              </p>
+            )}
+            <div className="flex flex-wrap justify-center gap-1.5">
+              <ChipButton onClick={giveUp}>I don't know</ChipButton>
+              <ChipButton onClick={cantType}>Can't type now</ChipButton>
+              <HintChip />
+            </div>
+            <AnswerBox value={value} onChange={setValue} onSubmit={submit} label="The classifier, in Thai" />
+          </>
+        )
+      }
     >
-      {/* While typing, the card doesn't fill the screen, so the box below stays above the phone's keyboard. */}
-      <div className={typing ? 'min-h-64 in-data-keyboard:min-h-52 flex flex-col' : 'contents'}>
-        <WordStage label={typing ? 'Type the word that counts it' : 'Which word counts it?'}>
+      <div className={typing && given ? 'min-h-64 flex flex-col' : 'contents'}>
+        <WordStage label={typing ? 'Type the word that counts it' : 'Which word counts it?'} hideHint={typing && !given}>
           <div lang="th" className={`${thaiFont} text-[clamp(32px,9.5vw,44px)] leading-[1.5] font-medium text-balance`}>
             <SentenceWord onOpen={() => setOpened(noun)}>
               <ToneColoredThai text={noun.thai} pronunciation={noun.pronunciation} />
@@ -136,52 +153,20 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
         </WordStage>
       </div>
 
-      {typing ? (
+      {typing ? given && (
         <div className="flex flex-col gap-2">
-          {given ? (
-            <>
-              {given.answer && !right && (
-                <div className={`rounded-lg border px-4 py-2 ${ANSWER_STYLE.wrong}`}>
-                  <span className={`${thaiFont} text-2xl leading-normal line-through wrap-anywhere`}>{given.answer}</span>
-                </div>
-              )}
-              <div className={`rounded-lg border px-4 py-2 flex items-center gap-3 ${ANSWER_STYLE.right}`}>
-                <span className={`${thaiFont} text-3xl leading-normal`}>
-                  <SentenceWord onOpen={openClassifier}>{classifier.thai}</SentenceWord>
-                </span>
-                <span className="flex-1">{classifier.pronunciation}</span>
-                <AudioButton text={classifier.thai} variant="bare" className="-mr-2 text-on-correct!" />
-              </div>
-            </>
-          ) : (
-            <div className={`h-14 rounded-lg border flex items-center has-focus-visible:outline-2 outline-offset-2 outline-txt-primary ${ANSWER_STYLE.open}`}>
-              <input
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && submit()}
-                autoFocus
-                enterKeyHint="done"
-                lang="th"
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-                aria-label="The classifier, in Thai"
-                placeholder="พิมพ์ภาษาไทย"
-                className={`${thaiFont} flex-1 min-w-0 h-full rounded-[inherit] bg-transparent px-4 text-2xl outline-none!`}
-              />
-              {/* The Check below makes way for the phone's keyboard, so there's one here too while typing. */}
-              {value.trim() && (
-                <button type="button" onClick={submit} className="h-11 mr-1.5 px-4 shrink-0 rounded-xl bg-app-surface font-semibold">
-                  Check
-                </button>
-              )}
+          {given.answer && !right && (
+            <div className={`rounded-lg border px-4 py-2 ${ANSWER_STYLE.wrong}`}>
+              <span className={`${thaiFont} text-2xl leading-normal line-through wrap-anywhere`}>{given.answer}</span>
             </div>
           )}
-          {!given && casual && (
-            <p role="status" className="text-center text-[15px] leading-5 text-txt-secondary text-balance">
-              <WithThai text={`You'll hear ${casual}, but there's a better one for this. Try once more: that didn't count.`} thaiFont={thaiFont} onOpen={setOpened} cardFor={cardFor} />
-            </p>
-          )}
+          <div className={`rounded-lg border px-4 py-2 flex items-center gap-3 ${ANSWER_STYLE.right}`}>
+            <span className={`${thaiFont} text-3xl leading-normal`}>
+              <SentenceWord onOpen={openClassifier}>{classifier.thai}</SentenceWord>
+            </span>
+            <span className="flex-1">{classifier.pronunciation}</span>
+            <AudioButton text={classifier.thai} variant="bare" className="-mr-2 text-on-correct!" />
+          </div>
         </div>
       ) : (
         <div className="flex flex-col gap-2">
@@ -201,12 +186,9 @@ export function ClassifierQuestion({ question, onAnswered, ...frame }: Props) {
         </div>
       )}
 
-      {!given && (
+      {!given && !typing && (
         <UnderAnswers>
-          <div className="flex flex-wrap justify-center gap-x-2">
-            <GhostButton onClick={giveUp}>I don't know</GhostButton>
-            {typing && <GhostButton onClick={cantType}>Can't type now</GhostButton>}
-          </div>
+          <ChipButton onClick={giveUp}>I don't know</ChipButton>
         </UnderAnswers>
       )}
 

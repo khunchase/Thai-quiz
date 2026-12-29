@@ -67,7 +67,7 @@ export function AnswerRow({ state, onClick, marked, audio, meaning, children }: 
         <AudioButton
           text={audio}
           variant="zone"
-          className={`rounded-r-[15px] bg-transparent! ${AUDIO_STYLE[state] ?? ''}`}
+          className={`rounded-r-[21px] bg-transparent! ${AUDIO_STYLE[state] ?? ''}`}
         />
       )}
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { TopBar } from '../components/ui/TopBar';
 import { PracticeSession } from '../components/practice/PracticeSession';
 import { DailyQuiz } from '../components/quiz/DailyQuiz';
 import { AccentButton, SecondaryButton } from '../components/ui/Button';
@@ -156,7 +157,7 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <header className="relative z-[15] isolate top-fade shrink-0 h-13 px-5 flex items-center justify-between">
+      <TopBar className="px-5 justify-between">
         <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Practice</h1>
         <button
           type="button"
@@ -166,7 +167,7 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
         >
           <SettingsIcon />
         </button>
-      </header>
+      </TopBar>
 
       <div className="under-top flex-1 min-h-0 overflow-y-auto px-5 pb-1 flex flex-col [&>*]:shrink-0">
         <section className="pt-[clamp(8px,2.4vh,24px)]">

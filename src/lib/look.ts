@@ -5,7 +5,7 @@ import { useSettingsStore } from '../stores/settings-store';
 export type Look = 'dark' | 'light' | 'auto';
 
 /** The ground colours, for the phone's status bar. Same as --color-app-bg in index.css. */
-const GROUND = { dark: '#191511', light: '#E9F2F6' };
+const GROUND = { dark: '#0F1A14', light: '#E6F2E8' };
 
 // index.html repeats this choice in its head, so the right look is there from the first paint.
 export function resolveLook(look: Look, phoneIsLight: boolean): 'dark' | 'light' {
