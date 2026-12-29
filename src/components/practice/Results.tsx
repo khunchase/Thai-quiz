@@ -38,7 +38,7 @@ export function Results({ title, correct, total, detail, missed, children }: Pro
         )}
       </div>
 
-      <div className={`shrink-0 px-5 py-3 flex flex-col gap-1 ${missed.length ? 'border-t border-border' : ''}`}>{children}</div>
+      <div className={`shrink-0 px-5 pt-3 pb-(--menu-room) flex flex-col gap-1 ${missed.length ? 'border-t border-border' : ''}`}>{children}</div>
       {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
     </div>
   );

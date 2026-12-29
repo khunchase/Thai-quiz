@@ -100,7 +100,7 @@ export function ItemSheet({ word, progressId = word.id, open, onOpenChange, answ
     onClick();
   }
 
-  // Collapsed, only the peek row (plus the home-indicator inset) stays on screen.
+  // Collapsed, only the peek row (plus the room under it) stays on screen.
   useLayoutEffect(() => {
     const sheet = sheetRef.current;
     const peek = peekRef.current;
@@ -138,8 +138,8 @@ export function ItemSheet({ word, progressId = word.id, open, onOpenChange, answ
         aria-modal={open || undefined}
         aria-label={open ? (details ? 'Hints' : 'Word info') : undefined}
         style={{ y }}
-        // Closed, it's just the bottom of the screen; open, a sheet over it.
-        className={`outline-none! absolute inset-x-0 bottom-0 z-30 h-[85%] flex flex-col border-t transition-colors ${
+        // Closed, it's just the bottom of the screen; open, a sheet over it. Fixed, so it stays put if the page moves.
+        className={`outline-none! fixed inset-x-0 mx-auto max-w-[480px] bottom-0 z-30 h-[85%] flex flex-col border-t transition-colors ${
           open
             ? 'rounded-t-3xl border-border bg-app-card'
             : // Out of the way of what's typed in, which has a Check of its own.
@@ -150,12 +150,13 @@ export function ItemSheet({ word, progressId = word.id, open, onOpenChange, answ
           // What scrolls under the footer fades out instead of being cut off.
           <div className="bottom-fade absolute inset-x-0 -top-6 h-[calc(6.5rem+env(safe-area-inset-bottom))]" />
         )}
-        <div ref={safeAreaRef} className="absolute w-0 h-[env(safe-area-inset-bottom)] invisible" />
+        {/* With the row's own padding, this puts the bar exactly where the main menu is. */}
+        <div ref={safeAreaRef} className="absolute w-0 h-[calc(var(--menu-bottom)-0.5rem)] invisible" />
         <div
           ref={peekRef}
           // Only Hint opens the sheet; tapping the peek row just closes it.
           onClick={open ? () => onOpenChange(false) : undefined}
-          className={`shrink-0 h-20 flex items-center ${open ? 'px-5 pt-4 pb-2' : 'relative px-3 pt-1 pb-2'}`}
+          className={`shrink-0 h-20 flex items-center ${open ? 'px-5 pt-4 pb-2' : 'relative px-4 pt-1 pb-2'}`}
         >
           {/* Closed, the row floats on glass; what's behind it stays out of a finger's way. */}
           <div className={`flex-1 min-w-0 flex items-center gap-4 ${open ? '' : `glass pointer-events-auto h-17 pl-5 rounded-full ${main || secondaryAction ? 'pr-1.5' : 'pr-5'}`}`}>
