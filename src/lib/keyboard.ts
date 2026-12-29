@@ -46,8 +46,7 @@ export function followKeyboard() {
     page.setAttribute('data-keyboard', '');
     watchForGone();
     page.style.setProperty('--view-height', `${view.height}px`);
-    page.style.setProperty('--view-top', `${Math.max(0, view.pageTop)}px`);
-    // The same place for what's fixed, which the page's own scrolling doesn't move.
+    // Where that part starts for what's fixed, as the app is: the page's own scrolling doesn't move it.
     page.style.setProperty('--view-offset', `${Math.max(0, view.offsetTop)}px`);
   };
 

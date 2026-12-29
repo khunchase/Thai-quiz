@@ -151,6 +151,8 @@ body,
 @layer base {
   * {
     touch-action: manipulation;
+    /* Pulling a list past its end moves only the list, not the page behind it. */
+    overscroll-behavior-y: contain;
   }
 }
 
@@ -165,10 +167,17 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
   overscroll-behavior-y: none;
 }
 
+/* Fixed, because an iPhone lets the page itself be dragged, and everything on it would go along. */
 #root {
+  position: fixed;
+  inset: 0 0 auto;
   max-width: 480px;
   margin: 0 auto;
   height: 100svh;
@@ -176,7 +185,6 @@ body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  position: relative;
   /* Clear of the notch; what sits along the bottom clears the home bar itself. */
   padding-top: env(safe-area-inset-top);
   background: var(--color-app-bg);
@@ -184,7 +192,7 @@ body {
 
 /* Only the part of the screen above the phone's keyboard; see lib/keyboard.ts. */
 [data-keyboard] #root {
-  top: var(--view-top);
+  top: var(--view-offset);
   height: var(--view-height);
 }
 
