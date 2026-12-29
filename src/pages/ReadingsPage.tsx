@@ -30,10 +30,10 @@ export function ReadingsPage() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <header className="shrink-0 px-5">
+      <header className="relative z-[15] isolate top-fade shrink-0 px-5">
         <h1 className="h-13 flex items-center text-[26px] font-semibold tracking-[-0.02em]">Stories</h1>
       </header>
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-5">
+      <div className="under-top flex-1 min-h-0 overflow-y-auto px-5 pb-(--menu-room)">
         {groups.map((group) => (
           <section key={group.name} className="not-first:mt-6">
             <h2 className="mt-1 mb-2 text-[15px] leading-5 text-txt-secondary">

@@ -176,7 +176,7 @@ export function StoryReader({ story, onExit }: Props) {
         playText={sentence.thai}
         playSpeed={speed}
       />
-      <div className="flex-1 min-h-0 flex flex-col p-3 pt-1 gap-3 overflow-y-auto">
+      <div className="under-top [--top-gap:0.25rem] flex-1 min-h-0 flex flex-col px-3 pb-3 gap-3 overflow-y-auto">
         <ProgressBar value={progressPct} />
 
         <div className="flex flex-col gap-4 pb-2">

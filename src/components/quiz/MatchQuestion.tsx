@@ -118,7 +118,7 @@ export function MatchQuestion({ question, onPairsAnswered, onNext, ...frame }: P
   return (
     <div className="flex-1 min-h-0 flex flex-col">
       <ExerciseHeader {...frame} />
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-1 pb-4 flex flex-col gap-4 [&>*]:shrink-0">
+      <div className="under-top [--top-gap:0.25rem] flex-1 min-h-0 overflow-y-auto px-5 pb-4 flex flex-col gap-4 [&>*]:shrink-0">
         <div className="relative">
           <h2 className="text-base leading-5 font-medium text-txt-secondary text-center">Match the pairs</h2>
           {!done && <SkipButton className="-top-3 -right-3" />}
@@ -132,15 +132,15 @@ export function MatchQuestion({ question, onPairsAnswered, onNext, ...frame }: P
           ))}
         </div>
       </div>
-      <div className="shrink-0 px-5 pt-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex items-center gap-4 light:border-t light:border-border light:bg-app-card">
+      <div className="glass shrink-0 mx-3 mt-1 mb-[calc(0.5rem+env(safe-area-inset-bottom))] h-17 px-1.5 rounded-full flex items-center gap-2">
         {done ? (
-          <div className="flex-1 text-txt-secondary text-sm">Tap a word to see details</div>
+          <div className="flex-1 pl-3.5 text-txt-secondary text-sm">Tap a word to see details</div>
         ) : (
-          <GhostButton onClick={giveUp} outline className="flex-1 h-14">
+          <GhostButton onClick={giveUp} outline className="flex-1 h-14 rounded-full!">
             I don't know
           </GhostButton>
         )}
-        <NextButton onClick={onNext} disabled={!done}>
+        <NextButton onClick={onNext} disabled={!done} className="rounded-full!">
           Next
         </NextButton>
       </div>

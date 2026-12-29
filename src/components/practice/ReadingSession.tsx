@@ -89,19 +89,19 @@ export function ReadingSession({ first, onExit }: { first?: Reading; onExit: () 
 
   if (index === -1) {
     return (
-      <div className="flex-1 min-h-0 flex flex-col">
+      <div className="relative flex-1 min-h-0 flex flex-col">
         <ExerciseHeader title="Reading" subtitle="Tap any word" onExit={exit} />
         {/* A touch counts as activity, so a long read isn't taken for a phone left lying. */}
         <div
           key={reading.id}
           onPointerDownCapture={() => markAnswer(false)}
-          className="flex-1 min-h-0 overflow-y-auto px-5 pb-4"
+          className="under-top flex-1 min-h-0 overflow-y-auto px-5 pb-24"
         >
           <div className="rounded-lg border border-transparent light:border-border bg-app-card px-4 py-4">
             <StoryText reading={reading} />
           </div>
         </div>
-        <div className="shrink-0 px-5 py-3">
+        <div className="bottom-fade absolute z-10 inset-x-0 bottom-0 px-5 pt-6 pb-3">
           {length > 0 ? (
             <AccentButton onClick={() => { markAnswer(false); goTo(0); }}>
               Answer {length} question{length > 1 && 's'}

@@ -12,7 +12,7 @@ export function BottomTabBar() {
   const { currentTab, setTab } = useNavigationStore();
 
   return (
-    <nav aria-label="Main" className="flex in-data-keyboard:hidden shrink-0 border-t border-border bg-app-bg pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Main" className="glass in-data-keyboard:hidden absolute z-10 inset-x-4 bottom-(--menu-bottom) h-16 p-1 rounded-full flex">
       {tabs.map(({ id, label, Icon }) => {
         const isSelected = currentTab === id;
         return (
@@ -21,8 +21,8 @@ export function BottomTabBar() {
             type="button"
             onClick={() => setTab(id)}
             aria-current={isSelected ? 'page' : undefined}
-            className={`flex-1 h-14 flex flex-col items-center justify-center gap-1 text-[13px] leading-4 -outline-offset-2! ${
-              isSelected ? 'text-txt-primary font-semibold' : 'text-txt-secondary font-medium'
+            className={`flex-1 rounded-full flex flex-col items-center justify-center gap-0.5 text-xs leading-4 -outline-offset-2! ${
+              isSelected ? 'bg-txt-primary/10 text-txt-primary font-semibold' : 'text-txt-primary/75 font-medium'
             }`}
           >
             <Icon className={`w-6 h-6 ${isSelected ? '[stroke-width:2.3]' : ''}`} />

@@ -21,7 +21,7 @@ export function WordSheet({ word, onClose }: { word: Word; onClose: () => void }
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         onClick={onClose}
-        className="absolute inset-0 bg-black/60"
+        className="absolute inset-x-0 bottom-0 -top-[env(safe-area-inset-top)] bg-black/60"
       />
       <SwipeToMark
         ref={cardRef}

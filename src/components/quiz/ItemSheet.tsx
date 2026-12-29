@@ -143,69 +143,73 @@ export function ItemSheet({ word, progressId = word.id, open, onOpenChange, answ
           open
             ? 'rounded-t-3xl border-border bg-app-card'
             : // Out of the way of what's typed in, which has a Check of its own.
-              'in-data-keyboard:invisible border-transparent bg-app-bg light:border-border light:bg-app-card'
+              'in-data-keyboard:invisible border-transparent pointer-events-none'
         }`}
       >
         {!open && (
           // What scrolls under the footer fades out instead of being cut off.
-          <div className="light:hidden absolute inset-x-0 bottom-full h-2 pointer-events-none bg-linear-to-t from-app-bg to-transparent" />
+          <div className="bottom-fade absolute inset-x-0 -top-6 h-[calc(6.5rem+env(safe-area-inset-bottom))]" />
         )}
         <div ref={safeAreaRef} className="absolute w-0 h-[env(safe-area-inset-bottom)] invisible" />
         <div
           ref={peekRef}
           // Only Hint opens the sheet; tapping the peek row just closes it.
           onClick={open ? () => onOpenChange(false) : undefined}
-          className="shrink-0 h-20 px-5 pt-4 pb-2 flex items-center gap-4"
+          className={`shrink-0 h-20 flex items-center ${open ? 'px-5 pt-4 pb-2' : 'relative px-3 pt-1 pb-2'}`}
         >
-          {!hideProgress && (
-            <div className="flex-1 min-w-0">
-              {result === 'right' || result === 'wrong' ? (
-                <div className="flex items-center justify-between gap-2 text-sm whitespace-nowrap">
-                  <Verdict result={result} />
-                  <span className="font-semibold">
-                    {percent}%<span className="hidden min-[360px]:inline font-normal text-txt-secondary"> learned</span>
-                  </span>
-                </div>
-              ) : (
-                <div className="flex items-baseline justify-between gap-2 text-sm">
-                  <span className="text-txt-secondary truncate">Progress on this item</span>
-                  <span className="font-semibold">{percent}%</span>
-                </div>
-              )}
-              <ProgressBar value={percent} className={result ? 'mt-1.5' : 'mt-2'} />
-            </div>
-          )}
-          {/* Peeking before answering, there's nothing to go on to, so the way out is here instead. */}
-          {peeking && <ReadingButtons className="ml-auto -mr-2" />}
-          {peeking && (
-            <button
-              type="button"
-              onClick={() => onOpenChange(false)}
-              aria-label="Close"
-              className="w-11 h-11 -mr-2 shrink-0 rounded-full flex items-center justify-center text-txt-secondary active:scale-90 transition-transform"
-            >
-              <CloseIcon />
-            </button>
-          )}
-          {secondaryAction && !peeking && (
-            <GhostButton
-              type="button"
-              onClick={(e) => press(e, secondaryAction.onClick)}
-              outline
-              className="flex-1 h-14"
-            >
-              {secondaryAction.label}
-            </GhostButton>
-          )}
-          {main && !peeking && (
-            <NextButton
-              onClick={(e) => press(e, main.onClick)}
-              disabled={main.disabled}
-              wide={hideProgress}
-            >
-              {main.label}
-            </NextButton>
-          )}
+          {/* Closed, the row floats on glass; what's behind it stays out of a finger's way. */}
+          <div className={`flex-1 min-w-0 flex items-center gap-4 ${open ? '' : `glass pointer-events-auto h-17 pl-5 rounded-full ${main || secondaryAction ? 'pr-1.5' : 'pr-5'}`}`}>
+            {!hideProgress && (
+              <div className="flex-1 min-w-0">
+                {result === 'right' || result === 'wrong' ? (
+                  <div className="flex items-center justify-between gap-2 text-sm whitespace-nowrap">
+                    <Verdict result={result} />
+                    <span className="font-semibold">
+                      {percent}%<span className="hidden min-[360px]:inline font-normal text-txt-secondary"> learned</span>
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex items-baseline justify-between gap-2 text-sm">
+                    <span className="text-txt-secondary truncate">Progress on this item</span>
+                    <span className="font-semibold">{percent}%</span>
+                  </div>
+                )}
+                <ProgressBar value={percent} className={result ? 'mt-1.5' : 'mt-2'} />
+              </div>
+            )}
+            {/* Peeking before answering, there's nothing to go on to, so the way out is here instead. */}
+            {peeking && <ReadingButtons className="ml-auto -mr-2" />}
+            {peeking && (
+              <button
+                type="button"
+                onClick={() => onOpenChange(false)}
+                aria-label="Close"
+                className="w-11 h-11 -mr-2 shrink-0 rounded-full flex items-center justify-center text-txt-secondary active:scale-90 transition-transform"
+              >
+                <CloseIcon />
+              </button>
+            )}
+            {secondaryAction && !peeking && (
+              <GhostButton
+                type="button"
+                onClick={(e) => press(e, secondaryAction.onClick)}
+                outline
+                className={`flex-1 h-14 ${open ? '' : 'rounded-full! -ml-3.5'}`}
+              >
+                {secondaryAction.label}
+              </GhostButton>
+            )}
+            {main && !peeking && (
+              <NextButton
+                onClick={(e) => press(e, main.onClick)}
+                disabled={main.disabled}
+                wide={hideProgress}
+                className={open ? '' : `rounded-full! ${hideProgress && !secondaryAction ? '-ml-3.5' : ''}`}
+              >
+                {main.label}
+              </NextButton>
+            )}
+          </div>
         </div>
         <motion.div
           style={{ opacity: detailsOpacity }}

@@ -104,19 +104,19 @@ export function SettingsPage() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <header className="h-13 shrink-0 px-5 flex items-center">
+      <header className="relative z-[15] isolate top-fade h-13 shrink-0 px-5 flex items-center gap-3">
         <button
           type="button"
           onClick={() => setTab('practice')}
           aria-label="Back"
-          className="w-12 h-12 -ml-[15px] shrink-0 rounded-full text-txt-secondary flex items-center justify-center active:scale-95 transition-transform"
+          className="glass w-11 h-11 -ml-2 shrink-0 rounded-full text-txt-primary flex items-center justify-center active:scale-95 transition-transform"
         >
-          <BackIcon className="w-[26px] h-[26px]" />
+          <BackIcon className="w-6 h-6" />
         </button>
         <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Settings</h1>
       </header>
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-3 pb-8 flex flex-col gap-8 [&>*]:shrink-0">
+      <div className="under-top [--top-gap:0.75rem] flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(var(--menu-room)+0.75rem)] flex flex-col gap-8 [&>*]:shrink-0">
         <AccountCard />
 
         <Section title="Practice">
