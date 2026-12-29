@@ -69,8 +69,8 @@
   --color-on-picked: #f6f0e4;
 
   /* Fills only: a right answer, and a wrong pick. */
-  --color-correct: #a6dfbd;
-  --color-on-correct: #0c3a22;
+  --color-correct: #84d886;
+  --color-on-correct: #0b3310;
   --color-wrong: #f5b3a9;
   --color-on-wrong: #4c120b;
 
@@ -117,8 +117,8 @@
   --color-picked: #10242e;
   --color-on-picked: #ffffff;
 
-  --color-correct: #b4e6c6;
-  --color-on-correct: #0c4a2a;
+  --color-correct: #a3e4a1;
+  --color-on-correct: #0b4413;
   --color-wrong: #ffc4bc;
   --color-on-wrong: #7a1b13;
 

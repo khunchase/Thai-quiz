@@ -285,7 +285,7 @@ export function PracticeSession({ mode, point, onExit }: Props) {
             )}
           </div>
         </div>
-        <div className="shrink-0 px-5 py-3">
+        <div className="shrink-0 px-5 pt-3 pb-(--menu-room)">
           <AccentButton onClick={onExit}>Done</AccentButton>
         </div>
       </div>

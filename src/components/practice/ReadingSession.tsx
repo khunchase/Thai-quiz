@@ -95,13 +95,13 @@ export function ReadingSession({ first, onExit }: { first?: Reading; onExit: () 
         <div
           key={reading.id}
           onPointerDownCapture={() => markAnswer(false)}
-          className="under-top flex-1 min-h-0 overflow-y-auto px-5 pb-24"
+          className="under-top flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(5.5rem+var(--menu-bottom))]"
         >
           <div className="rounded-lg border border-transparent light:border-border bg-app-card px-4 py-4">
             <StoryText reading={reading} />
           </div>
         </div>
-        <div className="bottom-fade absolute z-10 inset-x-0 bottom-0 px-5 pt-6 pb-3">
+        <div className="bottom-fade absolute z-10 inset-x-0 bottom-0 px-5 pt-6 pb-(--menu-bottom)">
           {length > 0 ? (
             <AccentButton onClick={() => { markAnswer(false); goTo(0); }}>
               Answer {length} question{length > 1 && 's'}

@@ -132,7 +132,7 @@ export function MatchQuestion({ question, onPairsAnswered, onNext, ...frame }: P
           ))}
         </div>
       </div>
-      <div className="glass shrink-0 mx-3 mt-1 mb-[calc(0.5rem+env(safe-area-inset-bottom))] h-17 px-1.5 rounded-full flex items-center gap-2">
+      <div className="glass shrink-0 mx-4 mt-1 mb-(--menu-bottom) h-17 px-1.5 rounded-full flex items-center gap-2">
         {done ? (
           <div className="flex-1 pl-3.5 text-txt-secondary text-sm">Tap a word to see details</div>
         ) : (
