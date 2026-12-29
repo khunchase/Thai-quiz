@@ -224,3 +224,67 @@ body {
   width: 0;
   height: 0;
 }
+
+/*
+ * Glass: headers and footers float over the page, which scrolls behind them. Clear enough to see something move, and
+ * dark or light enough that what's on it stays readable.
+ */
+:root {
+  --glass: color-mix(in srgb, var(--color-app-surface) 62%, transparent);
+  --glass-edge: rgb(255 255 255 / 0.14);
+  --glass-shadow: 0 4px 20px rgb(0 0 0 / 0.3);
+  /* The floating menu, with the room around it: what a page leaves free at its end. */
+  --menu-bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px));
+  --menu-room: calc(4rem + var(--menu-bottom) + 12px);
+}
+:root[data-look='light'] {
+  --glass: rgb(255 255 255 / 0.66);
+  --glass-edge: rgb(255 255 255 / 0.95);
+  --glass-shadow: 0 0 0 1px rgb(16 36 46 / 0.08), 0 4px 18px rgb(16 36 46 / 0.12);
+}
+[data-keyboard] {
+  --menu-room: 0px;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root[data-look='light'] {
+    --glass: var(--color-app-card);
+  }
+}
+
+@utility glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  backdrop-filter: blur(18px) saturate(1.7);
+}
+
+/* A header the page scrolls behind: what's there blurs and fades out towards the top of the screen. */
+@utility top-fade {
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: calc(-1 * env(safe-area-inset-top)) 0 -14px;
+    pointer-events: none;
+    background: linear-gradient(to bottom, var(--color-app-bg) 35%, transparent);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent);
+    mask-image: linear-gradient(to bottom, #000 65%, transparent);
+  }
+}
+
+/* The scrolling part under such a header: it starts at the top of the screen, its content below the header. */
+@utility under-top {
+  --under: calc(var(--top, 3.25rem) + env(safe-area-inset-top));
+  margin-top: calc(-1 * var(--under));
+  padding-top: calc(var(--under) + var(--top-gap, 0px));
+  scroll-padding-top: var(--under);
+}
+
+/* Behind what floats at the bottom, so the page fades out under it. */
+@utility bottom-fade {
+  background: linear-gradient(to top, var(--color-app-bg) 45%, transparent);
+}

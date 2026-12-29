@@ -74,9 +74,14 @@ function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="h-full flex flex-col bg-app-bg text-txt-primary">
+      <div className="relative h-full flex flex-col text-txt-primary">
         {tabContent[currentTab]}
-        {!isQuizActive && !isFlashcardActive && <BottomTabBar />}
+        {!isQuizActive && !isFlashcardActive && (
+          <>
+            <div className="bottom-fade absolute inset-x-0 bottom-0 h-(--menu-room) pointer-events-none" />
+            <BottomTabBar />
+          </>
+        )}
       </div>
     </MotionConfig>
   );

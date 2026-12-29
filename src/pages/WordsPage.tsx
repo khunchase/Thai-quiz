@@ -316,7 +316,7 @@ export function WordsPage() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <header className="shrink-0 px-5">
+      <header className="relative z-[15] isolate top-fade shrink-0 px-5">
         <h1 className="h-13 flex items-center text-[26px] font-semibold tracking-[-0.02em]">Words</h1>
         {viewMode === 'list' && (
           <div className="relative mt-1 mb-2">
@@ -346,7 +346,8 @@ export function WordsPage() {
         )}
       </header>
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-5">
+      {/* With the search box, the header is taller. */}
+      <div className={`under-top flex-1 min-h-0 overflow-y-auto px-5 pb-5 ${viewMode === 'list' ? '[--top:7rem]' : ''}`}>
         {viewMode === 'flashcards' && (
           <ul className={`mt-1 ${PANEL}`}>
             {wordBooks.map((book) => {
@@ -422,7 +423,7 @@ export function WordsPage() {
           })}
       </div>
 
-      <footer className="shrink-0 max-h-[75%] overflow-y-auto px-5 py-3 border-t border-border">
+      <footer className="shrink-0 max-h-[75%] overflow-y-auto px-5 pt-3 pb-[max(0.75rem,var(--menu-room))] border-t border-border">
         {showAddWord ? (
           <div role="group" aria-label={editingId ? 'Edit word' : 'Add a word'} className="flex flex-col gap-2.5">
             <h2 className="font-semibold leading-6">{editingId ? 'Edit word' : 'Add a word'}</h2>

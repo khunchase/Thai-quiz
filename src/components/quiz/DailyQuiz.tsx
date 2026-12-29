@@ -152,7 +152,7 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
 
   return (
     <>
-      <ProgressBar value={(session.answered / session.total) * 100} className="shrink-0 rounded-none! light:border-x-0 light:border-t-0 [&>div]:rounded-l-none" />
+      <ProgressBar value={(session.answered / session.total) * 100} className="relative z-[16] shrink-0 h-1! rounded-none! light:border-x-0 light:border-t-0 [&>div]:rounded-l-none" />
       <div className="relative flex-1 min-h-0 flex flex-col">
         {beforeSolved && (
           <SolvedNote key={beforeSolved.queue[0].id} onUndo={undoSolved} onDone={() => setBeforeSolved(null)} />

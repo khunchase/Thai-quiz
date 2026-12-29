@@ -32,23 +32,23 @@ interface HeaderProps extends ExerciseFrame {
 export function ExerciseHeader({ title, subtitle, onExit, playText, playSpeed }: HeaderProps) {
   return (
     <div className="shrink-0 h-13">
-      {/* Fixed, with a ground of its own from the very top: an iPhone blurs whatever scrolls up to its clock, and its
-          keyboard scrolls the page. `--view-offset` is from lib/keyboard.ts. */}
-      <div className="fixed top-0 in-data-keyboard:top-(--view-offset) inset-x-0 mx-auto max-w-[480px] pt-[env(safe-area-inset-top)] bg-app-bg">
-        <div className="h-13 px-2 flex items-center">
+      {/* Fixed, and while typing with a ground of its own from the very top: an iPhone blurs whatever scrolls up to its
+          clock, and its keyboard scrolls the page. `--view-offset` is from lib/keyboard.ts. */}
+      <div className="fixed top-0 in-data-keyboard:top-(--view-offset) inset-x-0 mx-auto max-w-[480px] pt-[env(safe-area-inset-top)] z-[15] isolate top-fade in-data-keyboard:bg-app-bg">
+        <div className="h-13 px-3 flex items-center gap-2">
           <button
             type="button"
             onClick={onExit}
             aria-label="Back"
-            className="w-12 h-12 shrink-0 rounded-full text-txt-secondary flex items-center justify-center active:scale-95 transition-transform"
+            className="glass w-11 h-11 shrink-0 rounded-full text-txt-primary flex items-center justify-center active:scale-95 transition-transform"
           >
-            <BackIcon className="w-[26px] h-[26px]" />
+            <BackIcon className="w-6 h-6" />
           </button>
-          <div className="flex-1 min-w-0 pl-1">
+          <div className="flex-1 min-w-0">
             <div className="text-base leading-5 font-semibold truncate">{title}</div>
             {subtitle && <div className="text-txt-secondary text-sm leading-[18px]">{subtitle}</div>}
           </div>
-          {playText ? <AudioButton text={playText} speed={playSpeed} variant="bare" /> : <ReadingButtons />}
+          {playText ? <AudioButton text={playText} speed={playSpeed} variant="bare" /> : <ReadingButtons floating />}
         </div>
       </div>
     </div>
@@ -231,7 +231,7 @@ export function ExerciseLayout({
   return (
     <ToolsContext value={tools}>
       {/* Clipped rather than hidden, so nothing can scroll the closed sheet into view. */}
-      <div className="relative flex-1 min-h-0 flex flex-col overflow-clip">
+      <div className="relative flex-1 min-h-0 -mt-[env(safe-area-inset-top)] pt-[env(safe-area-inset-top)] flex flex-col overflow-clip">
         <ExerciseHeader {...header} />
         {/* Always there, since only a change to it is announced. */}
         <div role="status" className="sr-only">
@@ -239,7 +239,7 @@ export function ExerciseLayout({
         </div>
         {/* Bottom padding clears the collapsed sheet. Children never shrink: when the content is taller than the
             screen it scrolls, instead of squashing a box (like the Order answer row) so its blocks spill out. */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(5rem+env(safe-area-inset-bottom))] in-data-keyboard:pb-2 flex flex-col gap-3 [&>*]:shrink-0">
+        <div className="under-top flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(6rem+env(safe-area-inset-bottom))] in-data-keyboard:pb-2 flex flex-col gap-3 [&>*]:shrink-0">
           <Unanswered value={!answered}>
             <TonesHidden value={!!hideTones}>{children}</TonesHidden>
           </Unanswered>

@@ -29,9 +29,9 @@ export function SolvedNote({ onUndo, onDone }: { onUndo: () => void; onDone: () 
   }, []);
   return (
     // Leaves Back showing.
-    <div role="status" className="absolute z-10 top-0 left-14 right-0 h-13 pr-2 flex items-center justify-between bg-app-bg">
+    <div role="status" className="absolute z-[16] top-1 left-[62px] right-3 h-11 pl-4 flex items-center justify-between rounded-full border border-edge bg-app-card">
       <span className="text-base font-medium">Hidden for {SOLVED_DAYS} days</span>
-      <GhostButton onClick={onUndo} outline>
+      <GhostButton onClick={onUndo}>
         Undo
       </GhostButton>
     </div>

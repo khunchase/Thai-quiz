@@ -2,14 +2,14 @@ import type { ReactNode } from 'react';
 import { singleThaiFontClass, useSettingsStore } from '../../stores/settings-store';
 import { SpaceIcon } from '../ui/icons';
 
-/** How Thai is shown everywhere: its tone colors and the spaces between words on or off, and the font. */
-export function ReadingButtons({ className = '' }: { className?: string }) {
+/** How Thai is shown everywhere: its tone colors and the spaces between words on or off, and the font. `floating` puts them on glass. */
+export function ReadingButtons({ floating = false, className = '' }: { floating?: boolean; className?: string }) {
   const { toneColors, wordSpaces, thaiFontStyle } = useSettingsStore((s) => s.settings);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
   // Anything but loopless shows as looped, the old book style (Taviraj) included.
   const other = thaiFontStyle === 'loopless' ? 'looped' : 'loopless';
   return (
-    <div className={`shrink-0 flex ${className}`}>
+    <div className={`shrink-0 flex ${floating ? 'glass h-11 items-center px-1 rounded-full *:text-txt-primary **:border-transparent' : ''} ${className}`}>
       <ReadingButton label="Tone colors" pressed={toneColors} onClick={() => updateSettings({ toneColors: !toneColors })}>
         <span className="font-thai text-[13px] font-semibold">
           <span className={toneColors ? 'text-tone-falling' : ''}>ก</span>

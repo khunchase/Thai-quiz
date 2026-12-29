@@ -156,19 +156,19 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <header className="shrink-0 h-13 px-5 flex items-center justify-between">
+      <header className="relative z-[15] isolate top-fade shrink-0 h-13 px-5 flex items-center justify-between">
         <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Practice</h1>
         <button
           type="button"
           onClick={() => setTab('settings')}
           aria-label="Settings"
-          className="w-12 h-12 -mr-3 rounded-full text-txt-secondary flex items-center justify-center active:scale-95 transition-transform"
+          className="glass w-11 h-11 -mr-2 rounded-full text-txt-primary flex items-center justify-center active:scale-95 transition-transform"
         >
           <SettingsIcon />
         </button>
       </header>
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-1 flex flex-col [&>*]:shrink-0">
+      <div className="under-top flex-1 min-h-0 overflow-y-auto px-5 pb-1 flex flex-col [&>*]:shrink-0">
         <section className="pt-[clamp(8px,2.4vh,24px)]">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold leading-5">Today</h2>
@@ -229,7 +229,7 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
         )}
       </div>
 
-      <div className="shrink-0 px-5 py-3">
+      <div className="shrink-0 px-5 pt-3 pb-(--menu-room)">
         {/* Beside Continue, so it's in sight however far the rest is scrolled. */}
         <div role="status">
           {listeningBackAt !== null && !listeningBlocked && (
