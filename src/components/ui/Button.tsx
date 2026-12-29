@@ -82,3 +82,16 @@ export function GhostButton({
     </button>
   );
 }
+
+/** A small rounded button for the ways out under a question, e.g. "I don't know". */
+export function ChipButton({ children, className = '', ...props }: ButtonProps) {
+  return (
+    <button
+      type="button"
+      className={`h-11 px-3 max-[374px]:px-2.5 max-[374px]:text-sm rounded-full border border-border bg-app-card text-txt-primary text-[15px] font-medium whitespace-nowrap ${PRESS} ${className}`}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}

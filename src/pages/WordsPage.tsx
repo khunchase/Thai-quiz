@@ -1,6 +1,5 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import type { Word, WordLevel } from '../types/word';
-import { WORD_LEVELS } from '../lib/levels';
+import type { Word } from '../types/word';
 import { useAllWords, useDeckStore } from '../stores/deck-store';
 import { useProgressStore } from '../stores/progress-store';
 import { useSettingsStore, singleThaiFontClass } from '../stores/settings-store';
@@ -9,7 +8,7 @@ import { buildWordBooks, bookMasteryCount, type WordBook } from '../lib/word-boo
 import { groupWords, type GroupIcon } from '../lib/word-groups';
 import { knownCount, levelOf, levelToSave } from '../lib/learner-level';
 import { useLearner } from '../lib/use-learner';
-import { AccentButton, GhostButton, SecondaryButton } from '../components/ui/Button';
+import { GhostButton, SecondaryButton } from '../components/ui/Button';
 import { AudioButton } from '../components/quiz/AudioButton';
 import { Segmented } from '../components/ui/Segmented';
 import {
@@ -23,6 +22,8 @@ import {
   SearchIcon,
   TrashIcon,
 } from '../components/ui/icons';
+import { TopBar } from '../components/ui/TopBar';
+import { AddWordSheet, type WordForm } from '../components/AddWordSheet';
 import { FlashcardDeck } from '../components/flashcards/FlashcardDeck';
 import { ToneColoredThai } from '../components/quiz/ThaiWord';
 import { TonedRomanization } from '../components/quiz/TonedRomanization';
@@ -68,20 +69,13 @@ type ViewMode = 'list' | 'flashcards';
 
 const VIEW_MODES: { id: ViewMode; label: string }[] = [
   { id: 'list', label: 'List' },
-  { id: 'flashcards', label: 'Flashcards' },
+  { id: 'flashcards', label: 'Cards' },
 ];
 
 const GROUP_ICONS: Record<GroupIcon, typeof CardsIcon> = { cards: CardsIcon, message: MessageIcon, book: BookIcon };
 
 const PANEL = 'rounded-lg border border-transparent light:border-border bg-app-card divide-y divide-border overflow-hidden';
-const FIELD = 'w-full h-12 rounded-[14px] border border-edge bg-app-bg light:bg-app-card px-3 text-base';
-
-const EMPTY_FORM: { thai: string; romanization: string; english: string; level: WordLevel } = {
-  thai: '',
-  romanization: '',
-  english: '',
-  level: 1,
-};
+const EMPTY_FORM: WordForm = { thai: '', romanization: '', english: '', level: 1 };
 
 interface OwnWordActionsProps {
   onEdit: () => void;
@@ -214,16 +208,17 @@ export function WordsPage() {
   const [openWordId, setOpenWordId] = useState<string | null>(null);
   const openWord = openWordId ? (words.find((w) => w.id === openWordId) ?? null) : null;
   const closeWord = useCallback(() => setOpenWordId(null), []);
-  const [showAddWord, setShowAddWord] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState(EMPTY_FORM);
+  /** The add form, open: for a new word, or for changing the one with this id. */
+  const [adding, setAdding] = useState<{ id?: string; form: WordForm } | null>(null);
+  const page = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setFlashcardActive(activeBook !== null);
     return () => setFlashcardActive(false);
   }, [activeBook, setFlashcardActive]);
 
-  const busy = showAddWord || openWordId !== null || query !== '';
+  const busy = adding !== null || openWordId !== null || query !== '';
   useEffect(() => {
     setBusy(busy);
     return () => setBusy(false);
@@ -255,10 +250,17 @@ export function WordsPage() {
     setActiveBook(null);
   }
 
-  function closeForm() {
-    setShowAddWord(false);
-    setEditingId(null);
-    setForm(EMPTY_FORM);
+  function changeQuery(text: string) {
+    setQuery(text);
+    // What's found is shown from the top, and in the list.
+    if (text) setViewMode('list');
+    page.current?.scrollTo(0, 0);
+  }
+
+  function changeView(mode: ViewMode) {
+    setViewMode(mode);
+    setQuery('');
+    page.current?.scrollTo(0, 0);
   }
 
   function toggleGroup(id: string) {
@@ -274,40 +276,23 @@ export function WordsPage() {
     setOpenGroups((open) => new Set(open).add(groupWords([word])[0].id));
   }
 
-  function submitWord() {
-    if (!form.thai.trim() || !form.romanization.trim() || !form.english.trim()) return;
-    if (editingId) {
-      const word = words.find((w) => w.id === editingId);
-      if (word) {
-        const saved = { ...form, level: levelToSave(word, form.level) };
-        updateWord(editingId, saved);
-        if (saved.level !== word.level) openGroupOf({ ...word, ...saved });
-      }
+  function saveWord(form: WordForm) {
+    const word = adding?.id && words.find((w) => w.id === adding.id);
+    if (word) {
+      const saved = { ...form, level: levelToSave(word, form.level) };
+      updateWord(word.id, saved);
+      if (saved.level !== word.level) openGroupOf({ ...word, ...saved });
     } else {
       openGroupOf(addWord(form));
-      // An old search would hide it.
-      setQuery('');
+      // The list is where the new word shows up, and an old search would hide it.
+      changeView('list');
     }
-    closeForm();
+    setAdding(null);
   }
 
-  const removeWord = useCallback(
-    (id: string) => {
-      deleteWord(id);
-      if (id === editingId) closeForm();
-    },
-    [deleteWord, editingId]
-  );
-
   const startEdit = useCallback((word: Word) => {
-    setForm({
-      thai: word.thai,
-      romanization: word.romanization,
-      english: word.english,
-      level: levelOf(word) ?? 1,
-    });
-    setEditingId(word.id);
-    setShowAddWord(true);
+    const { thai, romanization, english } = word;
+    setAdding({ id: word.id, form: { thai, romanization, english, level: levelOf(word) ?? 1 } });
   }, []);
 
   if (activeBook) {
@@ -316,38 +301,12 @@ export function WordsPage() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <header className="relative z-[15] isolate top-fade shrink-0 px-5">
-        <h1 className="h-13 flex items-center text-[26px] font-semibold tracking-[-0.02em]">Words</h1>
-        {viewMode === 'list' && (
-          <div className="relative mt-1 mb-2">
-            <SearchIcon className="absolute left-3 top-3.5 w-5 h-5 text-txt-secondary pointer-events-none" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search Thai, romanization or English"
-              aria-label="Search words"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              className={`${FIELD} pl-10! ${query ? 'pr-12!' : 'pr-2!'} tracking-[-0.02em] ${singleThaiFontClass(fontStyle)} [&::-webkit-search-cancel-button]:hidden`}
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                aria-label="Clear search"
-                className="absolute right-0.5 top-0.5 w-11 h-11 rounded-full flex items-center justify-center text-txt-secondary"
-              >
-                <CloseIcon className="w-5 h-5" />
-              </button>
-            )}
-          </div>
-        )}
-      </header>
+      <TopBar className="pl-5 pr-3 justify-between">
+        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Words</h1>
+        <Segmented glass label="Show words as" value={viewMode} options={VIEW_MODES} onChange={changeView} />
+      </TopBar>
 
-      {/* With the search box, the header is taller. */}
-      <div className={`under-top flex-1 min-h-0 overflow-y-auto px-5 pb-5 ${viewMode === 'list' ? '[--top:7rem]' : ''}`}>
+      <div ref={page} className="under-top [--top-gap:0.25rem] flex-1 min-h-0 overflow-y-auto px-5 pb-[calc(var(--menu-room)+5rem)]">
         {viewMode === 'flashcards' && (
           <ul className={`mt-1 ${PANEL}`}>
             {wordBooks.map((book) => {
@@ -386,7 +345,7 @@ export function WordsPage() {
                 : `${found.length} ${found.length === 1 ? 'word' : 'words'} found in all words`}
             </p>
             {found.length > 0 && (
-              <WordRows words={found} showLevel onOpen={setOpenWordId} onEdit={startEdit} onDelete={removeWord} />
+              <WordRows words={found} showLevel onOpen={setOpenWordId} onEdit={startEdit} onDelete={deleteWord} />
             )}
           </>
         )}
@@ -415,7 +374,7 @@ export function WordsPage() {
                 </h2>
                 {open && (
                   <div className="pb-3">
-                    <WordRows words={group.words} onOpen={setOpenWordId} onEdit={startEdit} onDelete={removeWord} />
+                    <WordRows words={group.words} onOpen={setOpenWordId} onEdit={startEdit} onDelete={deleteWord} />
                   </div>
                 )}
               </section>
@@ -423,72 +382,47 @@ export function WordsPage() {
           })}
       </div>
 
-      <footer className="shrink-0 max-h-[75%] overflow-y-auto px-5 pt-3 pb-[max(0.75rem,var(--menu-room))] border-t border-border">
-        {showAddWord ? (
-          <div role="group" aria-label={editingId ? 'Edit word' : 'Add a word'} className="flex flex-col gap-2.5">
-            <h2 className="font-semibold leading-6">{editingId ? 'Edit word' : 'Add a word'}</h2>
-            <input
-              value={form.thai}
-              onChange={(e) => setForm((f) => ({ ...f, thai: e.target.value }))}
-              placeholder="Thai script (e.g. สวัสดี)"
-              aria-label="Thai script"
-              className={`${FIELD} ${singleThaiFontClass(fontStyle)}`}
-            />
-            <input
-              value={form.romanization}
-              onChange={(e) => setForm((f) => ({ ...f, romanization: e.target.value }))}
-              placeholder="Romanization (e.g. sawatdee)"
-              aria-label="Romanization"
-              className={FIELD}
-            />
-            <input
-              value={form.english}
-              onChange={(e) => setForm((f) => ({ ...f, english: e.target.value }))}
-              placeholder="English meaning"
-              aria-label="English meaning"
-              className={FIELD}
-            />
-            <div className="relative">
-              <select
-                value={form.level}
-                onChange={(e) => setForm((f) => ({ ...f, level: Number(e.target.value) as WordLevel }))}
-                aria-label="Level"
-                className={`${FIELD} appearance-none`}
-              >
-                {WORD_LEVELS.map((l) => (
-                  <option key={l.level} value={l.level}>
-                    Level {l.level} · {l.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon className="absolute right-3 top-3.5 w-5 h-5 text-txt-secondary pointer-events-none" />
-            </div>
-            <div className="mt-1 flex gap-3">
-              <SecondaryButton onClick={closeForm}>Cancel</SecondaryButton>
-              <AccentButton size="medium" className="flex-1" onClick={submitWord}>
-                {editingId ? 'Save' : 'Add word'}
-              </AccentButton>
-            </div>
-          </div>
-        ) : (
-          <div className="flex gap-3">
-            <Segmented label="Show words as" value={viewMode} options={VIEW_MODES} onChange={setViewMode} />
-            <AccentButton
-              className="flex-1 min-w-0 text-base! whitespace-nowrap flex items-center justify-center gap-1.5"
-              onClick={() => {
-                setForm(EMPTY_FORM);
-                setShowAddWord(true);
-                // The list is where the new word shows up.
-                setViewMode('list');
-              }}
-            >
-              <PlusIcon className="w-[22px] h-[22px]" />
-              Add word
-            </AccentButton>
-          </div>
-        )}
-      </footer>
+      <div className="bottom-fade absolute inset-x-0 bottom-0 h-[calc(var(--menu-room)+4.5rem)] pointer-events-none" />
+      <div
+        role="search"
+        className="glass absolute z-10 inset-x-4 bottom-[max(var(--menu-room),0.5rem)] h-15 p-1.5 rounded-full flex items-center gap-1 has-[input:focus]:border-edge"
+      >
+        <button
+          type="button"
+          onClick={() => setAdding({ form: EMPTY_FORM })}
+          aria-label="Add word"
+          className="w-11.5 h-11.5 shrink-0 rounded-full bg-txt-primary/10 flex items-center justify-center active:scale-95 transition-transform"
+        >
+          <PlusIcon className="w-6 h-6" />
+        </button>
+        <input
+          ref={search}
+          type="search"
+          value={query}
+          onChange={(e) => changeQuery(e.target.value)}
+          // What's found is there already, so the keyboard's own button only puts the keyboard away.
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          placeholder="Search words"
+          aria-label="Search Thai, romanization or English"
+          enterKeyHint="search"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          className={`flex-1 min-w-0 h-full bg-transparent px-2 text-[17px] outline-none! ${singleThaiFontClass(fontStyle)} [&::-webkit-search-cancel-button]:hidden`}
+        />
+        <button
+          type="button"
+          onClick={() => (query ? changeQuery('') : search.current?.focus())}
+          aria-label={query ? 'Clear search' : 'Search'}
+          className="w-11.5 h-11.5 shrink-0 rounded-full bg-txt-primary text-app-bg flex items-center justify-center active:scale-95 transition-transform"
+        >
+          {query ? <CloseIcon className="w-5 h-5" /> : <SearchIcon className="w-5 h-5" />}
+        </button>
+      </div>
       {openWord && <WordSheet word={openWord} onClose={closeWord} />}
+      {adding && (
+        <AddWordSheet editing={!!adding.id} initial={adding.form} onSave={saveWord} onClose={() => setAdding(null)} />
+      )}
     </div>
   );
 }

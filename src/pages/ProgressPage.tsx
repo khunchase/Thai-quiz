@@ -18,6 +18,7 @@ import { groupWords } from '../lib/word-groups';
 import { xpProgress } from '../lib/level';
 import { dateKey } from '../lib/date-utils';
 import { mixedUpPairs, weakestQuiz, wordsToWorkOn } from '../lib/work-on';
+import { TopBar } from '../components/ui/TopBar';
 import { PracticeSession } from '../components/practice/PracticeSession';
 import { MissedWords } from '../components/practice/MissedWords';
 import { ThaiWord, ToneColoredSentence } from '../components/quiz/ThaiWord';
@@ -87,9 +88,9 @@ export function ProgressPage() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <header className="relative z-[15] isolate top-fade h-13 shrink-0 px-5 flex items-center">
+      <TopBar className="px-5">
         <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Progress</h1>
-      </header>
+      </TopBar>
 
       <div className="under-top [--top-gap:0.25rem] flex-1 min-h-0 overflow-y-auto px-5 pb-(--menu-room)">
         <Profile />

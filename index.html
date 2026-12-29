@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#191511" />
+    <meta name="theme-color" content="#0F1A14" />
     <script>
       // Shows the saved look from the first paint, so light never flashes dark. Same rule as src/lib/look.ts.
       (function () {
@@ -16,7 +16,7 @@
         }
         var light = look === 'light' || (look === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
         document.documentElement.dataset.look = light ? 'light' : 'dark';
-        document.querySelector('meta[name="theme-color"]').content = light ? '#E9F2F6' : '#191511';
+        document.querySelector('meta[name="theme-color"]').content = light ? '#E6F2E8' : '#0F1A14';
       })();
     </script>
     <title>Thai Word Quiz</title>

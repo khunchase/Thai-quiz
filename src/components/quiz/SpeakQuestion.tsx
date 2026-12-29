@@ -8,7 +8,7 @@ import { matchWord, startWordCheck, wordCheckSupported, type Heard, type WordChe
 import { takeCalibrationOffer } from '../../lib/speak-calibration';
 import { GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
-import { GhostButton, SecondaryButton } from '../ui/Button';
+import { ChipButton, GhostButton, SecondaryButton } from '../ui/Button';
 import { CheckIcon, CloseIcon, EarIcon, MicIcon, PlayIcon } from '../ui/icons';
 import { RESULT_PILL } from './answer-style';
 import { ExerciseLayout, StageWord, WordStage, type ExerciseFrame } from './ExerciseLayout';
@@ -346,7 +346,7 @@ export function SpeakQuestion({ question, onAnswered, ...frame }: Props) {
       )}
 
       {!done && (
-        <GhostButton className="self-center" onClick={() => setGaveUp(true)}>Can't speak now</GhostButton>
+        <ChipButton className="self-center" onClick={() => setGaveUp(true)}>Can't speak now</ChipButton>
       )}
 
       {done && guesses.length > 1 && (

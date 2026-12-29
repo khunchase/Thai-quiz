@@ -5,7 +5,7 @@ import { gradeForMultipleChoice, GRADE_GIVE_UP, GRADE_KNOWN, type ScheduleOption
 import { CONNECTOR_GROUP_LABELS, CONNECTOR_INFO, fillBlank } from '../../data/conjunctions';
 import { CONNECTOR_NOTES } from '../../data/connector-usage';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
-import { GhostButton } from '../ui/Button';
+import { ChipButton, GhostButton } from '../ui/Button';
 import { SentenceExplained } from './SentenceExplained';
 import { AnswerRow } from './AnswerRow';
 import { answerState } from './answer-style';
@@ -163,7 +163,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
               {group ? 'Tap a word to see details' : 'Tap a word to see details, then swipe to mark it known or to learn'}
             </>
           ) : (
-            <GhostButton onClick={giveUp}>I don't know</GhostButton>
+            <ChipButton onClick={giveUp}>I don't know</ChipButton>
           )}
         </UnderAnswers>
         {answered && note && <p className="mt-1 rounded-lg bg-app-card px-4 py-3 text-[15px] leading-6"><WithThai text={note} thaiFont={thaiFont} onOpen={openWord} /></p>}

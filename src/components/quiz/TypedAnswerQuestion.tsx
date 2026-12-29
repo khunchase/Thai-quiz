@@ -5,11 +5,11 @@ import { isThaiAnswerCorrect } from '../../lib/answer';
 import { sayId } from '../../lib/quiz-generator';
 import { heardThai, isSaidRight } from '../../lib/spoken';
 import { tappablePieces } from '../../lib/word-lookup';
-import { GhostButton } from '../ui/Button';
+import { ChipButton } from '../ui/Button';
 import { KeyboardIcon, MicIcon } from '../ui/icons';
 import { singleThaiFontClass, useSettingsStore } from '../../stores/settings-store';
-import { ANSWER_STYLE } from './answer-style';
-import { ExerciseLayout, StageMeaning, UnderAnswers, WordStage, type ExerciseFrame } from './ExerciseLayout';
+import { AnswerBox } from './AnswerBox';
+import { ExerciseLayout, HintChip, StageMeaning, WordStage, type ExerciseFrame } from './ExerciseLayout';
 import { TypedAnswerResult } from './TypedAnswerResult';
 import { WithThai } from './ThaiWord';
 import { useSentenceTones } from './use-sentence-tones';
@@ -89,71 +89,58 @@ export function TypedAnswerQuestion({ question, onAnswered, onCantType, ...frame
       progressId={spoken ? sayId(word.id) : undefined}
       answered={!!result}
       result={result ? [result === 'correct' ? 'right' : result === 'incorrect' ? 'wrong' : 'gave-up', word.thai] : undefined}
-      action={result ? undefined : { label: 'Check', onClick: submit, disabled: !value.trim() }}
       playText={word.thai}
       // Hearing the Thai would give away the spelling.
       playDisabled={!result}
+      composer={
+        !result && (
+          <>
+            {spoken && (
+              <p role="status" className="text-center text-[15px] leading-5 text-txt-secondary text-balance">
+                {notThai ? (
+                  "That didn't come out in Thai. Switch to your Thai keyboard, then tap its mic."
+                ) : misheard !== null ? (
+                  <WithThai text={`Heard “${misheard}”. Say it once more: that miss doesn't count.`} thaiFont={thaiFont} onOpen={setPeek} />
+                ) : (
+                  'Tap the mic on your Thai keyboard and say the word.'
+                )}
+              </p>
+            )}
+            <div className="flex flex-wrap justify-center gap-1.5">
+              <ChipButton onClick={giveUp}>I don't know</ChipButton>
+              <ChipButton onClick={onCantType}>Can't type now</ChipButton>
+              <HintChip />
+            </div>
+            <AnswerBox
+              value={value}
+              onChange={(text) => {
+                setValue(text);
+                setNotThai(false);
+              }}
+              onSubmit={submit}
+              label="Your answer in Thai"
+              placeholder={spoken ? 'ภาษาไทย' : undefined}
+              inputRef={input}
+              inputKey={inputKey}
+              whenEmpty={
+                <button type="button" onClick={switchMode} className="h-11.5 px-4 shrink-0 rounded-full bg-txt-primary/10 font-semibold flex items-center gap-1.5">
+                  {spoken ? <KeyboardIcon className="w-5 h-5" /> : <MicIcon className="w-5 h-5" />}
+                  {spoken ? 'Type it' : 'Say it'}
+                </button>
+              }
+            />
+          </>
+        )
+      }
     >
-      {/* The card doesn't fill the screen here, so the box below stays above the phone's keyboard. */}
-      <div className={result ? '' : 'min-h-64 in-data-keyboard:min-h-52 flex flex-col'}>
-        <WordStage label={spoken ? 'Say it in Thai' : 'Type it in Thai'} hideTools={!!result}>
+      {/* Once answered, the card is only as tall as it needs to be: the result comes under it. */}
+      <div className={result ? '' : 'contents'}>
+        <WordStage label={spoken ? 'Say it in Thai' : 'Type it in Thai'} hideTools={!!result} hideHint>
           <StageMeaning text={word.english} />
         </WordStage>
       </div>
-      {result ? (
+      {result && (
         <TypedAnswerResult word={word} typed={result === 'incorrect' ? value : undefined} spoken={spoken} correct={result === 'correct'} />
-      ) : (
-        <div className={`h-14 rounded-lg border flex items-center has-focus-visible:outline-2 outline-offset-2 outline-txt-primary ${ANSWER_STYLE.open}`}>
-          <input
-            key={inputKey}
-            ref={input}
-            value={value}
-            onChange={(e) => {
-              setValue(e.target.value);
-              setNotThai(false);
-            }}
-            onKeyDown={(e) => e.key === 'Enter' && submit()}
-            autoFocus
-            enterKeyHint="done"
-            lang="th"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            aria-label="Your answer in Thai"
-            placeholder={spoken ? 'ภาษาไทย' : 'พิมพ์ภาษาไทย'}
-            className={`${thaiFont} flex-1 min-w-0 h-full rounded-[inherit] bg-transparent px-4 text-2xl outline-none!`}
-          />
-          {/* The Check below makes way for the phone's keyboard, so there's one here too while typing. */}
-          {value.trim() ? (
-            <button type="button" onClick={submit} className="h-11 mr-1.5 px-4 shrink-0 rounded-xl bg-app-surface font-semibold">
-              Check
-            </button>
-          ) : (
-            <button type="button" onClick={switchMode} className="h-11 mr-1.5 px-3 shrink-0 rounded-xl bg-app-surface font-semibold flex items-center gap-1.5">
-              {spoken ? <KeyboardIcon className="w-5 h-5" /> : <MicIcon className="w-5 h-5" />}
-              {spoken ? 'Type it' : 'Say it'}
-            </button>
-          )}
-        </div>
-      )}
-      {!result && spoken && (
-        <p role="status" className="text-center text-[15px] leading-5 text-txt-secondary text-balance">
-          {notThai ? (
-            "That didn't come out in Thai. Switch to your Thai keyboard, then tap its mic."
-          ) : misheard !== null ? (
-            <WithThai text={`Heard “${misheard}”. Say it once more: that miss doesn't count.`} thaiFont={thaiFont} onOpen={setPeek} />
-          ) : (
-            'Tap the mic on your Thai keyboard and say the word.'
-          )}
-        </p>
-      )}
-      {!result && (
-        <UnderAnswers>
-          <div className="flex flex-wrap justify-center gap-x-2">
-            <GhostButton onClick={giveUp}>I don't know</GhostButton>
-            <GhostButton onClick={onCantType}>Can't type now</GhostButton>
-          </div>
-        </UnderAnswers>
       )}
       {peek && <WordPopup word={peek} onClose={() => setPeek(null)} />}
     </ExerciseLayout>

@@ -5,10 +5,10 @@ export type AnswerState = 'open' | 'right' | 'wrong' | 'other';
 
 /** Green for the right answer and red for a wrong pick, always as a fill: colored letters are for the tones. */
 export const ANSWER_STYLE: Record<AnswerState, string> = {
-  open: 'border-edge text-txt-primary light:bg-app-card',
+  open: 'border-border bg-app-card text-txt-primary',
   right: `border-correct bg-correct text-on-correct font-semibold ${PLAIN_TONES}`,
   wrong: `border-wrong bg-wrong text-on-wrong ${PLAIN_TONES}`,
-  other: `border-edge text-txt-secondary light:bg-app-card ${PLAIN_TONES}`,
+  other: `border-border bg-app-card text-txt-secondary ${PLAIN_TONES}`,
 };
 
 export function answerState(answered: boolean, isRight: boolean, isPicked: boolean): AnswerState {

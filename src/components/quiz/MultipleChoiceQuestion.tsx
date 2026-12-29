@@ -7,7 +7,7 @@ import { useCardFocus } from '../../lib/use-card-focus';
 import { speakThai } from '../../lib/speech';
 import { AudioButton } from './AudioButton';
 import { ReadingButtons } from './ReadingButtons';
-import { GhostButton } from '../ui/Button';
+import { ChipButton } from '../ui/Button';
 import { CloseIcon, TurtleIcon } from '../ui/icons';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
 import { BreakdownHeadword, WordSections } from './WordBreakdown';
@@ -145,8 +145,8 @@ export function MultipleChoiceQuestion({ question, onAnswered, onMarkWord, onCan
             'Tap a word to see details, then swipe to mark it known or to learn'
           ) : (
             <div className="flex flex-wrap justify-center gap-x-2">
-              <GhostButton onClick={giveUp}>I don't know</GhostButton>
-              {listening && <GhostButton onClick={onCantListen}>Can't listen now</GhostButton>}
+              <ChipButton onClick={giveUp}>I don't know</ChipButton>
+              {listening && <ChipButton onClick={onCantListen}>Can't listen now</ChipButton>}
             </div>
           )}
         </UnderAnswers>

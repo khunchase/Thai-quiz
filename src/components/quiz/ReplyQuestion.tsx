@@ -3,7 +3,7 @@ import type { QuizQuestion, Grade } from '../../types/quiz';
 import type { Word } from '../../types/word';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
-import { GhostButton } from '../ui/Button';
+import { ChipButton } from '../ui/Button';
 import { SentenceExplained } from './SentenceExplained';
 import { AnswerRow } from './AnswerRow';
 import { answerState } from './answer-style';
@@ -102,7 +102,7 @@ export function ReplyQuestion({ question, onAnswered, ...frame }: Props) {
             );
           })}
         </div>
-        <UnderAnswers>{answered ? 'Tap any word to see its card' : <GhostButton onClick={giveUp}>I don't know</GhostButton>}</UnderAnswers>
+        <UnderAnswers>{answered ? 'Tap any word to see its card' : <ChipButton onClick={giveUp}>I don't know</ChipButton>}</UnderAnswers>
         {answered && <p className="rounded-lg bg-app-card px-4 py-3 text-[15px] leading-6"><WithThai text={why} thaiFont={thaiFont} onOpen={setPeek} /></p>}
       </div>
 

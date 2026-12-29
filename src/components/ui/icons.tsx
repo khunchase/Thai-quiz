@@ -252,6 +252,15 @@ export function CloseIcon(props: IconProps) {
   );
 }
 
+export function ArrowUpIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M12 19V5" />
+      <path d="m6 11 6-6 6 6" />
+    </LineIcon>
+  );
+}
+
 export function PlusIcon(props: IconProps) {
   return (
     <LineIcon {...props}>

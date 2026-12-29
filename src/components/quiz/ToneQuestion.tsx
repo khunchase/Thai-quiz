@@ -4,7 +4,7 @@ import type { Word } from '../../types/word';
 import type { SyllableTone, Tone } from '../../lib/tone';
 import { gradeForMultipleChoice, GRADE_GIVE_UP, type ScheduleOptions } from '../../lib/srs';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
-import { GhostButton } from '../ui/Button';
+import { ChipButton } from '../ui/Button';
 import { CheckIcon, CloseIcon } from '../ui/icons';
 import { SentenceExplained } from './SentenceExplained';
 import { AnswerMark } from './AnswerRow';
@@ -148,7 +148,7 @@ export function ToneQuestion({ question, onAnswered, ...frame }: Props) {
         <div className="flex flex-col">
           <TonePicker onPick={pick} />
           <UnderAnswers>
-            <GhostButton onClick={giveUp}>I don't know</GhostButton>
+            <ChipButton onClick={giveUp}>I don't know</ChipButton>
           </UnderAnswers>
         </div>
       )}
