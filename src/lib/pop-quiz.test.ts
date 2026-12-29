@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import { CONNECTOR_INFO } from '../data/conjunctions';
+import { GRAMMAR_POINTS } from '../data/grammar-points';
+import { POP_QUESTIONS } from '../data/pop-questions';
+import { withExampleSentence } from '../data/example-sentences';
+import { STARTER_WORDS } from '../data/starter-words';
+import type { DailyLogEntry, Mistake, ReviewState } from '../types/progress';
+import { todayKey } from './date-utils';
+import { scoreId } from './grammar-points';
+import { retryQuestion } from './daily-quiz';
+import { buildPopQuiz, nearMisses, spellingOf } from './pop-quiz';
+import { rawData } from './raw-data';
+import { sentenceKey, solvedKeys } from './seen-sentences';
+import { markSolved } from './solved';
+import { compareSpelling } from './spelling';
+
+const now = Date.now();
+const wordOf = (thai: string) => STARTER_WORDS.find((w) => w.thai === thai)!;
+const state = (wordId: string, more: Partial<ReviewState> = {}): ReviewState => ({
+  wordId, easeFactor: 2.5, intervalDays: 1, repetitions: 1, dueAt: now + 1e8, lastReviewedAt: now - 1e6, lapses: 1, ...more,
+});
+const statesOf = (...list: ReviewState[]) => Object.fromEntries(list.map((s) => [s.wordId, s]));
+const logOf = (mistakes: Omit<Mistake, 'at'>[]): Record<string, DailyLogEntry> => {
+  const date = todayKey(new Date(now));
+  return { [date]: { date, reviewed: 9, correct: 5, seconds: 120, firstTries: { typed: [9, 5] }, mistakes: mistakes.map((m, i) => ({ ...m, at: now - i })) } };
+};
+const typo = (thai: string, a: string): Omit<Mistake, 'at'> => ({ w: `type:${wordOf(thai).id}`, t: 'typed', a });
+const base = { words: STARTER_WORDS.map(withExampleSentence), level: 2, examUnlocked: false, direction: 'both', listening: true, typing: true, now } as const;
+const hai = state('grammar:hai', { seenSentences: { a: 1, b: 1, c: 1 } });
+
+describe('spelling questions', () => {
+  it('offer what was typed as a wrong choice', () => {
+    for (const [thai, typed] of [['เสื้อกันหนาว', 'เสือกับหนาว'], ['คำถาม', 'คำตาม'], ['วันศุกร์', 'วันสุกร์'], ['ชั่วโมง', 'ชัวโมง']]) {
+      const q = spellingOf(wordOf(thai), [typed], STARTER_WORDS)!;
+      expect(q.answer).toBe(thai);
+      expect(q.choices).toContain(typed);
+      expect(q.choices).toContain(thai);
+      expect(new Set(q.choices).size).toBe(q.choices.length);
+      expect(q.choices.length).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('ask for the end of a word when a part was left out', () => {
+    const q = spellingOf(wordOf('ค่าใช้จ่าย'), ['คาใช้'], STARTER_WORDS)!;
+    expect(q.start! + q.answer).toBe('ค่าใช้จ่าย');
+    expect(q.choices).toContain(q.answer);
+    expect(q.choices.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('never offer the right spelling twice, or another word that means the same', () => {
+    for (const w of STARTER_WORDS) {
+      const wrong = nearMisses(w.thai);
+      expect(wrong).not.toContain(w.thai);
+      const q = spellingOf(w, [], STARTER_WORDS);
+      if (!q) continue;
+      expect(q.choices.filter((c) => c === q.answer)).toHaveLength(1);
+      for (const c of q.choices) if (c !== q.answer) expect(compareSpelling(c, w)).not.toBeNull();
+    }
+  });
+});
+
+describe('sentences written for the Pop quiz', () => {
+  it('have one blank, one answer, a reason, and a real word and point', () => {
+    const ids = new Set(STARTER_WORDS.map((w) => w.id));
+    expect(new Set(POP_QUESTIONS.map((q) => sentenceKey(q.sentence))).size).toBe(POP_QUESTIONS.length);
+    for (const { point, wordId, sentence, answer, wrong } of POP_QUESTIONS) {
+      expect(GRAMMAR_POINTS).toHaveProperty(point);
+      expect(ids.has(wordId) || wordId in CONNECTOR_INFO).toBe(true);
+      expect(sentence.thai.split('___')).toHaveLength(2);
+      expect(sentence.why).toContain(answer);
+      expect(new Set([answer, ...wrong]).size).toBe(3);
+    }
+  });
+});
+
+describe('buildPopQuiz', () => {
+  const [hate, worried] = [wordOf('เกลียด'), wordOf('กังวล')];
+  const log = logOf([
+    typo('คำถาม', 'คำตาม'), typo('ชั่วโมง', 'ชัวโมง'), typo('วันศุกร์', 'วันสุกร์'), typo('ค่าใช้จ่าย', 'คาใช้'), typo('เสื้อกันหนาว', 'เสือกับหนาว'),
+    { w: hate.id, t: 'multiple-choice', a: worried.id }, { w: worried.id, t: 'multiple-choice', a: hate.id },
+    { w: 'conj-as-much-as', t: 'connector', a: 'conj-instead' }, { w: 'conj-as-much-as', t: 'connector', a: 'conj-instead' },
+  ]);
+  const reviewStates = statesOf(hai, state(hate.id), state(worried.id));
+
+  it('makes ten from every kind of mistake, no word twice', () => {
+    for (let i = 0; i < 30; i++) {
+      const round = buildPopQuiz({ ...base, reviewStates }, log);
+      const count = (type: string) => round.filter((q) => q.type === type).length;
+      expect(round.length).toBeLessThanOrEqual(10);
+      expect(round.length).toBeGreaterThanOrEqual(8);
+      expect(count('spelling')).toBe(3);
+      expect(count('usage')).toBe(3);
+      expect(new Set(round.map((q) => q.id)).size).toBe(round.length);
+      const pair = round.find((q) => [hate.id, worried.id].includes(q.word.id) && q.type === 'context')!;
+      expect(pair.options!.map((o) => o.word.id)).toEqual(expect.arrayContaining([hate.id, worried.id]));
+      expect(round.some((q) => q.type === 'connector' && q.options!.length === 2)).toBe(true);
+      for (const q of round.filter((q) => q.type === 'usage')) {
+        expect(scoreId(q)).toBe('grammar:hai');
+        expect([...retryQuestion(q).usage!.choices].sort()).toEqual([...q.usage!.choices].sort());
+      }
+    }
+  });
+
+  it('is empty without mistakes, and leaves out what was skipped', () => {
+    expect(buildPopQuiz({ ...base, reviewStates: {} }, {})).toEqual([]);
+    const only = logOf([typo('คำถาม', 'คำตาม')]);
+    const [asked] = buildPopQuiz({ ...base, reviewStates: {} }, only).filter((q) => q.type === 'spelling');
+    const skipped = markSolved({}, solvedKeys(asked), true, now);
+    expect(buildPopQuiz({ ...base, reviewStates: skipped }, only).some((q) => q.type === 'spelling')).toBe(false);
+  });
+});
+
+it('raw data has the mistakes, weeks and scores, but nothing skipped', () => {
+  const text = rawData(
+    { words: STARTER_WORDS, reviewStates: { ...statesOf(hai, state('type:x'), state('a')), ...markSolved({}, ['solved:typed:q'], true, now) }, dailyLog: logOf([typo('คำถาม', 'คำตาม')]), level: 2, goalMinutes: 30 },
+    now
+  );
+  const data = JSON.parse(text.slice(text.indexOf('{')));
+  expect(Object.values(data.mistakes)).toEqual([[['typed', `type:${wordOf('คำถาม').id}`, 'คำตาม']]]);
+  expect(data.weeks).toEqual([{ minutes: 2, answers: 9, right: 5, first: { typed: [9, 5] } }]);
+  expect(Object.keys(data.learned).sort()).toEqual(['grammar', 'type', 'word']);
+  expect(text).not.toContain('solved');
+});

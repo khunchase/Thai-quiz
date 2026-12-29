@@ -12,6 +12,7 @@ import { isExamWord, practicePool, sentenceWords } from '../../lib/learner-level
 import { isCard, passCards, replaceQuestion } from '../../lib/new-word-cards';
 import { drillTitle, type DrillMode } from '../../lib/practice-modes';
 import { askedIds, baseId, buildRound, skipSolved, skipType, spareQuestion } from '../../lib/practice-round';
+import { buildPopQuiz } from '../../lib/pop-quiz';
 import { pauseQuestions, type PausableType } from '../../lib/question-pause';
 import { LISTEN_ITEM_PREFIX, TYPE_ITEM_PREFIX, generateQuiz, sayId } from '../../lib/quiz-generator';
 import { askedSentenceKey, solvedKeys } from '../../lib/seen-sentences';
@@ -49,9 +50,9 @@ const ITEM_PREFIX: Partial<Record<DrillMode, string>> = {
 interface Props {
   /**
    * 'continue' plays today's set first (opened by `openDailySet`), then rounds of 10. 'work-on' plays rounds of the
-   * words on Progress. Any other mode asks one question type for as long as there's something to ask.
+   * words on Progress, and 'pop' rounds made from the learner's mistakes. Any other mode asks one question type for as long as there's something to ask.
    */
-  mode: 'continue' | 'work-on' | DrillMode;
+  mode: 'continue' | 'work-on' | 'pop' | DrillMode;
   /** For the Order drill: ask only this grammar point. */
   point?: GrammarTag;
   onExit: () => void;
@@ -59,7 +60,7 @@ interface Props {
 
 /** Runs questions until Back, Done, or nothing is left to ask. */
 export function PracticeSession({ mode, point, onExit }: Props) {
-  const inRounds = mode === 'continue' || mode === 'work-on';
+  const inRounds = mode === 'continue' || mode === 'work-on' || mode === 'pop';
   const words = useAllWords();
   const recordAnswer = useProgressStore((s) => s.recordAnswer);
   const streak = useProgressStore((s) => displayedStreak(s));
@@ -102,6 +103,7 @@ export function PracticeSession({ mode, point, onExit }: Props) {
     if (lastIds) options.previousWordIds = lastIds;
     if (mode === 'continue') return buildRound(options);
     if (mode === 'work-on') return buildWorkOnRound(options, useProgressStore.getState().dailyLog);
+    if (mode === 'pop') return buildPopQuiz(options, useProgressStore.getState().dailyLog);
 
     const { reviewStates, level, examUnlocked, direction } = options;
     if (mode === 'classifier') {
@@ -306,7 +308,7 @@ export function PracticeSession({ mode, point, onExit }: Props) {
       <QuestionRenderer
         key={question.id}
         question={question}
-        title={inRounds ? 'Practice' : point ? GRAMMAR_POINTS[point].name : drillTitle(mode)}
+        title={mode === 'pop' ? 'Pop quiz' : inRounds ? 'Practice' : point ? GRAMMAR_POINTS[point].name : drillTitle(mode)}
         subtitle={inRounds ? position : undefined}
         onExit={onExit}
         onNext={handleNext}

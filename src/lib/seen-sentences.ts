@@ -21,14 +21,14 @@ export function sentenceKey(sentence: Sentence): string {
 /** What to save as seen when this question is answered: connector and order sentences take turns, and so do a classifier's nouns. */
 export function askedSentenceKey({ type, sentence, orderSentence, counted }: QuizQuestion): string | undefined {
   if (counted) return counted.noun.id;
-  const asked = type === 'connector' ? sentence : orderSentence;
+  const asked = type === 'connector' || type === 'usage' ? sentence : orderSentence;
   return asked && sentenceKey(asked);
 }
 
 /** What "Skip" keeps away: the sentence if the question is one, the noun, or else the word (each one, in a match). */
 export function solvedKeys({ type, word, sentence, orderSentence, counted, pairs }: QuizQuestion): string[] {
   if (orderSentence) return [solvedKey(type, sentenceKey(orderSentence))];
-  if (type === 'connector' && sentence) return [solvedKey(type, sentenceKey(sentence))];
+  if ((type === 'connector' || type === 'usage') && sentence) return [solvedKey(type, sentenceKey(sentence))];
   if (counted) return [solvedKey(type, counted.noun.id)];
   return (pairs ?? [word]).map((w) => solvedKey(type, w.id));
 }

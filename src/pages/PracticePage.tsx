@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { TopBar } from '../components/ui/TopBar';
 import { PracticeSession } from '../components/practice/PracticeSession';
 import { DailyQuiz } from '../components/quiz/DailyQuiz';
 import { AccentButton, SecondaryButton } from '../components/ui/Button';
 import {
   BlankIcon,
+  BoltIcon,
   CardsIcon,
   CountIcon,
   CheckIcon,
@@ -24,10 +25,11 @@ import { DAILY_QUIZ_LENGTH } from '../lib/daily-quiz';
 import { todayKey } from '../lib/date-utils';
 import { isExamUnlocked } from '../lib/learner-level';
 import { DRILLS, type DrillIcon, type PracticeMode } from '../lib/practice-modes';
+import { buildPopQuiz } from '../lib/pop-quiz';
 import { resumeQuestions, usePausedUntil } from '../lib/question-pause';
-import { isSpeechSupported } from '../lib/speech';
+import { hasThaiVoice, isSpeechSupported } from '../lib/speech';
 import { isSetFinished, openDailySet, useDailySet, useToday } from '../lib/use-daily-set';
-import { useLearner, useThaiVoice } from '../lib/use-learner';
+import { roundOptions, useLearner, useThaiVoice } from '../lib/use-learner';
 import { usePracticeSeconds } from '../lib/use-practice-clock';
 import type { DailySession } from '../stores/daily-store';
 import { useAllWords } from '../stores/deck-store';
@@ -48,7 +50,7 @@ const DRILL_ICONS: Record<DrillIcon, typeof CardsIcon> = {
   count: CountIcon,
 };
 
-type View = 'start' | 'set-results' | 'continue' | PracticeMode;
+type View = 'start' | 'set-results' | 'continue' | 'pop' | PracticeMode;
 
 export function PracticePage() {
   const [view, setView] = useState<View>('start');
@@ -124,6 +126,12 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
   const typingBackAt = usePausedUntil('typed');
   /** Listening was tapped but there's no sound to start it with. */
   const [listeningBlocked, setListeningBlocked] = useState(false);
+
+  /** A trial round, to know whether there are mistakes to ask about. */
+  const hasPopQuiz = useMemo(() => {
+    const { reviewStates, dailyLog } = useProgressStore.getState();
+    return buildPopQuiz(roundOptions(words, reviewStates, useSettingsStore.getState().settings, hasThaiVoice()), dailyLog).length > 0;
+  }, [words]);
 
   const partway = !result && !!session && session.answered > 0 && session.answered < session.total;
   const hasResults = !!result && !!session && !session.queue.length;
@@ -205,7 +213,22 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
             ))}
         </section>
 
-        <h2 className="mt-[clamp(24px,3.8vh,40px)] mb-3 font-semibold leading-5">Practise one thing</h2>
+        {hasPopQuiz && (
+          <button
+            type="button"
+            onClick={() => onOpen('pop')}
+            className="mt-[clamp(16px,2.6vh,28px)] min-h-16 px-4 py-2 flex items-center gap-3 rounded-lg border border-transparent light:border-border bg-app-card text-left active:scale-[0.98] transition-transform"
+          >
+            <BoltIcon className="w-[22px] h-[22px] shrink-0 text-txt-secondary" />
+            <span className="flex-1 min-w-0">
+              <span className="block font-medium leading-5">Pop quiz</span>
+              <span className="block text-[15px] leading-5 text-txt-secondary">Made from your mistakes</span>
+            </span>
+            <ChevronDownIcon className="w-5 h-5 -mr-1 -rotate-90 text-txt-secondary" />
+          </button>
+        )}
+
+        <h2 className="mt-[clamp(20px,3.2vh,40px)] mb-3 font-semibold leading-5">Practise one thing</h2>
         <div className="flex-1 min-h-70 max-h-120 grid grid-cols-2 auto-rows-fr rounded-lg border border-transparent light:border-border bg-app-card">
           {DRILLS.map((d) => {
             const Icon = DRILL_ICONS[d.icon];

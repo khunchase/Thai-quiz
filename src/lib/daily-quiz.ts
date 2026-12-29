@@ -227,6 +227,8 @@ export function retryQuestion(question: QuizQuestion): QuizQuestion {
     ...question,
     id: questionId(question.word),
     options: question.options && shuffle(question.options),
+    spelling: question.spelling && { ...question.spelling, choices: shuffle(question.spelling.choices) },
+    usage: question.usage && { ...question.usage, choices: shuffle(question.usage.choices) },
     blockOrder: question.orderSentence ? shuffleBlocks(question.orderSentence) : question.blockOrder,
   };
 }
