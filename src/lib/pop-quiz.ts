@@ -8,7 +8,7 @@ import { normalizeThai } from './answer';
 import { weakestPoints } from './grammar-points';
 import { isExamWord } from './learner-level';
 import { ROUND_SIZE, baseId, openWithAnother, type RoundOptions } from './practice-round';
-import { TYPE_ITEM_PREFIX, buildConnectorOptions } from './quiz-generator';
+import { TYPE_ITEM_PREFIX, bothCanFit, buildConnectorOptions } from './quiz-generator';
 import { nextSentence, sentenceKey } from './seen-sentences';
 import { shuffle } from './shuffle';
 import { isSolved } from './solved';
@@ -97,7 +97,9 @@ function pairQuestion(pair: [Word, Word], options: RoundOptions, allWords: Word[
     if (connector) {
       const open = (list: typeof connector.sentences) => list.filter((s) => !isSolved('connector', sentenceKey(s), reviewStates, now));
       const compared = open(CONNECTOR_COMPARISONS[word.id] ?? []).filter((s) => s.against?.includes(other.id));
-      const plain = open(connector.sentences).filter((s) => !s.alsoOk?.includes(other.id)).map((s) => ({ ...s, against: [other.id] }));
+      const plain = open(bothCanFit(word.id, other.id) ? [] : connector.sentences)
+        .filter((s) => !s.alsoOk?.includes(other.id))
+        .map((s) => ({ ...s, against: [other.id] }));
       const sentences = compared.length ? compared : plain;
       if (!sentences.length) continue;
       const sentence = nextSentence(sentences, reviewStates[word.id]);

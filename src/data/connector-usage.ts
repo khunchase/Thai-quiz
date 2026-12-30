@@ -80,7 +80,7 @@ export const CONNECTOR_NOTES: Record<string, { style: 'neutral' | 'formal' | 'sp
   'conj-unless': {
     style: 'neutral',
     place: 'Statement or rule + เว้นแต่ + the exception: a clause or just a noun (เว้นแต่วันจันทร์). It comes second.',
-    differs: "Gives the one exception, so it's the reverse of ถ้า. แต่ needs a full clause, not just a noun. มิฉะนั้น gives the bad result, not the exception.",
+    differs: "Gives the one exception, so it's the reverse of ถ้า. Before a clause, people often add ว่า: เว้นแต่ว่า. Before just a noun, they don't. แต่ needs a full clause, not just a noun. มิฉะนั้น gives the bad result, not the exception.",
   },
   'conj-in-case': {
     style: 'formal',

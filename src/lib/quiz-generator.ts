@@ -122,6 +122,15 @@ export function buildMultipleChoiceOptions(
 }
 
 /**
+ * "He never closes unless there's a funeral" and "...even though there's a funeral" are both good sentences, and the
+ * English that tells them apart is hidden at first. So neither is a wrong answer for the other.
+ */
+export function bothCanFit(a: string, b: string): boolean {
+  const groups = [CONNECTOR_INFO[a]?.group, CONNECTOR_INFO[b]?.group];
+  return groups.includes('unless') && groups.includes('although');
+}
+
+/**
  * Four connectors for a sentence's blank: the answer plus three that express
  * a different relationship, so only one can be right. Unlearned connectors are
  * preferred as wrong answers, like the regular multiple choice. A comparison
@@ -141,7 +150,7 @@ export function buildConnectorOptions(
   const group = CONNECTOR_INFO[word.id]?.group;
   const excluded = new Set(sentence.alsoOk ?? []);
   const candidates = allWords.filter(
-    (w) => w.id !== word.id && CONNECTOR_INFO[w.id] && CONNECTOR_INFO[w.id].group !== group && !excluded.has(w.id)
+    (w) => w.id !== word.id && CONNECTOR_INFO[w.id] && CONNECTOR_INFO[w.id].group !== group && !excluded.has(w.id) && !bothCanFit(word.id, w.id)
   );
   const distractorPool = [
     ...shuffle(candidates.filter((w) => !isKnown(reviewStates[w.id]))),
