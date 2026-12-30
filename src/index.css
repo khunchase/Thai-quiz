@@ -244,6 +244,8 @@ body {
   /* The floating menu, with the room around it: what a page leaves free at its end. */
   --menu-bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px));
   --menu-room: calc(4rem + var(--menu-bottom) + 12px);
+  /* Between the phone's clock and a header. Short screens keep it for the question. */
+  --head-room: clamp(0px, calc((100dvh - 700px) / 10), 10px);
 }
 :root[data-look='light'] {
   --glass: rgb(255 255 255 / 0.66);
@@ -252,6 +254,7 @@ body {
 }
 [data-keyboard] {
   --menu-room: 0px;
+  --head-room: 0px;
 }
 @media (prefers-reduced-transparency: reduce) {
   :root,
@@ -291,7 +294,7 @@ body {
 
 /* The scrolling part under such a header: it starts at the top of the screen, its content below the header. */
 @utility under-top {
-  --under: calc(var(--top, 3.25rem) + env(safe-area-inset-top));
+  --under: calc(3.25rem + var(--head-room) + env(safe-area-inset-top));
   margin-top: calc(-1 * var(--under));
   padding-top: calc(var(--under) + var(--top-gap, 0px));
   scroll-padding-top: var(--under);

@@ -6,12 +6,12 @@ import { closestOrder, isCorrectOrder } from '../../data/word-order';
 import { joinIdiom, mistakeNote, wordUseIn, type WordUse } from '../../data/word-uses';
 import { scoreId } from '../../lib/grammar-points';
 import { useSettingsStore, singleThaiFontClass } from '../../stores/settings-store';
-import { GhostButton, SecondaryButton } from '../ui/Button';
+import { ChipButton, SecondaryButton } from '../ui/Button';
 import { CheckIcon, CloseIcon } from '../ui/icons';
 import { SentenceExplained } from './SentenceExplained';
 import { SkipButton } from './SolvedButton';
 import { ANSWER_STYLE, RESULT_PILL } from './answer-style';
-import { ExerciseLayout, ExerciseTools, type ExerciseFrame } from './ExerciseLayout';
+import { ExerciseLayout, ExerciseTools, UnderAnswers, type ExerciseFrame } from './ExerciseLayout';
 import { ExampleLine } from './ItemSheet';
 import { WordPopup } from './WordBreakdown';
 import { useWordLookup } from './use-word-lookup';
@@ -217,7 +217,6 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
       result={result ? [result, fullThai] : undefined}
       progressId={scoreId(question)}
       hideProgress={!answered}
-      secondaryAction={answered ? undefined : { label: "I don't know", onClick: giveUp }}
       action={answered ? undefined : { label: 'Check', onClick: check, disabled: !allPlaced }}
       sheet={{
         label: 'Hints',
@@ -322,11 +321,16 @@ export function OrderQuestion({ question, onAnswered, ...frame }: Props) {
         </div>
       )}
 
-      {/* Keeps its room, so nothing moves with the first word placed. */}
       {!answered && (
-        <div className={`flex justify-center ${placed.length > 0 ? '' : 'invisible'}`}>
-          <GhostButton onClick={() => setPlaced([])}>Clear</GhostButton>
-        </div>
+        <UnderAnswers>
+          <div className="flex flex-wrap justify-center gap-2">
+            <ChipButton onClick={giveUp}>I don't know</ChipButton>
+            {/* Always there, so nothing moves with the first word placed. */}
+            <ChipButton disabled={!placed.length} onClick={() => setPlaced([])} className="disabled:opacity-40">
+              Clear
+            </ChipButton>
+          </div>
+        </UnderAnswers>
       )}
 
       {answered && (

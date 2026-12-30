@@ -256,7 +256,7 @@ export function ExerciseLayout({
         {/* Bottom padding clears the collapsed sheet. Children never shrink: when the content is taller than the
             screen it scrolls, instead of squashing a box (like the Order answer row) so its blocks spill out. */}
         <div
-          className={`under-top flex-1 min-h-0 overflow-y-auto px-5 flex flex-col gap-3 [&>*]:shrink-0 ${
+          className={`under-top [--top-gap:var(--head-room)] flex-1 min-h-0 overflow-y-auto px-5 flex flex-col gap-3 [&>*]:shrink-0 ${
             composer ? 'pb-2' : 'pb-[calc(6rem+env(safe-area-inset-bottom))] in-data-keyboard:pb-2'
           }`}
         >

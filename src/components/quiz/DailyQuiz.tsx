@@ -19,7 +19,6 @@ import { useSettingsStore } from '../../stores/settings-store';
 import { Results } from '../practice/Results';
 import { StreakNote } from '../practice/StreakNote';
 import { AccentButton, GhostButton } from '../ui/Button';
-import { ProgressBar } from '../ui/ProgressBar';
 import type { MissedPairs } from './MatchQuestion';
 import { QuestionRenderer, type AnswerOptions } from './QuestionRenderer';
 import { SolvedNote } from './SolvedButton';
@@ -151,30 +150,27 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
   }
 
   return (
-    <>
-      <ProgressBar value={(session.answered / session.total) * 100} className="relative z-[16] shrink-0 h-1! rounded-none! light:border-x-0 light:border-t-0 [&>div]:rounded-l-none" />
-      <div className="relative flex-1 min-h-0 flex flex-col">
-        {beforeSolved && (
-          <SolvedNote key={beforeSolved.queue[0].id} onUndo={undoSolved} onDone={() => setBeforeSolved(null)} />
-        )}
-        <QuestionRenderer
-          key={question.id}
-          question={question}
-          title="Today's set"
-          subtitle={retrying ? `Try again · ${session.queue.length} left` : `${session.answered + 1} of ${session.total}`}
-          onExit={onExit}
-          onNext={handleNext}
-          onAnswered={handleAnswered}
-          onPairsAnswered={handlePairs}
-          onCantNow={handleCantNow}
-          onKnown={handleKnown}
-          onSolved={handleSolved}
-          onMarkWord={(wordId, grade, correct) =>
-            recordAnswer(wordId, grade, correct, { countActivity: false, markedKnown: correct })
-          }
-        />
-      </div>
-    </>
+    <div className="relative flex-1 min-h-0 flex flex-col">
+      {beforeSolved && (
+        <SolvedNote key={beforeSolved.queue[0].id} onUndo={undoSolved} onDone={() => setBeforeSolved(null)} />
+      )}
+      <QuestionRenderer
+        key={question.id}
+        question={question}
+        title="Today's set"
+        subtitle={retrying ? `Try again · ${session.queue.length} left` : `${session.answered + 1} of ${session.total}`}
+        onExit={onExit}
+        onNext={handleNext}
+        onAnswered={handleAnswered}
+        onPairsAnswered={handlePairs}
+        onCantNow={handleCantNow}
+        onKnown={handleKnown}
+        onSolved={handleSolved}
+        onMarkWord={(wordId, grade, correct) =>
+          recordAnswer(wordId, grade, correct, { countActivity: false, markedKnown: correct })
+        }
+      />
+    </div>
   );
 }
 
