@@ -32,17 +32,18 @@ const GAVE_UP = Symbol('gave-up');
 export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }: Props) {
   const [selected, setSelected] = useState<string | typeof GAVE_UP | null>(null);
   const [reviewed, setReviewed] = useState<Record<string, ReviewStatus>>({});
-  const [showEnglish, setShowEnglish] = useState(false);
   const [detailWord, setDetailWord] = useState<Word | null>(null);
   /** A word of the sentence that isn't one of the choices. */
   const [peek, setPeek] = useState<Word | null>(null);
   const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
   const { word, sentence, options = [] } = question;
+  const [showEnglish, setShowEnglish] = useState(!!sentence?.showEnglish);
   if (!sentence) return null;
   const { english } = sentence;
 
   const answered = selected !== null;
   const correct = selected === word.id;
+  const answer = sentence.form ?? word.thai;
   const [before, after] = sentence.thai.split('___');
   const group = question.type === 'connector' ? CONNECTOR_INFO[word.id]?.group : undefined;
   const note = sentence.why ?? (group && CONNECTOR_NOTES[word.id].differs);
@@ -93,7 +94,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
       {...frame}
       word={word}
       answered={answered}
-      result={answered ? [selected === GAVE_UP ? 'gave-up' : correct ? 'right' : 'wrong', word.thai] : undefined}
+      result={answered ? [selected === GAVE_UP ? 'gave-up' : correct ? 'right' : 'wrong', answer] : undefined}
       playText={fillBlank(sentence, word)}
       // Hearing the sentence would give the answer away.
       playDisabled={!answered}
@@ -110,7 +111,7 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
               onClick={() => setDetailWord(word)}
               className="relative after:absolute after:inset-x-0 after:-inset-y-1 inline-block max-w-full mx-1 px-1.5 pt-1 rounded-[10px] bg-correct text-on-correct leading-normal active:scale-95 transition-transform"
             >
-              {word.thai}
+              {answer}
             </button>
           ) : (
             <span className="inline-flex align-middle items-center justify-center w-14 h-9 mx-1 rounded-[10px] border-2 border-dashed border-edge text-txt-secondary text-xl font-semibold">
@@ -120,6 +121,12 @@ export function ConnectorQuestion({ question, onAnswered, onMarkWord, ...frame }
           {THAI_BREAK}
           {clause(after ?? '')}
         </div>
+        {/* Many everyday words can fill the same blank, so this says which one is meant. */}
+        {question.type === 'context' && (
+          <div className="w-full mt-1 text-left text-[17px] leading-6 text-txt-secondary">
+            Missing word: <span className="font-semibold text-txt-primary">{word.english}</span>
+          </div>
+        )}
         {/* Hidden at first, but a tap away: some sentences take more than one of the choices until it's known what's meant.
             It keeps its room, so nothing moves when it's shown. */}
         <div className="relative w-full mt-1 min-h-11 text-left">

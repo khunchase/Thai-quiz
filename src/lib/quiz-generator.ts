@@ -142,10 +142,10 @@ export function buildConnectorOptions(
   allWords: Word[],
   reviewStates: Record<string, ReviewState>
 ): MultipleChoiceOption[] {
-  const { against } = sentence;
+  const { against, form: answer = word.thai } = sentence;
   if (against) {
     const compared = allWords.filter((w) => w.id === word.id || against.includes(w.id));
-    return shuffle(compared.map((w) => ({ text: w.thai, word: w })));
+    return shuffle(compared.map((w) => ({ text: w.id === word.id ? answer : w.thai, word: w })));
   }
   const group = CONNECTOR_INFO[word.id]?.group;
   const excluded = new Set(sentence.alsoOk ?? []);
@@ -158,7 +158,7 @@ export function buildConnectorOptions(
   ];
   const seenThai = new Set([word.thai]);
   const seenGroups = new Set([group]);
-  const options: MultipleChoiceOption[] = [{ text: word.thai, word }];
+  const options: MultipleChoiceOption[] = [{ text: answer, word }];
   for (const candidate of distractorPool) {
     if (options.length >= 4) break;
     const candidateGroup = CONNECTOR_INFO[candidate.id].group;

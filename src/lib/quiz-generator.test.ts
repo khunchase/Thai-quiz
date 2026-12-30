@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Word } from '../types/word';
 import { STARTER_WORDS } from '../data/starter-words';
 import { buildConnectorOptions, generateQuiz } from './quiz-generator';
-import { CONNECTOR_INFO } from '../data/conjunctions';
+import { CONNECTOR_INFO, fillBlank } from '../data/conjunctions';
 import { classQuizWords } from './letter-classes';
 import { ruleQuizWords } from './tone-rules';
 import { sentenceKey } from './seen-sentences';
@@ -103,4 +103,14 @@ it("never offers 'even though' as a wrong answer for 'unless', or the other way 
   expect(groupsOffered('conj-unless')).not.toContain('although');
   expect(groupsOffered('conj-even-though')).not.toContain('unless');
   expect(groupsOffered('conj-unless')).toContain('if');
+});
+
+it('shows the answer as people say it in that sentence, and saves it under the same Thai', () => {
+  const unless = STARTER_WORDS.find((w) => w.id === 'conj-unless')!;
+  const sentence = CONNECTOR_INFO[unless.id].sentences.find((s) => s.thai.startsWith('ลุงไม่เคยปิดร้าน'))!;
+  const texts = buildConnectorOptions(unless, sentence, STARTER_WORDS, {}).map((o) => o.text);
+  expect(texts).toHaveLength(4);
+  expect(texts).toContain('เว้นแต่ว่า');
+  expect(texts).not.toContain('เว้นแต่');
+  expect(fillBlank(sentence, unless)).toBe('ลุงไม่เคยปิดร้านสักวัน เว้นแต่ว่ามีงานศพในหมู่บ้าน');
 });

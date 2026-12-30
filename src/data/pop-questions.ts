@@ -39,7 +39,7 @@ const ROWS: Partial<Record<GrammarTag, Row[]>> = {
     ['dir-can', 'ที่นี่ห้ามจอดรถ คุณจอดตรงนี้ไม่___', "Parking isn't allowed here. You can't park here.", 'ได้', ['เป็น', 'ต้อง'], "Verb + ไม่ได้: it's not allowed. Verb + ไม่เป็น would mean you never learned how."],
     ['dir-can', 'ฉันว่ายน้ำไม่___ เพราะไม่เคยเรียน', "I can't swim because I never learned.", 'เป็น', ['ไหว', 'ต้อง'], "Verb + ไม่เป็น: a skill you haven't learned. ไม่ไหว is when you're too tired or weak."],
     ['verb-should', 'คุณไอมาหลายวันแล้ว ___ไปหาหมอนะ', "You've been coughing for days. You should see a doctor.", 'ควร', ['ไหว', 'เคย'], 'ควร + verb is advice. It is softer than ต้อง (must).'],
-    ['dir-must', 'วันนี้วันหยุด ฉันไม่___ไปทำงาน', "Today is a holiday, so I don't have to go to work.", 'ต้อง', ['ควร', 'เคย'], "ไม่ต้อง: there's no need to. ไม่ควร would mean it's a bad idea."],
+    ['dir-must', 'วันนี้วันหยุด ฉันไม่___ไปทำงาน', "Today is a holiday, so I don't have to go to work.", 'ต้อง', ['ไหว', 'เคย'], "ไม่ต้อง: there's no need to. ไม่ควร is different: it means it's a bad idea."],
     ['dir-can', 'กระเป๋าหนักมาก ฉันยกไม่___', "The bag is so heavy that I can't lift it.", 'ไหว', ['เป็น', 'ต้อง'], "Verb + ไม่ไหว: you don't have the strength. ไม่เป็น would mean you don't know how to lift."],
   ],
 };

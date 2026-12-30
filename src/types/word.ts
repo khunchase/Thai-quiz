@@ -54,6 +54,10 @@ export interface ClozeSentence {
   english: string;
   /** Other word ids that would also fit here, so they're never offered as wrong answers. */
   alsoOk?: string[];
+  /** The answer as people would say it here, when it isn't just the word: เว้นแต่ว่า for เว้นแต่. */
+  form?: string;
+  /** Another choice would fit the Thai too, with another meaning, so the English is shown from the start. */
+  showEnglish?: boolean;
   /** For a "Which one fits?" comparison: the only wrong answers to offer, the words it's easily confused with... */
   against?: string[];
   /** ...and why it isn't one of them. */
