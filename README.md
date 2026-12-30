@@ -127,7 +127,7 @@ account or backend required.
   can turn both off; only the places that teach tones keep the line, without
   color. A question never shows the tone it asks for before you answer.
 - **Two Thai fonts** — the font button switches between Sarabun (the loops of
-  official papers) and Kanit (modern, no loops), everywhere at once.
+  official papers) and Kanit (modern, no loops, with ข, ง and ท drawn as on many signs), everywhere at once.
 - **Spaces between words** — Thai is written without them; a button beside the
   font button puts one between the words of every sentence. Off by default.
 - **Dark and light looks** — a warm dark look and a bright light one. Pick
