@@ -33,6 +33,28 @@ const ROWS: Partial<Record<GrammarTag, Row[]>> = {
     ['conj-if', '___ไม่เข้าใจตรงไหน ถามครูได้เลยนะ', "If there's anything you don't understand, just ask the teacher.", 'ถ้า', ['เพราะ', 'พอ'], 'It may or may not happen, so ถ้า (if).'],
     ['conj-once', 'เมื่อกี้___ครูเดินเข้ามา ทุกคนก็เงียบ', 'Just now, as soon as the teacher walked in, everyone went quiet.', 'พอ', ['ถ้า', 'แต่'], 'พอ…ก็: the teacher walks in, and right away everyone goes quiet. เมื่อกี้ (just now) shows it really happened.'],
     ['conj-because', 'น้องกินเผ็ดไม่ได้ ___ยังเด็กอยู่', "My little sibling can't eat spicy food because they're still small.", 'เพราะ', ['พอ', 'แต่'], 'Still being small is the reason, so เพราะ.'],
+    ['conj-once', 'เมื่อวาน___ฝนหยุด เราก็ออกไปทันที', 'Yesterday, as soon as the rain stopped, we went out.', 'พอ', ['ราวกับว่า', 'เว้นแต่'], 'พอ…ก็: one thing happens, and right away the next. ราวกับว่า is as if, and เว้นแต่ is unless.'],
+    ['conj-despite', 'เขาไปทำงาน___เป็นไข้', 'They went to work even though they had a fever.', 'ทั้งที่', ['พอ', 'เว้นแต่'], "ทั้งที่: something happens although you'd expect the opposite. เว้นแต่ is unless."],
+  ],
+  negation: [
+    ['verb-sleep', 'เมื่อคืนฉัน___เลย', 'I hardly slept last night.', 'ไม่ค่อยได้นอน', ['ไม่ได้ค่อยนอน', 'ค่อยไม่ได้นอน'], 'ไม่ค่อยได้นอน: ไม่ค่อย (hardly) stays together, then ได้ (get to), then the verb.'],
+    ['emotions-regret', 'เสียดายที่เมื่อวาน___', "It's a pity I didn't get to go yesterday.", 'ไม่ได้ไป', ['ไม่ไปได้', 'ได้ไม่ไป'], "ไม่ได้ไป: for something that didn't happen, ไม่ได้ goes before the verb."],
+    ['emotions-angry', 'ฉัน___ แค่ง่วง', "I'm not angry, just sleepy.", 'ไม่ได้โกรธ', ['ไม่โกรธได้', 'ได้ไม่โกรธ'], "ไม่ได้โกรธ: ไม่ได้ before the word also corrects what someone thinks: it's not that I'm angry."],
+  ],
+  question: [
+    ['verb-sit', 'นั่งตรงไหน___ค่ะ', 'You can sit anywhere.', 'ก็ได้', ['ได้ก็', 'ก็เป็น'], 'Question word + ก็ได้ means any: ตรงไหนก็ได้ is anywhere. ก็ always comes before ได้.'],
+  ],
+  classifier: [
+    ['clothing-shirt', '___ยังไม่ได้ซัก', "These two shirts haven't been washed yet.", 'เสื้อสองตัวนี้', ['สองเสื้อตัวนี้', 'เสื้อตัวสองนี้'], 'เสื้อสองตัวนี้: noun + number + classifier + นี้. The noun always comes first.'],
+    ['health-medicine', 'กินยา___', 'Take two pills at a time.', 'ครั้งละสองเม็ด', ['สองเม็ดละครั้ง', 'ละครั้งสองเม็ด'], 'ครั้งละสองเม็ด: ละ means per, and what you count by comes before it: each time, two pills.'],
+    ['clothing-bag', '___หนักมาก', 'This bag is very heavy.', 'กระเป๋าใบนี้', ['กระเป๋านี้ใบ', 'ใบนี้กระเป๋า'], 'กระเป๋าใบนี้: noun + classifier + นี้. นี้ comes last.'],
+  ],
+  comparison: [
+    ['adj-tall', 'ตอนนี้ลูกสาว___แม่แล้ว', 'The daughter is as tall as her mom now.', 'สูงเท่ากับ', ['สูงกับเท่า', 'เท่าสูงกับ'], 'สูงเท่ากับ + person: first the quality, then เท่ากับ (equal to), then who you compare with.'],
+    ['emotions-fun', 'หนังสือเล่มนี้ยิ่งอ่าน___', 'The more you read this book, the more fun it gets.', 'ก็ยิ่งสนุก', ['ยิ่งก็สนุก', 'สนุกก็ยิ่ง'], 'ยิ่ง + verb + ก็ยิ่ง + result, so ก็ยิ่งสนุก. Each ยิ่ง goes right before its own word.'],
+  ],
+  relative: [
+    ['food-food', '___อร่อยมาก', 'The food Mom made is delicious.', 'อาหารที่แม่ทำ', ['ที่อาหารแม่ทำ', 'แม่ทำที่อาหาร'], 'อาหารที่แม่ทำ: the thing first, then ที่, then who did what.'],
   ],
   modal: [
     ['dir-must', 'พรุ่งนี้มีสอบ คืนนี้ฉัน___อ่านหนังสือ', "There's an exam tomorrow, so I have to study tonight.", 'ต้อง', ['ไหว', 'เคย'], 'ต้อง + verb: there is no choice. It goes before the verb.'],

@@ -1,19 +1,20 @@
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { CONNECTOR_COMPARISONS } from '../data/connector-usage';
-import { POP_QUESTIONS } from '../data/pop-questions';
+import { POP_QUESTIONS, type PopQuestion } from '../data/pop-questions';
 import type { DailyLogEntry } from '../types/progress';
 import type { QuizQuestion } from '../types/quiz';
 import type { Word } from '../types/word';
 import { normalizeThai } from './answer';
-import { weakestPoints } from './grammar-points';
+import { pointIds } from './grammar-points';
 import { isExamWord } from './learner-level';
+import { orderMistakeQuestions } from './order-mistakes';
 import { ROUND_SIZE, baseId, openWithAnother, type RoundOptions } from './practice-round';
 import { TYPE_ITEM_PREFIX, bothCanFit, buildConnectorOptions } from './quiz-generator';
-import { nextSentence, sentenceKey } from './seen-sentences';
+import { nextSentence, seenAt, sentenceKey } from './seen-sentences';
 import { shuffle } from './shuffle';
 import { isSolved } from './solved';
 import { compareSpelling } from './spelling';
-import { isFullyLearned } from './srs';
+import { isFullyLearned, learnedPercent } from './srs';
 import { buildContextOptions, contextSentences, tooClose } from './word-questions';
 import { buildWorkOnRound, mixedUpPairs, recentMistakes } from './work-on';
 
@@ -23,7 +24,10 @@ type DailyLog = Record<string, DailyLogEntry>;
 
 const SPELLING_SLOTS = 3;
 const PAIR_SLOTS = 2;
+const ORDER_SLOTS = 3;
 const USAGE_SLOTS = 3;
+/** For the two above together. */
+const SENTENCE_SLOTS = 5;
 const MAX_CHOICES = 4;
 /** Fewer than this isn't a question. */
 const MIN_CHOICES = 3;
@@ -114,19 +118,22 @@ function pairQuestion(pair: [Word, Word], options: RoundOptions, allWords: Word[
   return undefined;
 }
 
-/** Sentences written for the weakest grammar points, taking turns, the ones seen longest ago first. */
-function usageQuestions({ words, reviewStates, now }: RoundOptions): QuizQuestion[] {
+/**
+ * Sentences written for the grammar points: the ones not seen yet first, then the ones seen longest ago, weak points
+ * before strong ones, and a point twice only when no other is left.
+ */
+function usageQuestions({ words, reviewStates, now = Date.now() }: RoundOptions, slots: number): QuizQuestion[] {
+  if (!pointIds(reviewStates).length) return [];
   const byId = new Map(words.map((w) => [w.id, w]));
-  const lists = weakestPoints(reviewStates, now).map(({ point }) => {
-    const state = reviewStates[`grammar:${point}`];
-    const open = POP_QUESTIONS.filter(
-      (q) => q.point === point && byId.has(q.wordId) && !isSolved('usage', sentenceKey(q.sentence), reviewStates, now)
-    );
-    const seen = (key: string) => state?.seenSentences?.[key] ?? 0;
-    return shuffle(open).sort((a, b) => seen(sentenceKey(a.sentence)) - seen(sentenceKey(b.sentence)));
-  });
-  const inTurn = Array.from({ length: USAGE_SLOTS }, (_, i) => lists.flatMap((list) => list[i] ?? [])).flat();
-  return inTurn.slice(0, USAGE_SLOTS).map(({ point, wordId, sentence, answer, wrong }, i) => ({
+  const stateOf = (q: PopQuestion) => reviewStates[`grammar:${q.point}`];
+  const open = shuffle(POP_QUESTIONS)
+    .filter((q) => byId.has(q.wordId) && !isFullyLearned(stateOf(q), now) && !isSolved('usage', sentenceKey(q.sentence), reviewStates, now))
+    .map((q) => ({ q, seen: seenAt(q.sentence, stateOf(q)), percent: stateOf(q) ? learnedPercent(stateOf(q), now) : 0 }))
+    .sort((a, b) => a.seen - b.seen || a.percent - b.percent)
+    .map(({ q }) => q);
+  const firstOfPoint = open.filter((q, i) => open.findIndex((o) => o.point === q.point) === i);
+  const picked = [...new Set([...firstOfPoint, ...open])].slice(0, slots);
+  return picked.map(({ point, wordId, sentence, answer, wrong }, i) => ({
     id: `${wordId}-usage-${i}-${Date.now()}`,
     word: byId.get(wordId)!,
     type: 'usage',
@@ -171,7 +178,9 @@ export function buildPopQuiz(options: RoundOptions, dailyLog: DailyLog): QuizQue
     pairs.push(question);
   }
 
-  const made = [...spelling, ...pairs, ...usageQuestions(options)];
+  const orders = orderMistakeQuestions(options, dailyLog).slice(0, ORDER_SLOTS);
+  const usage = usageQuestions(options, Math.min(USAGE_SLOTS, SENTENCE_SLOTS - orders.length));
+  const made = [...spelling, ...pairs, ...orders, ...usage];
   // The words missed most and sentences of the weakest points, asked as usual, fill the rest.
   const rest = buildWorkOnRound(options, dailyLog).filter((q) => !used.has(baseId(q.word.id)));
   return openWithAnother(shuffle([...made, ...rest.slice(0, ROUND_SIZE - made.length)]), previousWordIds);

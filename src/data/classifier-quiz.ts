@@ -93,6 +93,7 @@ for (const [id, classifiers] of [
   ...also('เครื่อง', 'house-elevator place-escalator tech-cctv'),
 
   ...also('ใบ ลูก', 'food-egg'),
+  ...also('อัน', 'food-snack shopping-gift'),
   ...also('ลูก', 'household-pillow household-pot household-bucket food-can'),
   ...also('แผ่น', 'clothing-mask'),
   ...also('ใบ', 'food-fried-egg household-rice-cooker household-cutting-board clothing-mask household-cabinet school-paper school-map'),

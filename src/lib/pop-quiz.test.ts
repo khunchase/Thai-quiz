@@ -3,12 +3,14 @@ import { CONNECTOR_INFO } from '../data/conjunctions';
 import { GRAMMAR_POINTS } from '../data/grammar-points';
 import { POP_QUESTIONS } from '../data/pop-questions';
 import { withExampleSentence } from '../data/example-sentences';
+import { ORDER_SENTENCES, acceptedOrders } from '../data/word-order';
 import { STARTER_WORDS } from '../data/starter-words';
 import type { DailyLogEntry, Mistake, ReviewState } from '../types/progress';
 import { todayKey } from './date-utils';
 import { scoreId } from './grammar-points';
 import { retryQuestion } from './daily-quiz';
 import { buildPopQuiz, nearMisses, spellingOf } from './pop-quiz';
+import { mixedUpPart, orderMistakeQuestions } from './order-mistakes';
 import { rawData } from './raw-data';
 import { sentenceKey, solvedKeys } from './seen-sentences';
 import { markSolved } from './solved';
@@ -73,6 +75,45 @@ describe('sentences written for the Pop quiz', () => {
   });
 });
 
+describe('sentences put in the wrong order', () => {
+  const [wordId, sentence] = Object.entries(ORDER_SENTENCES).flatMap(([id, list]) => list.map((s) => [id, s] as const)).find(([, s]) => s.chunks.join('') === 'แก้วสองใบนี้ยังไม่ได้ล้างนะ')!;
+  const wrong = 'ใบ สอง แก้ว นี้ ยัง ไม่ ได้ ล้าง นะ';
+  const log = logOf([{ w: 'grammar:classifier', t: 'order', o: wordId, a: wrong }]);
+
+  it('ask only the part that was mixed up, with what was built as a choice', () => {
+    const [q] = orderMistakeQuestions({ ...base, reviewStates: {} }, log);
+    expect(q.sentence!.thai).toBe('___นี้ยังไม่ได้ล้างนะ');
+    expect(q.usage).toMatchObject({ point: 'classifier', answer: 'แก้วสองใบ' });
+    expect(q.usage!.choices).toHaveLength(3);
+    expect(q.usage!.choices).toContain('ใบสองแก้ว');
+    expect(buildPopQuiz({ ...base, reviewStates: {} }, log).map((p) => p.sentence?.thai)).toContain(q.sentence!.thai);
+  });
+
+  it('rest once answered or skipped, and never come from a right order', () => {
+    const [q] = orderMistakeQuestions({ ...base, reviewStates: {} }, log);
+    const answered = (at: number) => statesOf(state('grammar:classifier', { seenSentences: { [sentenceKey(q.sentence!)]: at } }));
+    expect(orderMistakeQuestions({ ...base, reviewStates: answered(now - 1000) }, log)).toEqual([]);
+    expect(orderMistakeQuestions({ ...base, reviewStates: answered(now - 4 * 864e5) }, log)).toHaveLength(1);
+    expect(orderMistakeQuestions({ ...base, reviewStates: markSolved({}, solvedKeys(q), true, now) }, log)).toEqual([]);
+    expect(mixedUpPart(sentence, sentence.chunks)).toBeUndefined();
+  });
+
+  it('never offer a choice that is also right, for any two neighbours swapped', () => {
+    for (const s of Object.values(ORDER_SENTENCES).flat()) {
+      s.chunks.slice(1).forEach((_, i) => {
+        const built = [...s.chunks];
+        [built[i], built[i + 1]] = [built[i + 1], built[i]];
+        const part = mixedUpPart(s, built);
+        if (!part) return;
+        const right = acceptedOrders(s).map((o) => o.join(''));
+        expect(right).toContain(part.thai.replace('___', part.answer));
+        for (const w of part.wrong) expect(right).not.toContain(part.thai.replace('___', w));
+        expect(new Set([part.answer, ...part.wrong]).size).toBe(part.wrong.length + 1);
+      });
+    }
+  });
+});
+
 describe('buildPopQuiz', () => {
   const [hate, worried] = [wordOf('เกลียด'), wordOf('กังวล')];
   const log = logOf([
@@ -94,8 +135,10 @@ describe('buildPopQuiz', () => {
       const pair = round.find((q) => [hate.id, worried.id].includes(q.word.id) && q.type === 'context')!;
       expect(pair.options!.map((o) => o.word.id)).toEqual(expect.arrayContaining([hate.id, worried.id]));
       expect(round.some((q) => q.type === 'connector' && q.options!.length === 2)).toBe(true);
-      for (const q of round.filter((q) => q.type === 'usage')) {
-        expect(scoreId(q)).toBe('grammar:hai');
+      const usage = round.filter((q) => q.type === 'usage');
+      // A point each, the ones never answered included.
+      expect(new Set(usage.map(scoreId)).size).toBe(3);
+      for (const q of usage) {
         expect([...retryQuestion(q).usage!.choices].sort()).toEqual([...q.usage!.choices].sort());
       }
     }
