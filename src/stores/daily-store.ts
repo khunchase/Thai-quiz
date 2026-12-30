@@ -8,7 +8,7 @@ import type { PausableType } from '../lib/question-pause';
 import { typingQuizWords } from '../lib/quiz-generator';
 import { useProgressStore } from './progress-store';
 
-/** One day's set ("Today's set"), kept on this device so it can be left and picked up again. */
+/** One day's Pop quiz or set ("Today's set"), kept on this device so it can be left and picked up again. */
 export interface DailySession {
   date: string;
   /** First tries in the set; cards don't count. */
@@ -21,12 +21,14 @@ export interface DailySession {
   correct: number;
   /** Words missed at least once, for the summary. */
   missedWordIds: string[];
+  /** The Pop quiz's missed questions, for today's set and the next Pop quiz: it doesn't ask them again itself. */
+  missed?: QuizQuestion[];
 }
 
 interface DailyStore {
   session: DailySession | null;
   start: (date: string, questions: QuizQuestion[]) => void;
-  /** Moves past the question at the front of the queue; a miss goes to the back to be asked again. */
+  /** Moves past the question at the front of the queue; a miss goes to the back to be asked again, or in the Pop quiz to `missed`. */
   answer: (correct: boolean, missedWordIds: string[]) => void;
   /** Drops the questions of this type still to answer; the set gets shorter by the first tries among them. */
   skip: (type: PausableType) => void;
@@ -41,7 +43,7 @@ interface DailyStore {
   clear: () => void;
 }
 
-export const useDailyStore = create<DailyStore>()(
+const createSessionStore = (name: string, { asksAgain }: { asksAgain: boolean }) => create<DailyStore>()(
   persist(
     (set) => ({
       session: null,
@@ -59,7 +61,8 @@ export const useDailyStore = create<DailyStore>()(
           return {
             session: {
               ...session,
-              queue: correct ? rest : [...rest, retryQuestion(current)],
+              queue: correct || !asksAgain ? rest : [...rest, retryQuestion(current)],
+              ...(!correct && !asksAgain && { missed: [...(session.missed ?? []), current] }),
               answered: session.answered + (firstTry ? 1 : 0),
               correct: session.correct + (firstTry && correct ? 1 : 0),
               missedWordIds: [...new Set([...session.missedWordIds, ...missedWordIds])],
@@ -103,7 +106,7 @@ export const useDailyStore = create<DailyStore>()(
       clear: () => set({ session: null }),
     }),
     {
-      name: 'thai-quiz-daily',
+      name,
       storage: createJSONStorage(() => localStorage),
       version: 1,
       // Sets saved as v0 asked typed questions under the word's own id, from before typing had its own score.
@@ -115,3 +118,13 @@ export const useDailyStore = create<DailyStore>()(
     }
   )
 );
+
+export const useDailyStore = createSessionStore('thai-quiz-daily', { asksAgain: true });
+/** The Pop quiz that opens the day. Its store keeps the last one, whose misses come back in the next. */
+export const usePopStore = createSessionStore('thai-quiz-pop', { asksAgain: false });
+
+/** For a reset or another user: nothing of either quiz stays. */
+export function clearDay(): void {
+  useDailyStore.getState().clear();
+  usePopStore.getState().clear();
+}

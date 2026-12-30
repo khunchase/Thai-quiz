@@ -5,12 +5,14 @@ import type { DailyLogEntry } from '../types/progress';
 import type { QuizQuestion } from '../types/quiz';
 import type { Word } from '../types/word';
 import { normalizeThai } from './answer';
-import { pointIds } from './grammar-points';
+import { retryQuestion } from './daily-quiz';
+import { pointIds, scoreId } from './grammar-points';
 import { isExamWord } from './learner-level';
+import { isCard } from './new-word-cards';
 import { orderMistakeQuestions } from './order-mistakes';
-import { ROUND_SIZE, baseId, openWithAnother, type RoundOptions } from './practice-round';
+import { ROUND_SIZE, baseId, buildRound, isNewWord, openWithAnother, type RoundOptions } from './practice-round';
 import { TYPE_ITEM_PREFIX, bothCanFit, buildConnectorOptions } from './quiz-generator';
-import { nextSentence, seenAt, sentenceKey } from './seen-sentences';
+import { nextSentence, seenAt, sentenceKey, solvedKeys } from './seen-sentences';
 import { shuffle } from './shuffle';
 import { isSolved } from './solved';
 import { compareSpelling } from './spelling';
@@ -18,7 +20,8 @@ import { isFullyLearned, learnedPercent } from './srs';
 import { buildContextOptions, contextSentences, tooClose } from './word-questions';
 import { buildWorkOnRound, mixedUpPairs, recentMistakes } from './work-on';
 
-// The Pop quiz: ten questions made from the learner's own mistakes, with what they answered as the wrong choices.
+// The Pop quiz, which opens the day: ten questions made from the learner's own mistakes, with what they answered as the
+// wrong choices. Continue's rounds have a couple of the same kind.
 
 type DailyLog = Record<string, DailyLogEntry>;
 
@@ -28,6 +31,12 @@ const ORDER_SLOTS = 3;
 const USAGE_SLOTS = 3;
 /** For the two above together. */
 const SENTENCE_SLOTS = 5;
+/** How many of the last Pop quiz's misses come back in the next. */
+const BACK_SLOTS = 4;
+/** How many of the questions in one of Continue's rounds are made from mistakes... */
+const MISTAKES_IN_ROUND = 2;
+/** ...about words and sentences not answered for this long. */
+const REST_MS = 12 * 60 * 60 * 1000;
 const MAX_CHOICES = 4;
 /** Fewer than this isn't a question. */
 const MIN_CHOICES = 3;
@@ -143,13 +152,19 @@ function usageQuestions({ words, reviewStates, now = Date.now() }: RoundOptions,
   }));
 }
 
-/** Up to ten questions from the learner's mistakes; none when there's nothing to go by. */
-export function buildPopQuiz(options: RoundOptions, dailyLog: DailyLog): QuizQuestion[] {
+interface Parts {
+  spelling: QuizQuestion[];
+  pairs: QuizQuestion[];
+  orders: QuizQuestion[];
+  usage: QuizQuestion[];
+}
+
+/** The questions made from mistakes, by kind. Words in `used` are left out, and the ones asked are added to it. */
+function mistakeParts(options: RoundOptions, dailyLog: DailyLog, used: Set<string>): Parts {
   const { words, reviewStates, examUnlocked, previousWordIds = [], now = Date.now() } = options;
   const allWords = examUnlocked ? words : words.filter((w) => !isExamWord(w));
   const byId = new Map(words.map((w) => [w.id, w]));
   const lastRound = new Set(previousWordIds.map(baseId));
-  const used = new Set<string>();
 
   const typed = new Map<string, string[]>();
   for (const { w, t, a } of recentMistakes(dailyLog, now).sort((x, y) => y.at - x.at)) {
@@ -161,6 +176,7 @@ export function buildPopQuiz(options: RoundOptions, dailyLog: DailyLog): QuizQue
   const spelling: QuizQuestion[] = [];
   for (const id of misspelled) {
     if (spelling.length >= SPELLING_SLOTS) break;
+    if (used.has(id)) continue;
     const word = byId.get(id)!;
     const question = spellingOf(word, typed.get(id)!, words);
     if (!question) continue;
@@ -180,8 +196,60 @@ export function buildPopQuiz(options: RoundOptions, dailyLog: DailyLog): QuizQue
 
   const orders = orderMistakeQuestions(options, dailyLog).slice(0, ORDER_SLOTS);
   const usage = usageQuestions(options, Math.min(USAGE_SLOTS, SENTENCE_SLOTS - orders.length));
-  const made = [...spelling, ...pairs, ...orders, ...usage];
+  return { spelling, pairs, orders, usage };
+}
+
+/** One of each list in turn, until they're all used up. */
+function inTurn<T>(lists: T[][]): T[] {
+  const longest = Math.max(0, ...lists.map((list) => list.length));
+  return Array.from({ length: longest }, (_, i) => lists.flatMap((list) => list.slice(i, i + 1))).flat();
+}
+
+/** Whether a question kept from another quiz can be asked now: not skipped since, not paused, its word still there. */
+export function canAskAgain(question: QuizQuestion, { words, reviewStates, listening, typing, now }: RoundOptions): boolean {
+  const { type, word } = question;
+  if ((type === 'listening' && !listening) || (type === 'typed' && !typing)) return false;
+  // A skip's key is its id among the scores, so it's looked up as saved.
+  return words.some((w) => w.id === baseId(word.id)) && !solvedKeys(question).some((key) => (reviewStates[key]?.dueAt ?? 0) > (now ?? Date.now()));
+}
+
+/**
+ * Up to ten questions from the learner's mistakes; none when there's nothing to go by. `missedLast`: the questions missed
+ * in the last Pop quiz, some of which come first in line, as they were.
+ */
+export function buildPopQuiz(options: RoundOptions, dailyLog: DailyLog, missedLast: QuizQuestion[] = []): QuizQuestion[] {
+  const { previousWordIds = [] } = options;
+  const back = shuffle(missedLast.filter((q) => canAskAgain(q, options))).slice(0, BACK_SLOTS).map(retryQuestion);
+  const used = new Set(back.map((q) => baseId(q.word.id)));
+  const { spelling, pairs, orders, usage } = mistakeParts(options, dailyLog, used);
+  const sentences = new Set(back.map((q) => q.sentence?.thai).filter(Boolean));
+  const other = (q: QuizQuestion) => !sentences.has(q.sentence?.thai);
+  const made = [...back, ...inTurn([spelling, pairs, orders, usage]).filter(other)].slice(0, ROUND_SIZE);
   // The words missed most and sentences of the weakest points, asked as usual, fill the rest.
-  const rest = buildWorkOnRound(options, dailyLog).filter((q) => !used.has(baseId(q.word.id)));
+  const rest = buildWorkOnRound(options, dailyLog).filter((q) => !used.has(baseId(q.word.id)) && other(q));
   return openWithAnother(shuffle([...made, ...rest.slice(0, ROUND_SIZE - made.length)]), previousWordIds);
+}
+
+/**
+ * Continue's rounds: as usual, with questions made from mistakes in the places of a couple of words met before. Nothing
+ * answered in the last hours is asked this way, or the same few mistakes would come up all day.
+ */
+export function buildContinueRound(options: RoundOptions, dailyLog: DailyLog): QuizQuestion[] {
+  const { reviewStates, previousWordIds = [], now = Date.now() } = options;
+  const round = buildRound(options);
+  const restedSince = now - REST_MS;
+  const used = new Set([...previousWordIds, ...round.map((q) => q.word.id)].map(baseId));
+  for (const [id, state] of Object.entries(reviewStates)) if ((state.lastReviewedAt ?? 0) > restedSince) used.add(baseId(id));
+  const { spelling, pairs, orders, usage } = mistakeParts(options, dailyLog, used);
+  const rested = (q: QuizQuestion) => seenAt(q.sentence!, reviewStates[scoreId(q)]) <= restedSince;
+  // The written sentences aren't the learner's own mistakes, so they only stand in for those.
+  const own = inTurn(shuffle([spelling, pairs, orders]));
+  const mistakes = [...own, ...usage.filter(rested)].slice(0, MISTAKES_IN_ROUND);
+
+  const metOnSight = round.filter((q) => q.type === 'multiple-choice' && !isNewWord(q.word, reviewStates));
+  const places = new Set(shuffle(metOnSight).slice(0, mistakes.length));
+  const swapped = round.map((q) => (places.has(q) ? mistakes.pop()! : q));
+  // A short round has room for the ones that found no place.
+  const room = ROUND_SIZE - swapped.filter((q) => !isCard(q)).length;
+  return [...swapped, ...mistakes.slice(0, Math.max(0, room))];
 }

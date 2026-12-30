@@ -174,11 +174,14 @@ describe('words added to the app later', () => {
     expect(isExamUnlocked(STARTER_WORDS, finished, false)).toBe(true);
   });
 
-  it('come as new words once the level itself has none left', () => {
+  it('come as new words once the level itself has none left, and after them the next level', () => {
     const fresh = (states: Record<string, ReviewState>, level: WordLevel) => newWords(STARTER_WORDS, states, level, false);
     expect(fresh({}, 4).every((w) => w.level === 4)).toBe(true);
     const seen = knownStates(ids([...before, ...at(added, 4)]));
     expect(ids(fresh(seen, 4))).toEqual(ids(added.filter((w) => w.level! < 4)));
     expect(fresh(knownStates(ids(STARTER_WORDS)), 5)).toEqual([]);
+    const two = fresh(knownStates(ids(STARTER_WORDS.filter((w) => (w.level ?? 0) <= 2))), 2);
+    expect(two.length).toBeGreaterThan(0);
+    expect(two.every((w) => w.level === 3 && !isExamWord(w))).toBe(true);
   });
 });

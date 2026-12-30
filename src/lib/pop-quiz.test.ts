@@ -9,7 +9,8 @@ import type { DailyLogEntry, Mistake, ReviewState } from '../types/progress';
 import { todayKey } from './date-utils';
 import { scoreId } from './grammar-points';
 import { retryQuestion } from './daily-quiz';
-import { buildPopQuiz, nearMisses, spellingOf } from './pop-quiz';
+import { isCard } from './new-word-cards';
+import { buildContinueRound, buildPopQuiz, nearMisses, spellingOf } from './pop-quiz';
 import { mixedUpPart, orderMistakeQuestions } from './order-mistakes';
 import { rawData } from './raw-data';
 import { sentenceKey, solvedKeys } from './seen-sentences';
@@ -150,6 +151,64 @@ describe('buildPopQuiz', () => {
     const [asked] = buildPopQuiz({ ...base, reviewStates: {} }, only).filter((q) => q.type === 'spelling');
     const skipped = markSolved({}, solvedKeys(asked), true, now);
     expect(buildPopQuiz({ ...base, reviewStates: skipped }, only).some((q) => q.type === 'spelling')).toBe(false);
+  });
+});
+
+describe('questions missed in the last Pop quiz', () => {
+  const words = ['คำถาม', 'ชั่วโมง', 'วันศุกร์', 'เกลียด', 'กังวล', 'สูง'].map(wordOf);
+  const missed = words.map((word, i) => ({
+    id: `old-${i}`, word, type: 'spelling' as const, direction: 'en-th' as const, spelling: { answer: word.thai, choices: [word.thai, 'x', 'y'] },
+  }));
+  const log = logOf([typo('คำถาม', 'คำตาม'), typo('ชั่วโมง', 'ชัวโมง'), typo('วันศุกร์', 'วันสุกร์'), typo('ค่าใช้จ่าย', 'คาใช้')]);
+  const from = (round: ReturnType<typeof buildPopQuiz>) => round.filter((q) => q.spelling?.choices.includes('x'));
+
+  it('come back, four at most, and never beside another question about the word', () => {
+    for (let i = 0; i < 20; i++) {
+      const round = buildPopQuiz({ ...base, reviewStates: statesOf(hai) }, log, missed);
+      expect(round.length).toBeLessThanOrEqual(10);
+      expect(from(round)).toHaveLength(4);
+      for (const q of from(round)) {
+        expect(q.id).not.toMatch(/^old/);
+        // A sentence is listed under a word but doesn't ask it.
+        expect(round.filter((other) => other.word.id === q.word.id && other.type !== 'usage' && other.type !== 'order')).toHaveLength(1);
+      }
+    }
+  });
+
+  it('stay away once skipped, paused, or when their word is gone', () => {
+    const skipped = markSolved({}, solvedKeys(missed[0]), true, now);
+    expect(from(buildPopQuiz({ ...base, reviewStates: skipped }, {}, [missed[0]]))).toEqual([]);
+    expect(from(buildPopQuiz({ ...base, words: base.words.filter((w) => w.id !== words[0].id), reviewStates: {} }, {}, [missed[0]]))).toEqual([]);
+    const typed = { ...missed[0], type: 'typed' as const };
+    expect(from(buildPopQuiz({ ...base, typing: false, reviewStates: {} }, {}, [typed]))).toEqual([]);
+    expect(from(buildPopQuiz({ ...base, reviewStates: {} }, {}, [typed]))).toHaveLength(1);
+  });
+});
+
+describe("Continue's rounds", () => {
+  const log = logOf([typo('คำถาม', 'คำตาม'), typo('ชั่วโมง', 'ชัวโมง'), typo('วันศุกร์', 'วันสุกร์'), typo('ค่าใช้จ่าย', 'คาใช้')]);
+  const long = now - 3 * 864e5;
+  const met = statesOf(...STARTER_WORDS.slice(0, 900).map((w) => state(w.id, { lastReviewedAt: long, dueAt: now - 1e6 })));
+  const made = (round: ReturnType<typeof buildPopQuiz>) => round.filter((q) => q.type === 'spelling' || q.type === 'usage');
+
+  it('have ten questions, two of them made from mistakes, no word twice', () => {
+    for (let i = 0; i < 20; i++) {
+      const round = buildContinueRound({ ...base, typing: false, reviewStates: met }, log).filter((q) => !isCard(q));
+      expect(round).toHaveLength(10);
+      expect(made(round)).toHaveLength(2);
+      expect(new Set(round.map((q) => q.word.id)).size).toBe(10);
+    }
+  });
+
+  it("don't ask about a mistake again within hours", () => {
+    const justNow = statesOf(...Object.values(met).map((s) => ({ ...s, lastReviewedAt: now - 1000 })), ...['คำถาม', 'ชั่วโมง', 'วันศุกร์', 'ค่าใช้จ่าย'].map((t) => state(`type:${wordOf(t).id}`, { lastReviewedAt: now - 1000 })));
+    const round = buildContinueRound({ ...base, reviewStates: justNow }, log).filter((q) => !isCard(q));
+    expect(made(round)).toEqual([]);
+    expect(round).toHaveLength(10);
+  });
+
+  it('are as usual without mistakes', () => {
+    expect(made(buildContinueRound({ ...base, reviewStates: met }, {}))).toEqual([]);
   });
 });
 

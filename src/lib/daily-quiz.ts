@@ -10,6 +10,7 @@ import {
   classifyWords,
   shuffleBlocks,
   typingStates,
+  weakestFirst,
   wordsToType,
 } from './quiz-generator';
 import { currentLevel, newWordRank, sentenceWords } from './learner-level';
@@ -64,6 +65,37 @@ function interleave(questions: QuizQuestion[]): QuizQuestion[] {
   return out;
 }
 
+/** How many of each type a set of this length has, the weakest quiz's extra ones included. A shorter one takes from the biggest first. */
+function mixFor(length: number, weakest?: string): Partial<Record<QuestionType, number>> {
+  const mix = { ...DAILY_MIX };
+  const extraType = weakest as keyof typeof mix | undefined;
+  if (extraType && extraType !== 'multiple-choice' && mix[extraType] !== undefined) {
+    mix[extraType]! += WEAKEST_EXTRA;
+    mix['multiple-choice']! -= WEAKEST_EXTRA;
+  }
+  const types = Object.keys(mix) as QuestionType[];
+  for (let extra = DAILY_QUIZ_LENGTH - length; extra > 0; extra--) {
+    mix[types.reduce((a, b) => (mix[b]! > mix[a]! ? b : a))]!--;
+  }
+  return mix;
+}
+
+/** Questions of the set that come before the first one from the Pop quiz, so its answer isn't still in mind. */
+const BEFORE_AGAIN = 5;
+
+/** Puts the questions asked again evenly over the list, after its first few. */
+function spreadIn(list: QuizQuestion[], again: QuizQuestion[]): QuizQuestion[] {
+  const start = Math.min(BEFORE_AGAIN, list.length);
+  const gap = (list.length - start) / again.length;
+  const out = [...list];
+  // From the back, so the places still to fill don't move.
+  shuffle(again)
+    .map((question, i) => ({ question, place: Math.round(start + i * gap) }))
+    .reverse()
+    .forEach(({ question, place }) => out.splice(place, 0, question));
+  return out;
+}
+
 let nextQuestionId = 0;
 function questionId(word: Word): string {
   return `daily-${word.id}-${Date.now()}-${nextQuestionId++}`;
@@ -77,6 +109,8 @@ export interface DailyQuizOptions {
   typing?: boolean;
   /** New words come from this level first; null or left out, the easiest come first. */
   pinnedLevel?: WordLevel | null;
+  /** Missed in today's Pop quiz: they take places in the set, a little way in. */
+  again?: QuizQuestion[];
   /** What was answered lately: the most missed words come first, and the weakest quiz gets more questions. */
   dailyLog?: Record<string, DailyLogEntry>;
 }
@@ -89,7 +123,7 @@ export interface DailyQuizOptions {
 export function generateDailyQuiz(
   words: Word[],
   reviewStates: Record<string, ReviewState>,
-  { now = Date.now(), direction = 'both', typing = true, pinnedLevel = null, dailyLog = {} }: DailyQuizOptions = {}
+  { now = Date.now(), direction = 'both', typing = true, pinnedLevel = null, dailyLog = {}, again = [] }: DailyQuizOptions = {}
 ): QuizQuestion[] {
   const { reviews, learning, unseen } = classifyWords(words, reviewStates, now);
   const elsewhere = new Set([...reviews, ...learning, ...unseen].map((w) => w.id));
@@ -102,8 +136,8 @@ export function generateDailyQuiz(
   const missedFirst = (list: Word[]) => list.sort((a, b) => missRank(a) - missRank(b));
   const newRank = (w: Word) => ((w.level ?? 1) === pinnedLevel ? 0 : (w.level ?? 1));
   const buckets: Record<Bucket, Word[]> = {
-    due: missedFirst(shuffle(reviews)),
-    learning: missedFirst(shuffle(learning)),
+    due: missedFirst(weakestFirst(reviews, reviewStates, now)),
+    learning: missedFirst(weakestFirst(learning, reviewStates, now)),
     // New words come from a pinned level first, then easiest first, the most useful of a level before the rest.
     // Your own unrated words count as easy.
     new: shuffle(unseen).sort((a, b) => newRank(a) - newRank(b) || newWordRank(a) - newWordRank(b)),
@@ -112,8 +146,8 @@ export function generateDailyQuiz(
       .sort((a, b) => (reviewStates[a.id]?.dueAt ?? 0) - (reviewStates[b.id]?.dueAt ?? 0)),
   };
 
-  const usedIds = new Set<string>();
-  const usedThai = new Set<string>();
+  const usedIds = new Set(again.map((q) => baseId(q.word.id)));
+  const usedThai = new Set(again.map((q) => q.word.thai));
   let turn = 0;
   let newCount = 0;
   // `words` leaves out locked exam words, so the ones left are open.
@@ -204,21 +238,23 @@ export function generateDailyQuiz(
 
   const scores = quizScores(dailyLog, now).filter(({ id }) => id in DAILY_MIX && (id !== 'typed' || toType.length));
   const weakest = scores.length > 1 ? scores[0].id : undefined;
+  const length = Math.max(0, DAILY_QUIZ_LENGTH - again.length);
+  const mix = mixFor(length, weakest);
   const questions: QuizQuestion[] = [];
   // The pickiest types choose their words first, and multiple choice fills whatever is left.
   for (const type of ['typed', 'connector', 'order', 'context', 'match'] as const) {
-    for (let i = 0; i < (DAILY_MIX[type] ?? 0) + (type === weakest ? WEAKEST_EXTRA : 0); i++) {
+    for (let i = 0; i < (mix[type] ?? 0); i++) {
       const question = build(type);
       if (question) questions.push(question);
     }
   }
-  while (questions.length < DAILY_QUIZ_LENGTH) {
+  while (questions.length < length) {
     const question = build('multiple-choice');
     if (!question) break;
     questions.push(question);
   }
   const isNew = (w: Word) => isNewWord(w, reviewStates);
-  return addCards(metWordsFirst(interleave(questions), isNew), isNew);
+  return spreadIn(addCards(metWordsFirst(interleave(questions), isNew), isNew), again);
 }
 
 /** The same question for another try, with its choices or blocks moved so the spot can't be remembered. */

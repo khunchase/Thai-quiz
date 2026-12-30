@@ -141,6 +141,30 @@ describe('buildRound', () => {
     eachRound(options(twentyNine), (round) => expect(mix(round, twentyNine).fresh).toBe(2));
   });
 
+  it('still brings one new word a round while they are slowed down, from the next level once this one has none', () => {
+    // Every connector was met, so none of them is the new one.
+    const met = statesOf(resting, [...CONNECTORS, ...Object.keys(ORDER_SENTENCES)]);
+    const backlog = { ...met, ...statesOf(due, L1.slice(0, 40)), ...statesOf(learning, L1.slice(40, 60)) };
+    eachRound(options(backlog), (round) => {
+      expect(round).toHaveLength(10);
+      expect(mix(round, backlog).fresh).toBe(1);
+    });
+    const levelMet = { ...met, ...statesOf(due, idsAt(1)) };
+    eachRound(options(levelMet), (round) => {
+      const fresh = choices(round).filter((q) => !levelMet[q.word.id]);
+      expect(fresh.map((q) => levelOf(q.word))).toEqual([2]);
+    });
+  });
+
+  it('asks the least learned of the words due first', () => {
+    // Overdue for longer, so it has faded more, but still known.
+    const weak = (id: string) => state(id, 6, now - 10 * DAY);
+    const states = { ...statesOf(due, L1.slice(0, 60)), ...statesOf(weak, L1.slice(60, 63)) };
+    eachRound(options(states), (round) => {
+      expect(choices(round).map((q) => q.word.id)).toEqual(expect.arrayContaining(L1.slice(60, 63)));
+    });
+  });
+
   it("introduces the learner's own lower-level words first", () => {
     const mine: Word = {
       id: 'custom-1',
@@ -345,8 +369,8 @@ describe('buildRound', () => {
     });
   });
 
-  it('fills the round with sentences, half of each type, once every level-1 word is learned', () => {
-    eachRound(options(statesOf(learned, [...idsAt(1), ...CONNECTORS])), (round) => {
+  it('fills the round with sentences, half of each type, once every word is learned', () => {
+    eachRound(options(statesOf(learned, STARTER_WORDS.map((w) => w.id))), (round) => {
       expect(round).toHaveLength(10);
       expect(ofType(round, 'connector')).toHaveLength(5);
       expect(ofType(round, 'order')).toHaveLength(5);
@@ -401,11 +425,12 @@ describe('skipType', () => {
 });
 
 describe('practiceCounts', () => {
-  it("counts faded words as due on the card, and only the next round's new words", () => {
-    expect(practiceCounts(options(statesOf(faded, L1.slice(0, 100))))).toEqual({ due: 100, fresh: 1 });
+  it("counts the next round's questions and its new words", () => {
+    expect(practiceCounts(options(statesOf(faded, L1.slice(0, 100))))).toEqual({ questions: 10, fresh: 1 });
     const mixed = { ...statesOf(learning, L1.slice(0, 6)), ...statesOf(due, L1.slice(6, 12)) };
-    expect(practiceCounts(options(mixed))).toEqual({ due: 6, fresh: 3 });
-    expect(practiceCounts(options({}))).toEqual({ due: 0, fresh: 3 });
+    expect(practiceCounts(options(mixed))).toEqual({ questions: 10, fresh: 3 });
+    expect(practiceCounts(options({}))).toEqual({ questions: 3, fresh: 3 });
+    expect(practiceCounts(options({}, { words: [] }))).toEqual({ questions: 0, fresh: 0 });
   });
 });
 

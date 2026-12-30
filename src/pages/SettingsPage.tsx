@@ -5,7 +5,7 @@ import { useLearner } from '../lib/use-learner';
 import { offerCalibrationAgain } from '../lib/speak-calibration';
 import { useSettingsStore, type QuizSettings } from '../stores/settings-store';
 import { useProgressStore } from '../stores/progress-store';
-import { useDailyStore } from '../stores/daily-store';
+import { clearDay } from '../stores/daily-store';
 import { useNavigationStore } from '../stores/navigation-store';
 import { usePwaStore } from '../stores/pwa-store';
 import { TopBar } from '../components/ui/TopBar';
@@ -237,7 +237,7 @@ export function SettingsPage() {
                 <SecondaryButton
                   onClick={() => {
                     resetProgress();
-                    useDailyStore.getState().clear();
+                    clearDay();
                     setReset('closed');
                   }}
                 >

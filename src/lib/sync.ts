@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { supabase } from '../services/supabase';
 import { onBeforeSignOut, useAuthStore } from '../stores/auth-store';
-import { useDailyStore } from '../stores/daily-store';
+import { clearDay } from '../stores/daily-store';
 import { useProgressStore } from '../stores/progress-store';
 import { useDeckStore } from '../stores/deck-store';
 import { startChoiceSync } from './sync-choices';
@@ -261,7 +261,7 @@ export function startSync(client: SupabaseClient) {
     const parked = readParked(to);
     hydrate(parked?.progress ?? BLANK_PROGRESS, parked?.deck ?? BLANK_DECK);
     clearWaitingTime();
-    useDailyStore.getState().clear();
+    clearDay();
     local = parked?.unsent ?? { userId: to, joining: true };
     writeUnsent(local);
     clearParked(to);

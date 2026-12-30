@@ -1,7 +1,7 @@
 import type { ClozeSentence, Word } from '../types/word';
 import type { ReviewState } from '../types/progress';
 import type { Direction, MultipleChoiceOption, QuestionType, QuizQuestion } from '../types/quiz';
-import { isDue, isFullyLearned, isKnown } from './srs';
+import { isDue, isFullyLearned, isKnown, learnedPercent } from './srs';
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { isCorrectOrder, type GrammarTag, type OrderSentence } from '../data/word-order';
 import { orderPicker, type OrderPick } from './grammar-points';
@@ -62,6 +62,17 @@ export function classifyWords(words: Word[], reviewStates: Record<string, Review
     else if (isDue(state, now)) reviews.push(word);
   }
   return { reviews, unseen, learning };
+}
+
+/** Words waiting for review first, the least learned of them leading, in random order where they're level. */
+export function weakestFirst(words: Word[], reviewStates: Record<string, ReviewState>, now = Date.now()): Word[] {
+  const rank = new Map(
+    words.map((w) => {
+      const state = reviewStates[w.id];
+      return [w, (state && isDue(state, now) ? 0 : 1000) + learnedPercent(state, now)];
+    })
+  );
+  return shuffle(words).sort((a, b) => rank.get(a)! - rank.get(b)!);
 }
 
 /**

@@ -13,13 +13,14 @@ import {
   buildQuestions,
   classifyWords,
   listeningQuizWords,
+  weakestFirst,
   wordsToType,
 } from './quiz-generator';
 import { hasOpenSentence, rankKnownConnectors, solvedKeys } from './seen-sentences';
 import { isReplyId, mixReplies } from './replies';
 import { shuffle } from './shuffle';
 import { isSolved } from './solved';
-import { isDue, isFullyLearned } from './srs';
+import { isFullyLearned } from './srs';
 import { contextSentences } from './word-questions';
 
 export const ROUND_SIZE = 10;
@@ -42,12 +43,14 @@ const NEW_IN_SENTENCES = 1;
 /** Typed questions leave few places for the rest, so in those rounds new words and reviews are sure of this many... */
 const NEW_WITH_TYPING = 2;
 const DUE_WITH_TYPING = 1;
-/** ...and reviews of this many while they hold new words back. */
+/** ...and reviews of this many while they slow new words down. */
 const DUE_WITH_TYPING_BEHIND = 4;
-/** New words pause while this many are still being learned... */
+/** New words slow to `NEW_WHEN_BEHIND` a round while this many are still being learned... */
 const MAX_LEARNING = 15;
 /** ...or this many are due, so reviews don't pile up faster than they clear. */
 const MAX_DUE = 30;
+/** Never none: with a long backlog, that would mean no new words for months. */
+const NEW_WHEN_BEHIND = 1;
 /** How many of the last words answered count as just asked: a whole daily set (up to 26) plus words swiped in passing. */
 const RECENT_WORDS = 40;
 /** ...and for how long, so yesterday's words come up as usual. */
@@ -117,7 +120,7 @@ function pickRound(options: RoundOptions): RoundPicks {
     ...list.filter((w) => orderOf(w) === undefined),
     ...list.filter((w) => orderOf(w) !== undefined).sort((a, b) => orderOf(a)! - orderOf(b)!),
   ];
-  const mix = (list: Word[]) => previousLast(shuffle(list));
+  const mix = (list: Word[]) => previousLast(weakestFirst(list, reviewStates, now));
 
   const used = new Set<string>();
   let newCount = 0;
@@ -214,15 +217,16 @@ function pickRound(options: RoundOptions): RoundPicks {
   // Connectors have no level and are only introduced by sentences, so they don't hold back new words.
   const beingLearned = pool.learning.filter((w) => levelOf(w) !== undefined).length;
   const behind = pool.reviews.length >= MAX_DUE;
-  const pauseNew = beingLearned >= MAX_LEARNING || behind;
+  const slowNew = beingLearned >= MAX_LEARNING || behind;
+  if (slowNew) add(fresh, NEW_WHEN_BEHIND - newCount);
   if (typed.length) {
-    if (!pauseNew) add(fresh, NEW_WITH_TYPING);
+    if (!slowNew) add(fresh, NEW_WITH_TYPING);
     add(due, behind ? DUE_WITH_TYPING_BEHIND : DUE_WITH_TYPING);
   }
   // A listening question stands in for a review if it's due, else for a word being learned.
   add(learning, LEARNING_SLOTS - (heard.length - heardDue));
   add(due, DUE_SLOTS - heardDue);
-  if (!pauseNew) add(fresh, NEW_SLOTS);
+  if (!slowNew) add(fresh, NEW_SLOTS);
 
   // A full round matters more than the mix.
   for (const list of [learning, due, fresh]) add(list, ROUND_SIZE);
@@ -302,17 +306,12 @@ export function skipType(type: PausableType, questions: QuizQuestion[], index: n
 }
 
 /**
- * The numbers on the Continue card: words waiting for review, and new words the next round brings.
- * `fresh` comes from a trial pick, and picks are partly random, so the round that follows can be one off it.
+ * The numbers on the Continue card: how many questions the next round has, and how many of its words are new. Not how
+ * many are due: hundreds can be, and a round takes the weakest of them anyway.
+ * They come from a trial pick, and picks are partly random, so the round that follows can be one off.
  */
-export function practiceCounts(options: RoundOptions): { due: number; fresh: number } {
-  const { words, reviewStates, level, examUnlocked, now = Date.now() } = options;
-  const { sentences, words: picked } = pickRound(options);
-  const due = practicePool(words, reviewStates, level, examUnlocked).filter((w) => {
-    const state = reviewStates[w.id];
-    // Not classifyWords: it files words that have faded below 50% under learning.
-    return state && !isFullyLearned(state, now) && isDue(state, now) && !isSolved('multiple-choice', w.id, reviewStates, now);
-  }).length;
-  const fresh = [...sentences.map((s) => s.word), ...picked].filter((w) => isNewWord(w, reviewStates)).length;
-  return { due, fresh };
+export function practiceCounts(options: RoundOptions): { questions: number; fresh: number } {
+  const { sentences, listening, typed, words: picked } = pickRound(options);
+  const fresh = [...sentences.map((s) => s.word), ...picked].filter((w) => isNewWord(w, options.reviewStates)).length;
+  return { questions: sentences.length + listening.length + typed.length + picked.length, fresh };
 }

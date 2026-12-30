@@ -43,6 +43,8 @@ export interface QuizQuestion {
   spelling?: { start?: string; answer: string; choices: string[] };
   /** For 'usage' questions: the grammar point, which has the progress, and what may go in the sentence's blank. */
   usage?: { point: GrammarTag; answer: string; choices: string[] };
+  /** Missed in today's Pop quiz and asked again in today's set, so its answer isn't a first try. */
+  again?: boolean;
   /** For 'match' questions: the words to pair with their meanings, `word` included. */
   pairs?: Word[];
 }

@@ -77,8 +77,11 @@ account or backend required.
   puts another in its place. Other kinds still ask the word, and nothing is
   counted. For Order, connecting words, tones, replies and stories only that
   sentence or question is hidden. **Undo** shows for a few seconds.
-- **Practice** — one Continue button that decides what to ask. The first
-  Continue of the day plays today's set: 20 questions mixing multiple choice,
+- **Practice** — one Continue button that decides what to ask. The day opens
+  with the Pop quiz: ten questions made from your own mistakes, such as how you
+  misspelled a word or the part of a sentence you put in the wrong order. Each is
+  asked once; the ones you miss come back a little way into today's set, and up to
+  four of them in the next Pop quiz. Then comes today's set: 20 questions mixing multiple choice,
   word in context (fill the blank in an example sentence), typed answers,
   matching pairs, connector sentences and word order. Words come from your own
   progress: due for review, still learning, and some new ones. The ones you
@@ -88,8 +91,10 @@ account or backend required.
   comes a few later; "I know this" skips it. Missed questions
   come back at the end until you get them right, and you can leave midway and
   pick the set up again the same day on the same device. After that, Continue
-  plays rounds of 10 built from your latest answers, with missed questions
-  coming back in the same way. Sentence questions show sentences you haven't
+  plays rounds of 10 built from your latest answers, two of them made from your
+  mistakes, with missed questions coming back in the same way. Of the words due for
+  review, the least learned come first, and even with a long backlog each round
+  brings a new word. Sentence questions show sentences you haven't
   seen first, then the ones you saw longest ago. Any single quiz is one tap
   away under "Practise one thing", and minutes practised count toward a daily
   goal.

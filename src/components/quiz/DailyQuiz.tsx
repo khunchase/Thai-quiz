@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useStore } from 'zustand';
 import type { Grade } from '../../types/quiz';
 import { firstTryOf, scoreId } from '../../lib/grammar-points';
 import { isCard } from '../../lib/new-word-cards';
@@ -11,7 +12,7 @@ import { GRADE_KNOWN, gradeForMultipleChoice } from '../../lib/srs';
 import { openDailySet } from '../../lib/use-daily-set';
 import { roundOptions } from '../../lib/use-learner';
 import { usePracticeClock } from '../../lib/use-practice-clock';
-import { useDailyStore, type DailySession } from '../../stores/daily-store';
+import { useDailyStore, usePopStore, type DailySession } from '../../stores/daily-store';
 import { useAllWords } from '../../stores/deck-store';
 import { useQuizActive } from '../../stores/navigation-store';
 import { displayedStreak, useProgressStore, type SavedAnswer } from '../../stores/progress-store';
@@ -24,14 +25,17 @@ import { QuestionRenderer, type AnswerOptions } from './QuestionRenderer';
 import { SolvedNote } from './SolvedButton';
 
 interface Props {
+  /** The Pop quiz that opens the day asks each question once; today's set asks the missed ones again. */
+  kind?: 'pop' | 'set';
   onExit: () => void;
   /** Goes on to more practice from the score; left out when only looking back at it. */
   onKeepGoing?: () => void;
 }
 
-/** Runs today's set from the daily store: its questions, then the missed ones again, then the score. */
-export function DailyQuiz({ onExit, onKeepGoing }: Props) {
-  const stored = useDailyStore((s) => s.session);
+/** Runs the day's Pop quiz or set from its store: the questions, the set's missed ones again, then the score. */
+export function DailyQuiz({ kind = 'set', onExit, onKeepGoing }: Props) {
+  const store = kind === 'pop' ? usePopStore : useDailyStore;
+  const stored = useStore(store, (s) => s.session);
   /** Once answered, the store has moved on to the next question; this is the set as it was, shown until Next. */
   const [given, setGiven] = useState<{ session: DailySession; saved?: SavedAnswer } | null>(null);
   /** The set before the last "Skip", while it can be undone. */
@@ -45,18 +49,20 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
   if (!session) return null;
 
   const question = session.queue[0];
-  if (!question) return <DailySummary onExit={onExit} onKeepGoing={onKeepGoing} />;
+  if (!question) return kind === 'pop' ? <PopSummary session={session} onExit={onExit} onKeepGoing={onKeepGoing} /> : <DailySummary onExit={onExit} onKeepGoing={onKeepGoing} />;
 
   const retrying = session.answered >= session.total;
 
   function countInSet(correct: boolean, missedWordIds: string[]) {
     setBeforeSolved(null);
     markAnswer();
-    useDailyStore.getState().answer(correct, missedWordIds);
+    store.getState().answer(correct, missedWordIds);
     saveIfFinished();
   }
 
   function saveIfFinished() {
+    // The day's score is the set's.
+    if (kind === 'pop') return;
     const after = useDailyStore.getState().session;
     if (after && !after.queue.length) {
       useProgressStore.getState().recordDailyQuiz(after.date, after.correct, after.total);
@@ -67,7 +73,7 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
   function handleCantNow(type: PausableType) {
     setBeforeSolved(null);
     pauseQuestions(type);
-    useDailyStore.getState().skip(type);
+    store.getState().skip(type);
     saveIfFinished();
   }
 
@@ -75,7 +81,7 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
     setBeforeSolved(null);
     const onCard = isCard(question);
     if (onCard) markAnswer(false);
-    useDailyStore.getState().passCards(onCard ? question.word.id : undefined);
+    store.getState().passCards(onCard ? question.word.id : undefined);
     setGiven(null);
   }
 
@@ -85,7 +91,7 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
     const { id } = question.word;
     recordAnswer(id, GRADE_KNOWN, true, { countActivity: false, markedKnown: true });
     markAnswer();
-    useDailyStore.getState().replaceKnown(id, findSpare());
+    store.getState().replaceKnown(id, findSpare());
     saveOrStartOver();
   }
 
@@ -102,7 +108,7 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
 
   function saveOrStartOver() {
     // Every word so far was known, so there's no score to show yet.
-    if (!useDailyStore.getState().session?.total) openDailySet(words, currentOptions().examUnlocked);
+    if (kind === 'set' && !store.getState().session?.total) openDailySet(words, currentOptions().examUnlocked);
     else saveIfFinished();
   }
 
@@ -111,7 +117,7 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
     stopSpeaking();
     markAnswer(false);
     useProgressStore.getState().setSolved(solvedKeys(question), true);
-    useDailyStore.getState().dropSolved(retrying ? undefined : findSpare());
+    store.getState().dropSolved(retrying ? undefined : findSpare());
     setBeforeSolved(session);
     saveOrStartOver();
   }
@@ -119,7 +125,7 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
   function undoSolved() {
     stopSpeaking();
     useProgressStore.getState().setSolved(solvedKeys(beforeSolved!.queue[0]), false);
-    useDailyStore.getState().restore(beforeSolved!);
+    store.getState().restore(beforeSolved!);
     setBeforeSolved(null);
   }
 
@@ -127,7 +133,7 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
     const saved = recordAnswer(spoken ? sayId(question.word.id) : scoreId(question), grade, correct, {
       ...options,
       sentence: askedSentenceKey(question),
-      firstTry: retrying ? undefined : firstTryOf(question, answer, spoken),
+      firstTry: retrying || question.again ? undefined : firstTryOf(question, answer, spoken),
       replaces: given?.saved,
     });
     // A swipe replaces the word's grade only: right or wrong, the set has already counted it.
@@ -157,7 +163,7 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
       <QuestionRenderer
         key={question.id}
         question={question}
-        title="Today's set"
+        title={kind === 'pop' ? 'Pop quiz' : "Today's set"}
         subtitle={retrying ? `Try again · ${session.queue.length} left` : `${session.answered + 1} of ${session.total}`}
         onExit={onExit}
         onNext={handleNext}
@@ -174,8 +180,31 @@ export function DailyQuiz({ onExit, onKeepGoing }: Props) {
   );
 }
 
+/** The Pop quiz's score, and where its missed questions go. */
+function PopSummary({ session, onExit, onKeepGoing }: Pick<Props, 'onExit' | 'onKeepGoing'> & { session: DailySession }) {
+  const words = useAllWords();
+  const missedCount = session.missed?.length ?? 0;
+
+  return (
+    <Results
+      title="Pop quiz done"
+      correct={session.correct}
+      total={session.total}
+      missed={words.filter((w) => session.missedWordIds.includes(w.id))}
+      detail={
+        missedCount
+          ? `What you missed comes back in today's set, and some of it in the next Pop quiz.`
+          : "Nothing missed. On to today's set."
+      }
+    >
+      <AccentButton onClick={onKeepGoing}>Start today's set</AccentButton>
+      <GhostButton onClick={onExit}>Done</GhostButton>
+    </Results>
+  );
+}
+
 /** The day's score and the words that were missed. */
-function DailySummary({ onExit, onKeepGoing }: Props) {
+function DailySummary({ onExit, onKeepGoing }: Omit<Props, 'kind'>) {
   const session = useDailyStore((s) => s.session)!;
   const words = useAllWords();
   const streak = useProgressStore((s) => displayedStreak(s));

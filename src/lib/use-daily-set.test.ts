@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { STARTER_WORDS } from '../data/starter-words';
-import { useDailyStore } from '../stores/daily-store';
+import { clearDay, useDailyStore, usePopStore } from '../stores/daily-store';
 import { useProgressStore } from '../stores/progress-store';
 import { useSettingsStore } from '../stores/settings-store';
 import type { QuizQuestion } from '../types/quiz';
 import { todayKey } from './date-utils';
 import { pauseQuestions, resumeQuestions } from './question-pause';
 import { createInitialReviewState } from './srs';
-import { isSetFinished, openDailySet } from './use-daily-set';
+import { dayStep, isSetFinished, openDailySet, openDay } from './use-daily-set';
 
 /** Known, and not due yet. */
 const known = (id: string) => ({ ...createInitialReviewState(id), intervalDays: 6, dueAt: Date.now() + 86_400_000 });
@@ -17,7 +17,7 @@ const session = () => useDailyStore.getState().session!;
 
 beforeEach(() => {
   useProgressStore.getState().resetProgress();
-  useDailyStore.getState().clear();
+  clearDay();
   useSettingsStore.getState().resetSettings();
 });
 
@@ -114,6 +114,75 @@ describe("Can't type now", () => {
     useDailyStore.getState().skip('typed');
     expect(session()).toMatchObject({ total: 8, answered: 7, correct: 4, missedWordIds: ['a'] });
     expect(session().queue.map((q) => q.id)).toEqual(['1', '3']);
+  });
+});
+
+describe('the order of the day', () => {
+  const pop = () => usePopStore.getState().session!;
+  /** Eight words typed wrong yesterday. */
+  function makeMistakes() {
+    knowAll();
+    const typed = STARTER_WORDS.filter((w) => w.breakdown && w.breakdown.length > 1).slice(0, 8);
+    const mistakes = typed.map((w, i) => ({ w: `type:${w.id}`, t: 'typed' as const, a: w.thai.slice(1), at: Date.now() - 864e5 + i }));
+    const date = todayKey(new Date(Date.now() - 864e5));
+    useProgressStore.setState({ dailyLog: { [date]: { date, reviewed: 8, correct: 0, mistakes } } });
+  }
+  const answerPop = (correct: (i: number) => boolean) => {
+    for (let i = 0; pop().queue.length; i++) usePopStore.getState().answer(correct(i), correct(i) ? [] : [pop().queue[0].word.id]);
+  };
+
+  it('is the Pop quiz, then the set with what it missed, then rounds', () => {
+    makeMistakes();
+    openDay(STARTER_WORDS, false);
+    expect(dayStep()).toBe('pop');
+    const { total } = pop();
+    expect(total).toBeGreaterThanOrEqual(5);
+    const missed = pop().queue.slice(0, 3).map((q) => q.word.id);
+    answerPop((i) => i >= 3);
+    // Asked once each.
+    expect(pop()).toMatchObject({ answered: total, correct: total - 3 });
+
+    openDay(STARTER_WORDS, false);
+    expect(dayStep()).toBe('set');
+    expect(session().total).toBe(20);
+    expect(session().queue.filter((q) => q.again).map((q) => q.word.id).sort()).toEqual(missed.sort());
+
+    useProgressStore.getState().recordDailyQuiz(todayKey(), 18, 20);
+    openDay(STARTER_WORDS, false);
+    expect(dayStep()).toBe('rounds');
+  });
+
+  it('carries on with a Pop quiz left partway', () => {
+    makeMistakes();
+    openDay(STARTER_WORDS, false);
+    usePopStore.getState().answer(true, []);
+    const before = pop();
+    openDay(STARTER_WORDS, false);
+    expect(pop()).toEqual(before);
+    expect(dayStep()).toBe('pop');
+  });
+
+  it('starts with the set when there are too few mistakes, or the set was begun', () => {
+    openDay(STARTER_WORDS, false);
+    expect(dayStep()).toBe('set');
+    expect(usePopStore.getState().session).toBeNull();
+    makeMistakes();
+    openDay(STARTER_WORDS, false);
+    expect(dayStep()).toBe('set');
+    expect(usePopStore.getState().session).toBeNull();
+  });
+
+  it("brings yesterday's misses into the next Pop quiz, not into the set", () => {
+    makeMistakes();
+    openDay(STARTER_WORDS, false);
+    const [first] = pop().queue;
+    answerPop((i) => i > 0);
+    usePopStore.setState({ session: { ...pop(), date: '2020-01-01' } });
+    openDay(STARTER_WORDS, false);
+    expect(pop()).toMatchObject({ date: todayKey(), answered: 0 });
+    expect(pop().missed).toBeUndefined();
+    expect(pop().queue.map((q) => q.word.id)).toContain(first.word.id);
+    expect(pop().queue.every((q) => !q.again)).toBe(true);
   });
 });
 
