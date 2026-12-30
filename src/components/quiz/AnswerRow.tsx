@@ -49,7 +49,7 @@ export function AnswerRow({ state, onClick, marked, audio, meaning, children }: 
     <div className={`w-full rounded-lg border flex items-stretch transition-colors ${ANSWER_STYLE[state]}`}>
       <Row
         {...(onClick && { type: 'button' as const, onClick })}
-        className="flex-1 min-w-0 min-h-[clamp(56px,calc(10dvh_-_22px),72px)] rounded-[inherit] px-4 py-1 flex items-center gap-3 text-left text-base leading-snug"
+        className="flex-1 min-w-0 min-h-[clamp(56px,calc(10dvh_-_29px),72px)] rounded-[inherit] px-4 py-1 flex items-center gap-3 text-left text-base leading-snug"
       >
         {state === 'wrong' ? (
           // Side by side unless the choice is long, so the rows below stay put.
