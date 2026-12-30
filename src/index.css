@@ -10,22 +10,25 @@
   font-display: swap;
 }
 
-/* Kanit is drawn heavier than the other Thai fonts, so each weight uses the next lighter one. */
+/*
+ * Kanit with ข, ง and ท as Thai signs often draw them: V, J and и. Made by scripts/sign-letters.py (licence in src/fonts).
+ * It's drawn heavier than the other Thai fonts, so each weight uses the next lighter one.
+ */
 @font-face {
-  font-family: 'Kanit';
-  src: url('@fontsource/kanit/files/kanit-thai-300-normal.woff2') format('woff2');
+  font-family: 'Kanit Signs';
+  src: url('./fonts/kanit-signs-300.woff2') format('woff2');
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Kanit';
-  src: url('@fontsource/kanit/files/kanit-thai-400-normal.woff2') format('woff2');
+  font-family: 'Kanit Signs';
+  src: url('./fonts/kanit-signs-400.woff2') format('woff2');
   font-weight: 500;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Kanit';
-  src: url('@fontsource/kanit/files/kanit-thai-500-normal.woff2') format('woff2');
+  font-family: 'Kanit Signs';
+  src: url('./fonts/kanit-signs-500.woff2') format('woff2');
   font-weight: 600;
   font-display: swap;
 }
@@ -85,7 +88,7 @@
   --radius-lg: 22px;
 
   --font-sans: 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
-  --font-thai: 'Kanit', 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
+  --font-thai: 'Kanit Signs', 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
   --font-thai-looped: 'Sarabun', 'Onest Romanization', 'Onest Variable', system-ui, sans-serif;
 }
 
