@@ -11,7 +11,7 @@
 }
 
 /*
- * Kanit with ข, ง and ท as Thai signs often draw them: V, J and и. Made by scripts/sign-letters.py (licence in src/fonts).
+ * Kanit with ข, ง, ท and ก as Thai signs often draw them: V, J, и and n. Made by scripts/sign-letters.py (licence in src/fonts).
  * It's drawn heavier than the other Thai fonts, so each weight uses the next lighter one.
  */
 @font-face {
