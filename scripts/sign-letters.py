@@ -1,12 +1,12 @@
 """
-Makes src/fonts/kanit-signs-*.woff2: Kanit with ข, ง and ท drawn the way Thai signs often have them, as V, J and и.
+Makes src/fonts/kanit-signs-*.woff2: Kanit with ข, ง, ท and ก drawn the way Thai signs often have them, as V, J, и and n.
 Everything else is Kanit's own. Needs `pip install fonttools brotli`; run from the project's root.
 """
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
 TOP = 540
-KHO, NGO, THO = 'uni0E02', 'uni0E07', 'uni0E17'
+KHO, NGO, THO, KO = 'uni0E02', 'uni0E07', 'uni0E17', 'uni0E01'
 
 
 def polygon(*contours):
@@ -66,6 +66,18 @@ for weight in (300, 400, 500):
         (b, 0), (b - stem, 0), (b - stem, TOP - round(stem * 1.75)), (a + stem + 20, 0),
     ])
     widths[THO] = (widths[THO][0], a)
+
+    # n: one plain arch, without the beak. Round letters rise a little above the flat ones.
+    old = glyphs[KO]
+    a, b, top = old.xMin + 15, old.xMax, old.yMax
+    middle, inner = (a + b) // 2, top - round(stem * 0.85)
+    glyphs[KO] = polygon([
+        (a, 0), (a, top - 220), ((a, top - 105), (a + 115, top), (middle, top)), ((b - 115, top), (b, top - 105), (b, top - 220)),
+        (b, 0), (b - stem, 0), (b - stem, top - 225),
+        ((b - stem, inner - 65), (b - stem - 65, inner), (middle, inner)), ((a + stem + 65, inner), (a + stem, inner - 65), (a + stem, top - 225)),
+        (a + stem, 0),
+    ])
+    widths[KO] = (widths[KO][0], a)
 
     for record in font['name'].names:
         if record.nameID in (1, 4, 16):
