@@ -55,6 +55,18 @@ describe("the Pop quiz's missed questions", () => {
     }
   });
 
+  it("aren't also typed in the set, though misspelled lately", () => {
+    const again = missedOf(6);
+    const date = todayKey(new Date(NOW));
+    const mistakes = again.map((q, i) => ({ w: `type:${q.word.id}`, t: 'typed' as const, a: 'x', at: NOW - i }));
+    const missedStates = Object.fromEntries(again.map((q) => [`type:${q.word.id}`, createInitialReviewState(`type:${q.word.id}`)]));
+    for (let i = 0; i < 8; i++) {
+      const set = generateDailyQuiz(OPEN, { ...states, ...missedStates }, { again, dailyLog: { [date]: { date, reviewed: 6, correct: 0, mistakes } } });
+      expect(set).toHaveLength(20);
+      for (const q of again) expect(set.filter((other) => baseId(other.word.id) === q.word.id)).toHaveLength(1);
+    }
+  });
+
   it("don't move a new word's card away from before its question", () => {
     for (let i = 0; i < 8; i++) {
       const set = generateWithCards(OPEN, {}, { again: missedOf(6) });

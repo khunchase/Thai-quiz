@@ -10,7 +10,7 @@ import { pointIds, scoreId } from './grammar-points';
 import { isExamWord } from './learner-level';
 import { isCard } from './new-word-cards';
 import { orderMistakeQuestions } from './order-mistakes';
-import { ROUND_SIZE, baseId, buildRound, isNewWord, openWithAnother, type RoundOptions } from './practice-round';
+import { ROUND_SIZE, baseId, buildRound, isJustMet, isNewWord, openWithAnother, type RoundOptions } from './practice-round';
 import { TYPE_ITEM_PREFIX, bothCanFit, buildConnectorOptions } from './quiz-generator';
 import { nextSentence, seenAt, sentenceKey, solvedKeys } from './seen-sentences';
 import { shuffle } from './shuffle';
@@ -131,12 +131,12 @@ function pairQuestion(pair: [Word, Word], options: RoundOptions, allWords: Word[
  * Sentences written for the grammar points: the ones not seen yet first, then the ones seen longest ago, weak points
  * before strong ones, and a point twice only when no other is left.
  */
-function usageQuestions({ words, reviewStates, now = Date.now() }: RoundOptions, slots: number): QuizQuestion[] {
+function usageQuestions({ words, reviewStates, now = Date.now() }: RoundOptions, slots: number, used: Set<string>): QuizQuestion[] {
   if (!pointIds(reviewStates).length) return [];
   const byId = new Map(words.map((w) => [w.id, w]));
   const stateOf = (q: PopQuestion) => reviewStates[`grammar:${q.point}`];
   const open = shuffle(POP_QUESTIONS)
-    .filter((q) => byId.has(q.wordId) && !isFullyLearned(stateOf(q), now) && !isSolved('usage', sentenceKey(q.sentence), reviewStates, now))
+    .filter((q) => byId.has(q.wordId) && !used.has(q.wordId) && !isFullyLearned(stateOf(q), now) && !isSolved('usage', sentenceKey(q.sentence), reviewStates, now))
     .map((q) => ({ q, seen: seenAt(q.sentence, stateOf(q)), percent: stateOf(q) ? learnedPercent(stateOf(q), now) : 0 }))
     .sort((a, b) => a.seen - b.seen || a.percent - b.percent)
     .map(({ q }) => q);
@@ -160,7 +160,7 @@ interface Parts {
 }
 
 /** The questions made from mistakes, by kind. Words in `used` are left out, and the ones asked are added to it. */
-function mistakeParts(options: RoundOptions, dailyLog: DailyLog, used: Set<string>): Parts {
+function mistakeParts(options: RoundOptions, dailyLog: DailyLog, used: Set<string>, restedSince?: number): Parts {
   const { words, reviewStates, examUnlocked, previousWordIds = [], now = Date.now() } = options;
   const allWords = examUnlocked ? words : words.filter((w) => !isExamWord(w));
   const byId = new Map(words.map((w) => [w.id, w]));
@@ -194,8 +194,12 @@ function mistakeParts(options: RoundOptions, dailyLog: DailyLog, used: Set<strin
     pairs.push(question);
   }
 
-  const orders = orderMistakeQuestions(options, dailyLog).slice(0, ORDER_SLOTS);
-  const usage = usageQuestions(options, Math.min(USAGE_SLOTS, SENTENCE_SLOTS - orders.length));
+  const orders = orderMistakeQuestions(options, dailyLog, restedSince)
+    .filter((q) => !used.has(baseId(q.word.id)))
+    .slice(0, ORDER_SLOTS);
+  orders.forEach((q) => used.add(baseId(q.word.id)));
+  const usage = usageQuestions(options, Math.min(USAGE_SLOTS, SENTENCE_SLOTS - orders.length), used);
+  usage.forEach((q) => used.add(q.word.id));
   return { spelling, pairs, orders, usage };
 }
 
@@ -231,8 +235,8 @@ export function buildPopQuiz(options: RoundOptions, dailyLog: DailyLog, missedLa
 }
 
 /**
- * Continue's rounds: as usual, with questions made from mistakes in the places of a couple of words met before. Nothing
- * answered in the last hours is asked this way, or the same few mistakes would come up all day.
+ * Continue's rounds: as usual, with a couple of the questions made from mistakes. Nothing answered in the last hours is
+ * asked this way, or the same few mistakes would come up all day.
  */
 export function buildContinueRound(options: RoundOptions, dailyLog: DailyLog): QuizQuestion[] {
   const { reviewStates, previousWordIds = [], now = Date.now() } = options;
@@ -240,16 +244,34 @@ export function buildContinueRound(options: RoundOptions, dailyLog: DailyLog): Q
   const restedSince = now - REST_MS;
   const used = new Set([...previousWordIds, ...round.map((q) => q.word.id)].map(baseId));
   for (const [id, state] of Object.entries(reviewStates)) if ((state.lastReviewedAt ?? 0) > restedSince) used.add(baseId(id));
-  const { spelling, pairs, orders, usage } = mistakeParts(options, dailyLog, used);
+  const { spelling, pairs, orders, usage } = mistakeParts(options, dailyLog, used, restedSince);
   const rested = (q: QuizQuestion) => seenAt(q.sentence!, reviewStates[scoreId(q)]) <= restedSince;
   // The written sentences aren't the learner's own mistakes, so they only stand in for those.
   const own = inTurn(shuffle([spelling, pairs, orders]));
   const mistakes = [...own, ...usage.filter(rested)].slice(0, MISTAKES_IN_ROUND);
 
-  const metOnSight = round.filter((q) => q.type === 'multiple-choice' && !isNewWord(q.word, reviewStates));
-  const places = new Set(shuffle(metOnSight).slice(0, mistakes.length));
-  const swapped = round.map((q) => (places.has(q) ? mistakes.pop()! : q));
+  const places = new Set(placesToSwap(round, reviewStates, now).slice(0, mistakes.length));
+  const swapped = round.map((q) => (places.has(q) ? mistakes.shift()! : q));
   // A short round has room for the ones that found no place.
   const room = ROUND_SIZE - swapped.filter((q) => !isCard(q)).length;
   return [...swapped, ...mistakes.slice(0, Math.max(0, room))];
+}
+
+/**
+ * The round's questions that can make way for one made from a mistake, the best to lose first: listening and typing keep
+ * one each, then words met before, then Order beyond one, which fills a round with little due. New words always stay.
+ */
+function placesToSwap(round: QuizQuestion[], reviewStates: RoundOptions['reviewStates'], now: number): QuizQuestion[] {
+  const ofType = (...types: QuizQuestion['type'][]) => shuffle(round.filter((q) => types.includes(q.type) && !isNewWord(q.word, reviewStates)));
+  const [heard, typed, onSight, orders] = [ofType('listening'), ofType('typed'), ofType('multiple-choice', 'context'), ofType('order')];
+  const justMet = (q: QuizQuestion) => isJustMet(reviewStates[q.word.id], now);
+  return [
+    ...heard.slice(1),
+    ...typed.slice(1),
+    ...onSight.filter((q) => !justMet(q)),
+    ...orders.slice(1),
+    ...heard.slice(0, 1),
+    ...typed.slice(0, 1),
+    ...onSight.filter(justMet),
+  ];
 }

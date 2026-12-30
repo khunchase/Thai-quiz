@@ -79,7 +79,7 @@ export function PracticePage() {
 // What Continue plays next, in the order of the day: the Pop quiz, today's set and its missed questions, then rounds.
 
 function popDetail(pop: DailySession | null): string {
-  return pop?.answered ? `Pop quiz · ${pop.answered} of ${pop.total}` : 'Pop quiz · made from your mistakes';
+  return pop?.answered ? `Pop quiz · ${pop.answered} of ${pop.total}` : 'Pop quiz · from your mistakes';
 }
 
 function setDetail(session: DailySession | null): string {

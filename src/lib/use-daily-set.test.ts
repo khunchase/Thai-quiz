@@ -7,7 +7,7 @@ import type { QuizQuestion } from '../types/quiz';
 import { todayKey } from './date-utils';
 import { pauseQuestions, resumeQuestions } from './question-pause';
 import { createInitialReviewState } from './srs';
-import { dayStep, isSetFinished, openDailySet, openDay } from './use-daily-set';
+import { dayStep, goOnToSet, isSetFinished, openDailySet, openDay } from './use-daily-set';
 
 /** Known, and not due yet. */
 const known = (id: string) => ({ ...createInitialReviewState(id), intervalDays: 6, dueAt: Date.now() + 86_400_000 });
@@ -172,17 +172,34 @@ describe('the order of the day', () => {
     expect(usePopStore.getState().session).toBeNull();
   });
 
-  it("brings yesterday's misses into the next Pop quiz, not into the set", () => {
+  /** A Pop quiz of another day that missed a question nothing else would ask. */
+  function missBefore() {
+    const word = STARTER_WORDS.filter((w) => !w.breakdown).at(-1)!;
+    const question = { id: 'old', word, type: 'spelling', direction: 'en-th', spelling: { answer: word.thai, choices: [word.thai, 'x', 'y'] } } as QuizQuestion;
+    usePopStore.setState({ session: { date: '2020-01-01', total: 5, queue: [], answered: 5, correct: 4, missedWordIds: [word.id], missed: [question] } });
+  }
+  const isOld = (q: QuizQuestion) => !!q.spelling?.choices.includes('x');
+
+  it("brings the last one's misses into the next Pop quiz", () => {
     makeMistakes();
-    openDay(STARTER_WORDS, false);
-    const [first] = pop().queue;
-    answerPop((i) => i > 0);
-    usePopStore.setState({ session: { ...pop(), date: '2020-01-01' } });
+    missBefore();
     openDay(STARTER_WORDS, false);
     expect(pop()).toMatchObject({ date: todayKey(), answered: 0 });
     expect(pop().missed).toBeUndefined();
-    expect(pop().queue.map((q) => q.word.id)).toContain(first.word.id);
+    expect(pop().queue.filter(isOld)).toHaveLength(1);
     expect(pop().queue.every((q) => !q.again)).toBe(true);
+  });
+
+  it("leaves another day's misses out of the set, unless that Pop quiz was finished just now, after midnight", () => {
+    knowAll();
+    missBefore();
+    openDailySet(STARTER_WORDS, false);
+    expect(session().queue.filter(isOld)).toEqual([]);
+
+    useDailyStore.getState().clear();
+    goOnToSet(STARTER_WORDS, false);
+    expect(session().queue.filter(isOld)).toMatchObject([{ again: true }]);
+    expect(pop().date).toBe(todayKey());
   });
 });
 

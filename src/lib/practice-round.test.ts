@@ -156,6 +156,35 @@ describe('buildRound', () => {
     });
   });
 
+  it('keeps a place for a word met in the last days while many are due', () => {
+    const justMet = (id: string): ReviewState => ({ ...state(id, 1, now - 2 * 60 * MINUTE), repetitions: 1 });
+    const met = statesOf(resting, [...CONNECTORS, ...Object.keys(ORDER_SENTENCES)]);
+    const states = { ...met, ...statesOf(faded, L1.slice(0, 40)), ...statesOf(due, L1.slice(40, 80)), ...statesOf(justMet, L1.slice(80, 90)) };
+    for (const typing of [true, false]) {
+      eachRound(options(states, { typing, listening: true }), (round) => {
+        expect(round.filter((q) => L1.slice(80, 90).includes(q.word.id) && (q.type === 'multiple-choice' || q.type === 'context'))).toHaveLength(1);
+      });
+    }
+  });
+
+  it('asks the weakest of all the words due while many are, also those faded below 50%', () => {
+    const met = statesOf(resting, [...CONNECTORS, ...Object.keys(ORDER_SENTENCES)]);
+    const states = { ...met, ...statesOf(due, L1.slice(0, 60)), ...statesOf(faded, L1.slice(60, 70)) };
+    eachRound(options(states, { typing: true, listening: true }), (round) => {
+      const onSight = round.filter((q) => (q.type === 'multiple-choice' || q.type === 'context') && states[q.word.id]);
+      expect(onSight.length).toBeGreaterThan(0);
+      for (const q of onSight) expect(L1.slice(60, 70)).toContain(q.word.id);
+    });
+  });
+
+  it("never swaps the round's new word for a reply", () => {
+    // No connector was met, so the one asked is the new word.
+    const states = statesOf(due, L1.slice(0, 60));
+    eachRound(options(states), (round) => {
+      expect(round.filter((q) => !states[q.word.id] && q.type !== 'reply' && q.type !== 'order')).toHaveLength(1);
+    });
+  });
+
   it('asks the least learned of the words due first', () => {
     // Overdue for longer, so it has faded more, but still known.
     const weak = (id: string) => state(id, 6, now - 10 * DAY);
@@ -306,7 +335,7 @@ describe('buildRound', () => {
     };
     for (let i = 0; i < 30; i++) {
       expect(round(10)).toEqual({ fresh: 2, due: 1 });
-      expect(round(40)).toEqual({ fresh: 0, due: 4 });
+      expect(round(40)).toEqual({ fresh: 0, due: 5 });
     }
   });
 

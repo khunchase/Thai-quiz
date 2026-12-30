@@ -20,7 +20,7 @@ import { hasOpenSentence, rankKnownConnectors, solvedKeys } from './seen-sentenc
 import { isReplyId, mixReplies } from './replies';
 import { shuffle } from './shuffle';
 import { isSolved } from './solved';
-import { isFullyLearned } from './srs';
+import { isDue, isFullyLearned } from './srs';
 import { contextSentences } from './word-questions';
 
 export const ROUND_SIZE = 10;
@@ -40,17 +40,19 @@ const NEW_SLOTS = 3;
 const MAX_NEW = 3;
 /** How many of those the round's sentences may take, so the words of the level keep the rest. */
 const NEW_IN_SENTENCES = 1;
-/** Typed questions leave few places for the rest, so in those rounds new words and reviews are sure of this many... */
+/** Typed questions leave few places for the rest, so in those rounds new words and reviews are sure of this many. */
 const NEW_WITH_TYPING = 2;
 const DUE_WITH_TYPING = 1;
-/** ...and reviews of this many while they slow new words down. */
-const DUE_WITH_TYPING_BEHIND = 4;
 /** New words slow to `NEW_WHEN_BEHIND` a round while this many are still being learned... */
 const MAX_LEARNING = 15;
 /** ...or this many are due, so reviews don't pile up faster than they clear. */
 const MAX_DUE = 30;
 /** Never none: with a long backlog, that would mean no new words for months. */
 const NEW_WHEN_BEHIND = 1;
+/** In those rounds, places for words first met in the last days... */
+const JUST_MET_SLOTS = 1;
+/** ...which are the ones with hardly any answers, the last of them this recent. */
+const JUST_MET_MS = 4 * 24 * 60 * 60 * 1000;
 /** How many of the last words answered count as just asked: a whole daily set (up to 26) plus words swiped in passing. */
 const RECENT_WORDS = 40;
 /** ...and for how long, so yesterday's words come up as usual. */
@@ -88,6 +90,11 @@ export function baseId(id: string): string {
 /** Whether the word was never answered, so it gets a card before its question. */
 export function isNewWord({ id }: Word, reviewStates: Record<string, ReviewState>): boolean {
   return !isReplyId(id) && !reviewStates[id] && !reviewStates[baseId(id)];
+}
+
+/** Whether a word was met in the last days and still needs its first reviews. */
+export function isJustMet(state: ReviewState | undefined, now = Date.now()): boolean {
+  return !!state && state.intervalDays <= 1 && state.repetitions <= 1 && state.lapses <= 1 && now - (state.lastReviewedAt ?? 0) < JUST_MET_MS;
 }
 
 /** What these questions asked, in order: the word, after the grammar point if it has one. */
@@ -218,15 +225,25 @@ function pickRound(options: RoundOptions): RoundPicks {
   const beingLearned = pool.learning.filter((w) => levelOf(w) !== undefined).length;
   const behind = pool.reviews.length >= MAX_DUE;
   const slowNew = beingLearned >= MAX_LEARNING || behind;
-  if (slowNew) add(fresh, NEW_WHEN_BEHIND - newCount);
-  if (typed.length) {
-    if (!slowNew) add(fresh, NEW_WITH_TYPING);
-    add(due, behind ? DUE_WITH_TYPING_BEHIND : DUE_WITH_TYPING);
+  if (slowNew) {
+    add(fresh, NEW_WHEN_BEHIND - newCount);
+    // Or the new words of the last days would wait behind the whole backlog.
+    const justMet = pool.learning.filter((w) => isJustMet(reviewStates[w.id], now) && isDue(reviewStates[w.id], now));
+    add(shuffle(justMet.filter((w) => orderOf(w) === undefined)), JUST_MET_SLOTS);
   }
-  // A listening question stands in for a review if it's due, else for a word being learned.
-  add(learning, LEARNING_SLOTS - (heard.length - heardDue));
-  add(due, DUE_SLOTS - heardDue);
-  if (!slowNew) add(fresh, NEW_SLOTS);
+  if (behind) {
+    // In one list, as words that have faded below 50% are filed under learning.
+    add(mix([...pool.reviews, ...pool.learning.filter((w) => isDue(reviewStates[w.id], now))]), ROUND_SIZE);
+  } else {
+    if (typed.length) {
+      if (!slowNew) add(fresh, NEW_WITH_TYPING);
+      add(due, DUE_WITH_TYPING);
+    }
+    // A listening question stands in for a review if it's due, else for a word being learned.
+    add(learning, LEARNING_SLOTS - (heard.length - heardDue));
+    add(due, DUE_SLOTS - heardDue);
+    if (!slowNew) add(fresh, NEW_SLOTS);
+  }
 
   // A full round matters more than the mix.
   for (const list of [learning, due, fresh]) add(list, ROUND_SIZE);
@@ -259,7 +276,10 @@ export function buildRound(options: RoundOptions): QuizQuestion[] {
   );
   if (sentences.length) {
     const place = Math.floor(Math.random() * Math.min(SENTENCE_SLOTS, sentences.length));
-    sentences.splice(place, 1, ...mixReplies([sentences[place]], REPLY_SHARE, previousWordIds, options));
+    // One with a new word stays, as that's the round's new word.
+    if (!isNewWord(sentences[place].word, reviewStates)) {
+      sentences.splice(place, 1, ...mixReplies([sentences[place]], REPLY_SHARE, previousWordIds, options));
+    }
   }
   // A new word is met on its own first, not in a sentence.
   const canFillIn = (w: Word) => reviewStates[w.id] && contextSentences(w).length > 0 && !isSolved('context', w.id, reviewStates);

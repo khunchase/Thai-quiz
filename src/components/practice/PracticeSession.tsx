@@ -18,7 +18,7 @@ import { LISTEN_ITEM_PREFIX, TYPE_ITEM_PREFIX, generateQuiz, sayId } from '../..
 import { askedSentenceKey, solvedKeys } from '../../lib/seen-sentences';
 import { hasThaiVoice, stopSpeaking } from '../../lib/speech';
 import { SPEAK_ITEM_PREFIX } from '../../lib/tone';
-import { dayStep, isSetFinished, openDailySet, type DayStep } from '../../lib/use-daily-set';
+import { dayStep, goOnToSet, isSetFinished, type DayStep } from '../../lib/use-daily-set';
 import { roundOptions } from '../../lib/use-learner';
 import { usePracticeClock, usePracticeSeconds } from '../../lib/use-practice-clock';
 import { buildWorkOnRound } from '../../lib/work-on';
@@ -157,7 +157,7 @@ export function PracticeSession({ mode, point, onExit }: Props) {
       playRound();
       return;
     }
-    openDailySet(words, currentOptions().examUnlocked);
+    goOnToSet(words, currentOptions().examUnlocked);
     setStage('set');
   }
 

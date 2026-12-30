@@ -178,7 +178,9 @@ export function generateDailyQuiz(
   const toType =
     typing && direction !== 'th-en'
       ? missedFirst(
-          wordsToType(words, reviewStates, now).filter((w) => missed.has(w.id) || !isDue(reviewStates[baseId(w.id)], now))
+          wordsToType(words, reviewStates, now).filter(
+            (w) => !usedIds.has(baseId(w.id)) && !usedThai.has(w.thai) && (missed.has(w.id) || !isDue(reviewStates[baseId(w.id)], now))
+          )
         )
       : [];
   const isConnector = (w: Word) => !!CONNECTOR_INFO[w.id];
@@ -203,7 +205,8 @@ export function generateDailyQuiz(
         return buildOrderQuestion(pick, questionId(pick.word));
       }
       case 'typed': {
-        // Typed questions are picked first and no two share their Thai, so none of these is used yet.
+        // Typed questions are picked first and no two share their Thai, and `toType` leaves out the Pop quiz's, so none of
+        // these is used yet.
         const word = toType.shift();
         if (!word) return null;
         usedIds.add(baseId(word.id));

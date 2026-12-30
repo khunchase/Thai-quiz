@@ -68,6 +68,15 @@ export function openDay(words: Word[], examUnlocked: boolean): void {
   if (dayStep() === 'set') openDailySet(words, examUnlocked);
 }
 
+/** From the Pop quiz just finished to today's set. */
+export function goOnToSet(words: Word[], examUnlocked: boolean): void {
+  const today = todayKey();
+  const { session, restore } = usePopStore.getState();
+  // Finished after midnight, it's today's: its misses go into this set, and there isn't another one today.
+  if (session && session.date !== today) restore({ ...session, date: today });
+  openDailySet(words, examUnlocked);
+}
+
 /** Carries on with today's set if it was left partway, or else starts a new one, with what today's Pop quiz missed. */
 export function openDailySet(words: Word[], examUnlocked: boolean): void {
   const today = todayKey();

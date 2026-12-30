@@ -24,7 +24,7 @@ account or backend required.
   Continue for 30 minutes.
 - **Fill in quiz** — pick the word that's missing from a sentence, from four.
   About two in five blank an everyday word out of one of its example sentences
-  (two of the words in each Continue round are asked this way too). The rest
+  (up to two of the words in each Continue round are asked this way too). The rest
   ask 37 conjunctions and connectors (เมื่อ, ก่อนที่, หลังจากที่, ตราบใดที่,
   เท่าที่, แม้ว่า, ก็เลย…), with some *What would you say back?* questions. The
   English highlights the relationship ("[When] I was young…"), and wrong options
@@ -33,7 +33,7 @@ account or backend required.
   easily confused with (348 in all), and the answer says why. A connector's card
   shows how to use it.
 - **Typing quiz** — see the English, type the Thai. It only asks words you've
-  met before. Each Continue round also has two typed questions, for words you
+  met before. Each Continue round also has one or two typed questions, for words you
   already know on sight. Typing has its own score, so a typed answer never
   changes the word's own percentage.
   **Say it**, beside the typing, answers with the mic of the phone's Thai

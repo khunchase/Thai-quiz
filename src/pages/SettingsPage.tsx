@@ -130,7 +130,7 @@ export function SettingsPage() {
               caption={
                 settings.pinnedLevel === null
                   ? `Lv ${automaticLevel} (automatic)`
-                  : `Lv ${level} (pinned) · new words come from this level`
+                  : `Lv ${level} (pinned) · new words come from this level first`
               }
             />
             <Choice
