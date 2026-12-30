@@ -93,7 +93,8 @@ export function sentenceWords(words: Word[], states: States, level: WordLevel, e
 
 /**
  * Unseen words to introduce: the current level, the learner's own words at or below it, unlocked exam words. Once the
- * level has none left, those added later to the levels below.
+ * level has none left, those added later to the levels below, then the next level that has some: a level can be met
+ * long before it's known well enough to move up.
  */
 export function newWords(words: Word[], states: States, level: WordLevel, examUnlocked: boolean): Word[] {
   const fresh = words.filter((w) => {
@@ -104,5 +105,9 @@ export function newWords(words: Word[], states: States, level: WordLevel, examUn
     return l === level || (!!w.custom && l < level);
   });
   if (fresh.some((w) => !w.custom && !isExamWord(w))) return fresh;
-  return [...fresh, ...words.filter((w) => ADDED_WORD_IDS.has(w.id) && !states[w.id] && levelOf(w)! < level)];
+  const left = [...fresh, ...words.filter((w) => ADDED_WORD_IDS.has(w.id) && !states[w.id] && levelOf(w)! < level)];
+  if (left.length) return left;
+  const above = words.filter((w) => !states[w.id] && !isExamWord(w) && (levelOf(w) ?? 0) > level);
+  const next = Math.min(...above.map((w) => levelOf(w)!));
+  return above.filter((w) => levelOf(w) === next);
 }

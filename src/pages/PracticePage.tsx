@@ -5,7 +5,6 @@ import { DailyQuiz } from '../components/quiz/DailyQuiz';
 import { AccentButton, SecondaryButton } from '../components/ui/Button';
 import {
   BlankIcon,
-  BoltIcon,
   CardsIcon,
   CountIcon,
   CheckIcon,
@@ -25,11 +24,10 @@ import { DAILY_QUIZ_LENGTH } from '../lib/daily-quiz';
 import { todayKey } from '../lib/date-utils';
 import { isExamUnlocked } from '../lib/learner-level';
 import { DRILLS, type DrillIcon, type PracticeMode } from '../lib/practice-modes';
-import { buildPopQuiz } from '../lib/pop-quiz';
 import { resumeQuestions, usePausedUntil } from '../lib/question-pause';
-import { hasThaiVoice, isSpeechSupported } from '../lib/speech';
-import { isSetFinished, openDailySet, useDailySet, useToday } from '../lib/use-daily-set';
-import { roundOptions, useLearner, useThaiVoice } from '../lib/use-learner';
+import { isSpeechSupported } from '../lib/speech';
+import { newPopQuiz, openDay, useDailySet, useToday } from '../lib/use-daily-set';
+import { useLearner, useThaiVoice } from '../lib/use-learner';
 import { usePracticeSeconds } from '../lib/use-practice-clock';
 import type { DailySession } from '../stores/daily-store';
 import { useAllWords } from '../stores/deck-store';
@@ -50,7 +48,7 @@ const DRILL_ICONS: Record<DrillIcon, typeof CardsIcon> = {
   count: CountIcon,
 };
 
-type View = 'start' | 'set-results' | 'continue' | 'pop' | PracticeMode;
+type View = 'start' | 'set-results' | 'continue' | PracticeMode;
 
 export function PracticePage() {
   const [view, setView] = useState<View>('start');
@@ -78,12 +76,22 @@ export function PracticePage() {
   return <PracticeSession mode={view} onExit={toStart} />;
 }
 
-/** What Continue plays next, in the order of the day: today's set, its missed questions, then rounds. */
+// What Continue plays next, in the order of the day: the Pop quiz, today's set and its missed questions, then rounds.
+
+function popDetail(pop: DailySession | null): string {
+  return pop?.answered ? `Pop quiz · ${pop.answered} of ${pop.total}` : 'Pop quiz · from your mistakes';
+}
+
 function setDetail(session: DailySession | null): string {
   if (!session?.queue.length) return `Today's set · ${DAILY_QUIZ_LENGTH} questions`;
   if (session.answered >= session.total) return `Today's set · ${session.queue.length} missed to retry`;
   if (session.answered === 0) return `Today's set · ${session.total} questions`;
   return `Today's set · ${session.answered} of ${session.total}`;
+}
+
+function roundDetail(questions: number, fresh: number, level: number): string {
+  if (!questions) return `All caught up · Lv ${level}`;
+  return [`${questions} questions`, ...(fresh ? [`${fresh} new`] : []), `Lv ${level}`].join(' · ');
 }
 
 /** One small block per minute or question. The count is in the text beside it, so screen readers skip this. */
@@ -114,8 +122,8 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
   const setTab = useNavigationStore((s) => s.setTab);
   const today = todayKey();
   const words = useAllWords();
-  const { level, examUnlocked, due, fresh } = useLearner();
-  const { result, session } = useDailySet(today);
+  const { level, examUnlocked, questions, fresh } = useLearner();
+  const { result, session, pop } = useDailySet(today);
   const seconds = usePracticeSeconds(today);
   const streak = useProgressStore((s) => displayedStreak(s));
   const goal = useSettingsStore((s) => s.settings.dailyGoalMinutes);
@@ -127,18 +135,18 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
   /** Listening was tapped but there's no sound to start it with. */
   const [listeningBlocked, setListeningBlocked] = useState(false);
 
-  /** A trial round, to know whether there are mistakes to ask about. */
-  const hasPopQuiz = useMemo(() => {
-    const { reviewStates, dailyLog } = useProgressStore.getState();
-    return buildPopQuiz(roundOptions(words, reviewStates, useSettingsStore.getState().settings, hasThaiVoice()), dailyLog).length > 0;
-  }, [words]);
+  /** A trial quiz, to know whether the day opens with one. */
+  const popWaiting = useMemo(() => newPopQuiz(words).length > 0, [words]);
 
-  const partway = !result && !!session && session.answered > 0 && session.answered < session.total;
+  /** The Pop quiz comes before the set, unless the set was begun without it. */
+  const popNext = !result && !session && (pop ? pop.queue.length > 0 : popWaiting);
+  const current = result ? null : popNext ? pop : session;
+  const partway = !!current && current.answered > 0 && current.answered < current.total;
   const hasResults = !!result && !!session && !session.queue.length;
 
   function startContinue() {
     // Checked at the tap: midnight may have passed since this screen was drawn.
-    if (!isSetFinished()) openDailySet(words, examUnlocked);
+    openDay(words, examUnlocked);
     onOpen('continue');
   }
 
@@ -213,21 +221,6 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
             ))}
         </section>
 
-        {hasPopQuiz && (
-          <button
-            type="button"
-            onClick={() => onOpen('pop')}
-            className="mt-[clamp(16px,2.6vh,28px)] min-h-16 px-4 py-2 flex items-center gap-3 rounded-lg border border-transparent light:border-border bg-app-card text-left active:scale-[0.98] transition-transform"
-          >
-            <BoltIcon className="w-[22px] h-[22px] shrink-0 text-txt-secondary" />
-            <span className="flex-1 min-w-0">
-              <span className="block font-medium leading-5">Pop quiz</span>
-              <span className="block text-[15px] leading-5 text-txt-secondary">Made from your mistakes</span>
-            </span>
-            <ChevronDownIcon className="w-5 h-5 -mr-1 -rotate-90 text-txt-secondary" />
-          </button>
-        )}
-
         <h2 className="mt-[clamp(20px,3.2vh,40px)] mb-3 font-semibold leading-5">Practise one thing</h2>
         <div className="flex-1 min-h-70 max-h-120 grid grid-cols-2 auto-rows-fr rounded-lg border border-transparent light:border-border bg-app-card">
           {DRILLS.map((d) => {
@@ -285,12 +278,12 @@ function StartScreen({ onOpen }: { onOpen: (view: View) => void }) {
           <span className="flex-1 min-w-0">
             <span className="block text-2xl leading-[30px] tracking-[-0.01em]">Continue</span>
             <span className="block text-[15px] leading-5 font-medium">
-              {result ? `${due} due · ${fresh} new · Lv ${level}` : setDetail(session)}
+              {result ? roundDetail(questions, fresh, level) : popNext ? popDetail(pop) : setDetail(session)}
             </span>
             {partway && (
               <Ticks
-                total={session.total}
-                done={session.answered}
+                total={current.total}
+                done={current.answered}
                 className="mt-3 h-2 gap-[3px]"
                 onClass="bg-on-accent"
                 offClass="bg-on-accent/25 light:bg-transparent light:border light:border-on-accent"

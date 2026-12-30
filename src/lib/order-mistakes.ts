@@ -59,21 +59,26 @@ export function mixedUpPart(sentence: OrderSentence, built: string[]) {
   return { thai: `${before.join('')}___${after.join('')}`, answer: answer.join(''), wrong: [own.join(''), ...(other ? [other] : [])] };
 }
 
-/** A question for each sentence recently put in the wrong order, the latest first, ones already asked last. */
+/**
+ * A question for each sentence recently put in the wrong order, the latest first, ones already asked last. `restedSince`:
+ * leaves out sentences seen after this, as their right order may still be in mind.
+ */
 export function orderMistakeQuestions(
   { words, reviewStates, now = Date.now() }: Pick<RoundOptions, 'words' | 'reviewStates' | 'now'>,
-  dailyLog: Record<string, DailyLogEntry>
+  dailyLog: Record<string, DailyLogEntry>,
+  restedSince = Infinity
 ): QuizQuestion[] {
   const byId = new Map<string, Word>(words.map((w) => [w.id, w]));
   const asked = new Set<OrderSentence>();
   const found: { question: QuizQuestion; seen: number }[] = [];
-  for (const { t, o, w, a } of recentMistakes(dailyLog, now).sort((x, y) => y.at - x.at)) {
+  for (const { t, o, w, a, at } of recentMistakes(dailyLog, now).sort((x, y) => y.at - x.at)) {
     // Before grammar points had scores, the word was saved in its own place.
     const word = byId.get(o ?? w);
     if (t !== 'order' || !a || !word) continue;
     const built = a.split(' ');
     const original = ORDER_SENTENCES[word.id]?.find((s) => sorted(s.chunks) === sorted(built));
     if (!original?.grammar || asked.has(original)) continue;
+    if (Math.max(at, seenAt(original, reviewStates[`grammar:${original.grammar.tag}`])) > restedSince) continue;
     const part = mixedUpPart(original, built);
     if (!part) continue;
     asked.add(original);

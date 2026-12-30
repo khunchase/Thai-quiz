@@ -31,6 +31,52 @@ const directionsOf = (list: QuizQuestion[]) =>
 const levelsOf = (list: QuizQuestion[]) =>
   new Set(list.flatMap((q) => q.pairs ?? [q.word]).filter((w) => !CONNECTOR_INFO[w.id]).map((w) => w.level));
 
+describe("the Pop quiz's missed questions", () => {
+  const states = Object.fromEntries(OPEN.map((w) => [w.id, known(w.id)]));
+  const missedOf = (n: number): QuizQuestion[] =>
+    OPEN.filter((w) => !CONNECTOR_INFO[w.id]).slice(0, n).map((word, i) => ({
+      id: `pop-${i}`, word, type: 'spelling', direction: 'en-th', spelling: { answer: word.thai, choices: [word.thai, 'x', 'y'] }, again: true,
+    }));
+
+  it('take places in the set of 20, all of them, after its first five questions', () => {
+    for (const n of [0, 1, 4, 10]) {
+      const again = missedOf(n);
+      for (let i = 0; i < 8; i++) {
+        const set = generateDailyQuiz(OPEN, states, { again });
+        expect(set).toHaveLength(20);
+        expect(set.filter((q) => q.again).map((q) => q.id).sort()).toEqual(again.map((q) => q.id).sort());
+        expect(set.slice(0, 5).some((q) => q.again)).toBe(false);
+        // The rest of the set is about other words, of every type.
+        const others = set.filter((q) => !q.again);
+        const asked = new Set(others.flatMap((q) => q.pairs ?? [q.word]).map((w) => baseId(w.id)));
+        for (const q of again) expect(asked.has(q.word.id)).toBe(false);
+        expect([...new Set(others.map((q) => q.type))].sort()).toEqual(['connector', 'context', 'match', 'multiple-choice', 'order', 'typed']);
+      }
+    }
+  });
+
+  it("aren't also typed in the set, though misspelled lately", () => {
+    const again = missedOf(6);
+    const date = todayKey(new Date(NOW));
+    const mistakes = again.map((q, i) => ({ w: `type:${q.word.id}`, t: 'typed' as const, a: 'x', at: NOW - i }));
+    const missedStates = Object.fromEntries(again.map((q) => [`type:${q.word.id}`, createInitialReviewState(`type:${q.word.id}`)]));
+    for (let i = 0; i < 8; i++) {
+      const set = generateDailyQuiz(OPEN, { ...states, ...missedStates }, { again, dailyLog: { [date]: { date, reviewed: 6, correct: 0, mistakes } } });
+      expect(set).toHaveLength(20);
+      for (const q of again) expect(set.filter((other) => baseId(other.word.id) === q.word.id)).toHaveLength(1);
+    }
+  });
+
+  it("don't move a new word's card away from before its question", () => {
+    for (let i = 0; i < 8; i++) {
+      const set = generateWithCards(OPEN, {}, { again: missedOf(6) });
+      for (const card of set.filter(isCard)) {
+        expect(set.findIndex((q) => !isCard(q) && q.word.id === card.word.id)).toBeGreaterThan(set.indexOf(card));
+      }
+    }
+  });
+});
+
 describe('generateDailyQuiz', () => {
   it('asks for typed answers in Thai, and leaves them out when questions go Thai to English', () => {
     // Only known words are typed.

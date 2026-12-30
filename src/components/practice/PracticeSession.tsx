@@ -11,14 +11,14 @@ import { firstTryOf, scoreId } from '../../lib/grammar-points';
 import { isExamWord, practicePool, sentenceWords } from '../../lib/learner-level';
 import { isCard, passCards, replaceQuestion } from '../../lib/new-word-cards';
 import { drillTitle, type DrillMode } from '../../lib/practice-modes';
-import { askedIds, baseId, buildRound, skipSolved, skipType, spareQuestion } from '../../lib/practice-round';
-import { buildPopQuiz } from '../../lib/pop-quiz';
+import { askedIds, baseId, skipSolved, skipType, spareQuestion } from '../../lib/practice-round';
+import { buildContinueRound } from '../../lib/pop-quiz';
 import { pauseQuestions, type PausableType } from '../../lib/question-pause';
 import { LISTEN_ITEM_PREFIX, TYPE_ITEM_PREFIX, generateQuiz, sayId } from '../../lib/quiz-generator';
 import { askedSentenceKey, solvedKeys } from '../../lib/seen-sentences';
 import { hasThaiVoice, stopSpeaking } from '../../lib/speech';
 import { SPEAK_ITEM_PREFIX } from '../../lib/tone';
-import { isSetFinished } from '../../lib/use-daily-set';
+import { dayStep, goOnToSet, isSetFinished, type DayStep } from '../../lib/use-daily-set';
 import { roundOptions } from '../../lib/use-learner';
 import { usePracticeClock, usePracticeSeconds } from '../../lib/use-practice-clock';
 import { buildWorkOnRound } from '../../lib/work-on';
@@ -33,7 +33,7 @@ import { AccentButton } from '../ui/Button';
 import { RoundCard } from './RoundCard';
 import { StreakNote } from './StreakNote';
 
-type Stage = 'daily-set' | 'asking' | 'round-done' | 'caught-up';
+type Stage = Exclude<DayStep, 'rounds'> | 'asking' | 'round-done' | 'caught-up';
 
 /** Drill questions picked at a time — small, so each batch reflects the latest answers. */
 const BATCH_SIZE = 5;
@@ -49,10 +49,10 @@ const ITEM_PREFIX: Partial<Record<DrillMode, string>> = {
 
 interface Props {
   /**
-   * 'continue' plays today's set first (opened by `openDailySet`), then rounds of 10. 'work-on' plays rounds of the
-   * words on Progress, and 'pop' rounds made from the learner's mistakes. Any other mode asks one question type for as long as there's something to ask.
+   * 'continue' plays the day's Pop quiz and set first (opened by `openDay`), then rounds of 10. 'work-on' plays rounds
+   * of the words on Progress. Any other mode asks one question type for as long as there's something to ask.
    */
-  mode: 'continue' | 'work-on' | 'pop' | DrillMode;
+  mode: 'continue' | 'work-on' | DrillMode;
   /** For the Order drill: ask only this grammar point. */
   point?: GrammarTag;
   onExit: () => void;
@@ -60,17 +60,16 @@ interface Props {
 
 /** Runs questions until Back, Done, or nothing is left to ask. */
 export function PracticeSession({ mode, point, onExit }: Props) {
-  const inRounds = mode === 'continue' || mode === 'work-on' || mode === 'pop';
+  const inRounds = mode === 'continue' || mode === 'work-on';
   const words = useAllWords();
   const recordAnswer = useProgressStore((s) => s.recordAnswer);
   const streak = useProgressStore((s) => displayedStreak(s));
   const minutesToday = Math.floor(usePracticeSeconds(todayKey()) / 60);
 
-  const [questions, setQuestions] = useState<QuizQuestion[]>(() =>
-    mode === 'continue' && !isSetFinished() ? [] : nextQuestions()
-  );
+  const [step] = useState<DayStep>(() => (mode === 'continue' ? dayStep() : 'rounds'));
+  const [questions, setQuestions] = useState<QuizQuestion[]>(() => (step === 'rounds' ? nextQuestions() : []));
   const [stage, setStage] = useState<Stage>(() => {
-    if (mode === 'continue' && !isSetFinished()) return 'daily-set';
+    if (step !== 'rounds') return step;
     return questions.length ? 'asking' : 'caught-up';
   });
   const [index, setIndex] = useState(0);
@@ -101,9 +100,8 @@ export function PracticeSession({ mode, point, onExit }: Props) {
   function nextQuestions(lastIds?: string[]): QuizQuestion[] {
     const options = currentOptions();
     if (lastIds) options.previousWordIds = lastIds;
-    if (mode === 'continue') return buildRound(options);
+    if (mode === 'continue') return buildContinueRound(options, useProgressStore.getState().dailyLog);
     if (mode === 'work-on') return buildWorkOnRound(options, useProgressStore.getState().dailyLog);
-    if (mode === 'pop') return buildPopQuiz(options, useProgressStore.getState().dailyLog);
 
     const { reviewStates, level, examUnlocked, direction } = options;
     if (mode === 'classifier') {
@@ -149,8 +147,18 @@ export function PracticeSession({ mode, point, onExit }: Props) {
     setAnswered(0);
     setCorrectCount(0);
     setMissedIds([]);
-    // The set keeps its own questions, so the round after it starts like any first round.
-    play(nextQuestions(stage === 'daily-set' ? undefined : askedIds(questions)));
+    // The day's quizzes keep their own questions, so the round after them starts like any first round.
+    play(nextQuestions(stage === 'pop' || stage === 'set' ? undefined : askedIds(questions)));
+  }
+
+  function goToSet() {
+    // Another device may have finished today's set meanwhile.
+    if (isSetFinished()) {
+      playRound();
+      return;
+    }
+    goOnToSet(words, currentOptions().examUnlocked);
+    setStage('set');
   }
 
   function handleAnswered(grade: Grade, correct: boolean, answer?: string, { spoken, ...options }: AnswerOptions = {}) {
@@ -248,7 +256,8 @@ export function PracticeSession({ mode, point, onExit }: Props) {
     else playRound();
   }
 
-  if (stage === 'daily-set') return <DailyQuiz onExit={onExit} onKeepGoing={playRound} />;
+  if (stage === 'pop') return <DailyQuiz key="pop" kind="pop" onExit={onExit} onKeepGoing={goToSet} />;
+  if (stage === 'set') return <DailyQuiz key="set" onExit={onExit} onKeepGoing={playRound} />;
 
   if (stage === 'round-done') {
     return (
@@ -308,7 +317,7 @@ export function PracticeSession({ mode, point, onExit }: Props) {
       <QuestionRenderer
         key={question.id}
         question={question}
-        title={mode === 'pop' ? 'Pop quiz' : inRounds ? 'Practice' : point ? GRAMMAR_POINTS[point].name : drillTitle(mode)}
+        title={inRounds ? 'Practice' : point ? GRAMMAR_POINTS[point].name : drillTitle(mode)}
         subtitle={inRounds ? position : undefined}
         onExit={onExit}
         onNext={handleNext}

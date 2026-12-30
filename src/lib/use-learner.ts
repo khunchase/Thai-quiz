@@ -55,7 +55,7 @@ export function useLearner(): {
   level: WordLevel;
   automaticLevel: WordLevel;
   examUnlocked: boolean;
-  due: number;
+  questions: number;
   fresh: number;
 } {
   const words = useAllWords();
