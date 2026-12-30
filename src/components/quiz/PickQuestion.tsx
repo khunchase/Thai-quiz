@@ -27,7 +27,7 @@ const GAVE_UP = Symbol('gave-up');
 /** Pop quiz: pick a word's right spelling, or its missing end, or what fits a sentence written for a grammar point. */
 export function PickQuestion({ question, onAnswered, ...frame }: Props) {
   const [selected, setSelected] = useState<string | typeof GAVE_UP | null>(null);
-  const [showEnglish, setShowEnglish] = useState(false);
+  const [showEnglish, setShowEnglish] = useState(!!question.sentence?.showEnglish);
   const [opened, setOpened] = useState<Word | null>(null);
   const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
   const { word, sentence, spelling, usage } = question;
