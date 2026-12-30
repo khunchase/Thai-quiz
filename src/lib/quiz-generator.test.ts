@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Word } from '../types/word';
 import { STARTER_WORDS } from '../data/starter-words';
-import { generateQuiz } from './quiz-generator';
+import { buildConnectorOptions, generateQuiz } from './quiz-generator';
 import { CONNECTOR_INFO } from '../data/conjunctions';
 import { classQuizWords } from './letter-classes';
 import { ruleQuizWords } from './tone-rules';
@@ -90,4 +90,17 @@ describe('generateQuiz', () => {
     }
     expect(new Set(asked.slice(0, letters.length)).size).toBe(letters.length);
   });
+});
+
+it("never offers 'even though' as a wrong answer for 'unless', or the other way round", () => {
+  const connectors = STARTER_WORDS.filter((w) => CONNECTOR_INFO[w.id]);
+  const groupsOffered = (id: string) => {
+    const word = connectors.find((w) => w.id === id)!;
+    const sentence = { thai: '___', english: '' };
+    const rounds = Array.from({ length: 100 }, () => buildConnectorOptions(word, sentence, connectors, {}));
+    return new Set(rounds.flat().map((o) => CONNECTOR_INFO[o.word.id].group));
+  };
+  expect(groupsOffered('conj-unless')).not.toContain('although');
+  expect(groupsOffered('conj-even-though')).not.toContain('unless');
+  expect(groupsOffered('conj-unless')).toContain('if');
 });
