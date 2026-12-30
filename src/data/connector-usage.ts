@@ -468,19 +468,19 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
     ['___ผู้โดยสารมาไม่ทันเวลา ตั๋วจะใช้ไม่ได้อีก', 'In the event that a passenger does not arrive in time, the ticket can no longer be used.', ['conj-no-matter'], 'A rule for one possible case: ในกรณีที่. ไม่ว่า needs a question word or a choice, such as มาทันหรือไม่ทัน.'],
   ],
   'conj-otherwise': [
-    ['กรุณาขึ้นรถให้ตรงเวลา ___จะตกเครื่อง', "Please be on the bus on time, or you'll miss your flight.", ['conj-or'], "English uses 'or' here, but Thai หรือ only joins choices. A warning ('or else') is มิฉะนั้น."],
-    ['ต้องปิดฝาให้แน่น ___มดจะขึ้น', 'You have to close the lid tightly, or ants will get in.', ['conj-or'], 'Ants are the bad result, not a second option. หรือ offers a choice; มิฉะนั้น warns.'],
+    ['กรุณาขึ้นรถให้ตรงเวลา ___จะตกเครื่อง', "Please be on the bus on time, or you'll miss your flight.", ['conj-unless'], "Missing the flight is what happens if you're late: มิฉะนั้น ('or else'). เว้นแต่ gives an exception to the rule, not its result."],
+    ['ต้องปิดฝาให้แน่น ___มดจะขึ้น', 'You have to close the lid tightly, or ants will get in.', ['conj-unless'], "Ants are the bad result if you don't: มิฉะนั้น. เว้นแต่ would have to give a case where you needn't close it."],
     ['อย่าวางแก้วใกล้คอมพิวเตอร์ ___น้ำอาจหกใส่', "Don't put the glass near the computer, or water might spill on it.", ['conj-therefore'], 'This is what happens if you ignore the advice: มิฉะนั้น. ดังนั้น would make it the result of following it.'],
     ['ผู้เช่าต้องแจ้งล่วงหน้าหนึ่งเดือน ___จะไม่ได้เงินมัดจำคืน', "Tenants must give a month's notice; otherwise they won't get their deposit back.", ['conj-unless'], 'Losing the deposit is the penalty: มิฉะนั้น. เว้นแต่ would be followed by the exception to the rule.'],
     ['คุณควรกินยาให้ครบ ___อาการจะกลับมาอีก', 'You should finish all the medicine; otherwise the symptoms will come back.', ['conj-unless', 'conj-if'], "The symptoms return if you don't. เว้นแต่ and ถ้า would make their return the condition for the advice."],
     ['ต้องเขียนที่อยู่ให้ชัดเจน ___พัสดุจะส่งไม่ถึง', "The address must be written clearly; otherwise the parcel won't arrive.", ['conj-therefore'], 'The parcel is lost if you do NOT write clearly: มิฉะนั้น. ดังนั้น would say clear writing is what loses it.'],
-    ['ทุกคนต้องใส่หมวกกันน็อค ___จะถูกปรับ', "Everyone must wear a helmet, or they'll be fined.", ['conj-or'], 'A fine is the consequence, so มิฉะนั้น. หรือ would offer it as something to choose instead.'],
+    ['ทุกคนต้องใส่หมวกกันน็อค ___จะถูกปรับ', "Everyone must wear a helmet, or they'll be fined.", ['conj-unless'], 'A fine is the consequence, so มิฉะนั้น. เว้นแต่ would be followed by who is let off wearing one.'],
     ['ต้องยื่นเอกสารภายในวันศุกร์ ___จะต้องรอถึงเดือนหน้า', "You must hand in the documents by Friday; otherwise you'll have to wait until next month.", ['conj-so-that'], "Waiting is what happens if you're late: มิฉะนั้น. เพื่อที่จะ gives an aim, and it already has จะ, so จะ can't follow."],
     ['อย่ากินยานี้กับเหล้า ___อาจเป็นอันตรายได้', "Don't take this medicine with alcohol; otherwise it could be dangerous.", ['conj-but'], "The danger comes if you ignore the warning: มิฉะนั้น. แต่ only sets up a contrast; it doesn't mean 'if you don't obey'."],
     ['เจ้าของห้องต้องจ่ายค่าน้ำตรงเวลา ___จะถูกตัดน้ำ', 'Room owners must pay the water bill on time; otherwise their water will be cut off.', ['conj-thus'], 'The water is cut if they do NOT pay: มิฉะนั้น. จึง would make it the result of paying on time.'],
   ],
   'conj-but': [
-    ['ผมโทรไปแล้ว ___ไม่มีใครรับสาย', 'I called, but nobody answered.', ['conj-although', 'conj-even-though'], "แต่ goes before the half you didn't expect. แม้ว่า and ถึงแม้ว่า go before the other half: แม้ว่าผมจะโทรไปแล้ว ก็ไม่มีใครรับ."],
+    ['ผมโทรไปแล้ว ___ไม่มีใครรับสาย', 'I called, but nobody answered.', ['conj-otherwise'], "แต่ goes before the half you didn't expect; มิฉะนั้น gives a bad result to avoid. แม้ว่า and ถึงแม้ว่า go before the other half: แม้ว่าผมจะโทรไปแล้ว ก็ไม่มีใครรับ."],
     ['ผมอยากช่วย ___ไม่มีเวลาจริงๆครับ', "I'd like to help, but I really don't have time.", ['conj-whereas'], 'Same person, no new topic: แต่. ส่วน must be followed at once by a new person or thing, like ส่วนเขา….'],
     ['ร้านนี้สวย ___อาหารไม่อร่อยเลย', "This place is pretty, but the food isn't good at all.", ['conj-and'], 'A good point against a bad one: แต่. และ adds something that goes the same way.'],
     ['เมื่อวานฝนตกหนัก ___คนก็ยังมางานวัดกันเยอะ', 'It poured yesterday, but plenty of people still came to the temple fair.', ['conj-although'], 'The rain is the obstacle, and แต่ opens the surprising half. แม้ว่า would have to go before the rain.'],
@@ -615,6 +615,60 @@ const COMPARISONS: Record<string, [thai: string, english: string, against: strin
   ],
 };
 
+/** Comparisons where it's better to say เว้นแต่ว่า. Kept apart from the sentences, whose Thai progress is saved under. */
+const WITH_WA = new Set(['ป้าจะไม่ขึ้นราคา ___ไข่จะแพงขึ้นมาก', 'เขาไม่ใส่สูทไปทำงาน ___มีประชุมใหญ่', 'ผมไม่กินยาแก้ปวด ___ปวดมากจนนอนไม่หลับ']);
+
+/** Comparisons where the other choice fits the Thai too, with another meaning. The English is shown with these from the start. */
+const NEEDS_ENGLISH = new Set([
+  'ป้าปิดร้านเร็ว___ต้องไปรับหลานที่โรงเรียน',
+  'หนูไม่กล้าลงน้ำ ___ว่ายน้ำไม่เป็นค่ะ',
+  'โรงพยาบาลรับสมัครพยาบาลเพิ่ม___มีคนไข้มากขึ้นทุกปี',
+  'ดิฉันโทรมา___เลื่อนนัดหมอค่ะ',
+  'พวกเราเก็บขยะบนหาด___ช่วยเต่าทะเล',
+  'เธอเรียนทำขนม___เปิดร้านเล็กๆของตัวเอง',
+  'น้องเก็บเงินค่าขนมทุกวัน___ซื้อของขวัญให้แม่',
+  'เราต้องเก็บหลักฐานไว้___ใช้ในศาล',
+  'เขาโทรมาแค่ครั้งเดียว___สามวันก่อน',
+  '___ย้ายเข้าบ้านใหม่ได้สองวัน หลังคาก็รั่ว',
+  '___ครูเดินออกจากห้อง เด็กๆก็เริ่มคุยกัน',
+  'พยาบาลวิ่งมา___ได้ยินเสียงเรียก',
+  'เมื่อคืน ___กรรมการประกาศผล เธอก็ร้องไห้',
+  '___ไฟแดงเปลี่ยนเป็นไฟเขียว รถคันหลังก็บีบแตร',
+  '___ผมนอนโรงพยาบาลห้าวัน เพื่อนมาเยี่ยมทุกวัน',
+  'กดปุ่มค้างไว้___ไฟสีเขียวจะขึ้น',
+  'เขาไม่เคยออกจากหมู่บ้านเลย___อายุยี่สิบปี',
+  'ผมรอรถเมล์___บ่ายสองโมง ป่านนี้ก็ยังไม่มา',
+  'อาการของคุณตาดีขึ้นมาก___เปลี่ยนยา',
+  'ไปร้านนี้มาห้าครั้งแล้ว ___ไป ต้องรอคิวนาน',
+  'ผมเวียนหัว___นั่งเรือไปเกาะ',
+  'ลองโทรไปสามรอบแล้ว ___โทร ไม่มีคนรับเลยค่ะ',
+  'เขาซื้อแก้วมาฝาก___ไปต่างประเทศ ตอนนี้มียี่สิบใบแล้ว',
+  '___ผมถูกหวย ผมจะพาทุกคนไปญี่ปุ่น',
+  'บ้านคงไม่ไหม้ทั้งหลัง___วันนั้นมีคนอยู่',
+  '___ของแตกระหว่างทาง ทางร้านจะคืนเงินให้ทั้งหมด',
+  '___พรุ่งนี้ฝนจะตก เราก็จะจัดงานตามเดิม',
+  '___ปีหน้าค่าเช่าจะแพงขึ้น ผมก็จะอยู่ที่นี่ต่อ',
+  'นักกีฬาคนนี้ยังยิ้มได้ ___จะแพ้การแข่งขัน',
+  'เธอไม่ยอมใส่แว่น ___มองป้ายไม่ชัด',
+  'ทำไมไม่บอกผม ___คุณรู้มาตลอด',
+  'น้องบอกว่าอิ่มแล้ว ___กินไปแค่สองคำ',
+  'ครูให้เราแต่งเพลง___เขียนรายงาน',
+  'เมื่อคืนเขาเล่นเกม___อ่านหนังสือสอบ',
+  'ปีนี้บริษัทให้วันหยุดเพิ่ม___ให้โบนัส',
+  '___ผมจำได้ ร้านนั้นอยู่ตรงข้ามวัด',
+  'คุณตาวิ่งเร็ว___อายุแค่ยี่สิบ',
+  '___คุณจะไปที่ไหน อย่าลืมเอาหนังสือเดินทางไปด้วย',
+]);
+
 export const CONNECTOR_COMPARISONS: Record<string, ClozeSentence[]> = Object.fromEntries(
-  Object.entries(COMPARISONS).map(([id, list]) => [id, list.map(([thai, english, against, why]) => ({ thai, english, against, why }))])
+  Object.entries(COMPARISONS).map(([id, list]) => [id, 
+    list.map(([thai, english, against, why]) => ({
+      thai,
+      english,
+      against,
+      why,
+      ...(WITH_WA.has(thai) && { form: 'เว้นแต่ว่า' }),
+      ...(NEEDS_ENGLISH.has(thai) && { showEnglish: true }),
+    })),
+  ])
 );

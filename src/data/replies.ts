@@ -567,7 +567,7 @@ export const REPLIES: Reply[] = [
     answer: { thai: 'ขอบคุณค่ะ แม่ซื้อให้', romanization: 'khɔɔp khun kha mɛɛ sɯɯ hai', english: 'Thank you. Mum bought it for me.' },
     wrong: [
       { thai: 'ขอโทษค่ะ ซื้อผิดไซส์', english: 'Sorry, I bought the wrong size.' },
-      { thai: 'เชิญค่ะ ลองใส่ดูได้', english: 'Go ahead, you can try it on.' },
+      { thai: 'ไม่เป็นไรค่ะ ซื้อใหม่ได้', english: 'Never mind. I can buy a new one.' },
       { thai: 'สวัสดีค่ะ มาซื้อเสื้อ', english: "Hello, I've come to buy a top." },
     ],
     why: 'A plain ขอบคุณ plus a small detail is a natural answer to a compliment. ซื้อให้ means bought it for someone.',
@@ -763,7 +763,7 @@ export const REPLIES: Reply[] = [
     wrong: [
       { thai: 'เลิกกันแล้วค่ะ', english: "We've broken up." },
       { thai: 'เลิกบุหรี่แล้วค่ะ', english: "I've quit smoking." },
-      { thai: 'เลิกทำแล้วค่ะ', english: "I don't do it any more." },
+      { thai: 'เลิกเรียนแล้วค่ะ', english: 'School is over for the day.' },
     ],
     why: 'เลิก is to stop: เลิกงาน finish work, เลิกกัน break up, เลิกบุหรี่ quit smoking. กี่โมง wants a time.',
   },
@@ -4390,7 +4390,7 @@ export const REPLIES: Reply[] = [
     wrong: [
       { thai: 'ได้ยินไม่ชัดครับ พูดดังๆหน่อย', english: "I can't hear clearly. Speak up, please." },
       { thai: 'รูปไม่ชัดครับ ขอถ่ายใหม่อีกที', english: "The photo's blurred. Let me take it again." },
-      { thai: 'คุยกับคนไทยครับ คุยทุกวันเสาร์', english: 'I talk with Thai people, every Saturday.' },
+      { thai: 'ไม่ใช่ครับ เขาเป็นคนไทย', english: "No, he's Thai." },
     ],
     why: 'อย่างกับ is "just like". ไม่ขนาดนั้น, "not to that extent", is a modest reply to praise.',
   },
