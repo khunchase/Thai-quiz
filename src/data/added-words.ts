@@ -571,7 +571,7 @@ export const ADDED_WORDS: Word[] = [
   { id: 'adj-public', thai: 'สาธารณะ', romanization: 'saa thaa ra na', pronunciation: 'sǎa thaa rá ná', english: 'public', categoryId: 'adjectives', level: 4 },
   { id: 'adj-sacred', thai: 'ศักดิ์สิทธิ์', romanization: 'sak sit', pronunciation: 'sàk sìt', english: 'sacred', categoryId: 'adjectives', level: 5 },
   { id: 'adj-reasonable', thai: 'มีเหตุผล', romanization: 'mii heet phon', pronunciation: 'mii hèet phǒn', english: 'reasonable', categoryId: 'adjectives', level: 4, breakdown: [{ thai: 'มี', romanization: 'mii', english: 'to have' }, { thai: 'เหตุผล', romanization: 'heet phon', english: 'reason' }] },
-  { id: 'func-at-all', thai: 'เลย', romanization: 'ləəy', pronunciation: 'ləəy', english: 'at all / so (particle)', categoryId: 'directions', level: 2 },
+  { id: 'func-at-all', thai: 'เลย', romanization: 'ləəy', pronunciation: 'ləəy', english: 'at all / so / really (particle)', categoryId: 'directions', level: 2 },
   { id: 'func-just-only', thai: 'แค่', romanization: 'khɛɛ', pronunciation: 'khɛ̂ɛ', english: 'just / only (not more)', categoryId: 'directions', level: 2 },
   { id: 'func-softener-na', thai: 'นะ', romanization: 'na', pronunciation: 'ná', english: 'okay? / you know (softener)', categoryId: 'directions', level: 1 },
   { id: 'func-softener-noi', thai: 'หน่อย', romanization: 'nɔɔy', pronunciation: 'nɔ̀ɔy', english: 'a little (softens a request)', categoryId: 'directions', level: 1 },
