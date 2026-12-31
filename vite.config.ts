@@ -45,6 +45,7 @@ export default defineConfig({
             { name: 'more-examples', test: /src[\\/]data[\\/]more-examples/, priority: 3 },
             { name: 'added-examples', test: /src[\\/]data[\\/]added-examples/, priority: 3 },
             { name: 'sentence-quizzes', test: /src[\\/]data[\\/](word-order|replies|connector-usage|conjunctions)/, priority: 2 },
+            { name: 'sentence-meanings', test: /src[\\/]data[\\/](sentence-meanings|joined-words)/, priority: 2 },
             { name: 'words', test: /src[\\/]data[\\/]/, priority: 1 },
           ],
         },

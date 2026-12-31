@@ -270,6 +270,7 @@ function WordPeek({ word: opened, canGoBack, onBack, onClose, onOpen }: PeekProp
             <div className="mt-4 text-2xl font-semibold text-center">
               <PosTag thai={word.thai} english={word.english} />
               {word.english}
+              {word.here && <div className="mt-1 text-base font-normal text-txt-secondary">In this sentence: {word.here}</div>}
             </div>
           ) : (
             <div className="mt-4 text-txt-secondary text-[15px] text-center">
