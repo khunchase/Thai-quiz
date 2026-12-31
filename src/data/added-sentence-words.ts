@@ -60,7 +60,7 @@ export const ADDED_SENTENCE_WORDS: [thai: string, pronunciation: string, english
   ['พุทธ', 'phút', 'Buddhist'],
   ['เอเชีย', 'ee chiia', 'Asia'],
   ['หลุดปาก', 'lùt pàak', 'to let slip, to blurt out'],
-  ['มากกว่า', 'mâak kwàa', 'more, rather'],
+  ['มากกว่า', 'mâak kwàa', 'more (than), rather'],
   ['สาน', 'sǎan', 'to weave (baskets)'],
   ['ไม้ไผ่', 'mái phài', 'bamboo'],
   ['ชิด', 'chít', 'close up to'],

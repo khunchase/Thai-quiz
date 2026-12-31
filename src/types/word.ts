@@ -32,6 +32,8 @@ export interface Word {
    */
   pronunciation?: string;
   english: string;
+  /** What it means in the sentence it was tapped in, when that isn't `english`. Never saved. */
+  here?: string;
   categoryId: string;
   /** Difficulty level; see WORD_LEVELS. Unset on custom words the user hasn't rated. */
   level?: WordLevel;

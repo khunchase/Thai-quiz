@@ -1,6 +1,8 @@
-import { useContext, useState } from 'react';
+import { Fragment, useContext, useMemo, useState } from 'react';
 import { LEFT_OUT, LEFT_OUT_MEANINGS } from '../../data/left-out';
 import { singleThaiFontClass, useSettingsStore } from '../../stores/settings-store';
+import { SENTENCE_MEANINGS } from '../../data/sentence-meanings';
+import { wordRows } from '../../lib/word-by-word';
 import type { Word } from '../../types/word';
 import { ChevronDownIcon } from '../ui/icons';
 import { ToneColoredSentence, ToneColoredThai } from './ThaiWord';
@@ -48,43 +50,63 @@ export function LeftOutNote({ text }: { text: string }) {
   );
 }
 
-/** Every word of a sentence in order: how it's written, said, and what it means. A tap opens its card. */
+/** They only turn the next word into a noun, which its line already says. */
+const NOUN_MAKERS = new Set(['การ', 'ความ']);
+
+/** Every word of a sentence in order: how it's written, said, and what it means here. A tap opens its card. */
 function WordList({ text, english, headword, onOpen }: Props) {
   const thaiFont = singleThaiFontClass(useSettingsStore((s) => s.settings.thaiFontStyle));
   const tonesHidden = useContext(TonesHidden);
   const pieces = useTappablePieces(text, english, headword);
+  const meaning = SENTENCE_MEANINGS.get(text.normalize('NFC'));
+  const rows = useMemo(() => wordRows(pieces, meaning?.fixes), [pieces, meaning]);
   return (
-    <ul className="divide-y divide-border text-left">
-      {pieces.map(
-        ({ thai, pronunciation, word, repeated }, i) =>
-          word && (
-            <li key={i}>
-              <button
-                type="button"
-                onClick={(e) => {
-                  // A flashcard flips when it's tapped.
-                  e.stopPropagation();
-                  onOpen(word);
-                }}
-                className="w-full min-h-11 py-1.5 flex items-baseline gap-3 text-left active:opacity-60 transition-opacity"
-              >
-                <span className={`${thaiFont} shrink-0 w-[34%] text-xl leading-normal font-medium wrap-anywhere`}>
-                  <ToneColoredThai text={thai} pronunciation={pronunciation} />
-                  {repeated && 'ๆ'}
-                </span>
-                <span className="flex-1 min-w-0 text-base leading-5">
-                  {word.english}
-                  {!tonesHidden && word.pronunciation && (
-                    <span className="block text-sm text-txt-secondary">
-                      <TonedRomanization text={thai} pronunciation={word.pronunciation} size="inherit" />
-                    </span>
-                  )}
-                </span>
-              </button>
-            </li>
-          )
+    <>
+      {meaning?.literally && (
+        <p className="text-left text-[15px] leading-6 text-txt-secondary">
+          Literally: <span className="text-txt-primary">{meaning.literally}</span>
+        </p>
       )}
-    </ul>
+      <ul className="divide-y divide-border text-left">
+        {rows.map(({ thai, pronunciation, repeated, english: here, word, parts }, i) => (
+          <li key={i}>
+            <button
+              type="button"
+              onClick={(e) => {
+                // A flashcard flips when it's tapped.
+                e.stopPropagation();
+                onOpen(word);
+              }}
+              className="w-full min-h-11 py-1.5 flex items-baseline gap-3 text-left active:opacity-60 transition-opacity"
+            >
+              <span className={`${thaiFont} shrink-0 w-[34%] text-xl leading-normal font-medium wrap-anywhere`}>
+                <ToneColoredThai text={thai} pronunciation={pronunciation} breaks={!!parts} />
+                {repeated && 'ๆ'}
+              </span>
+              <span className="flex-1 min-w-0 text-base leading-5">
+                {here}
+                {!tonesHidden && word.pronunciation && (
+                  <span className="block text-sm text-txt-secondary">
+                    <TonedRomanization text={thai} pronunciation={word.pronunciation} size="inherit" />
+                  </span>
+                )}
+                {parts && (
+                  <span className="mt-0.5 block text-sm leading-5 text-txt-secondary">
+                    {parts.map((part, n) => (
+                      <Fragment key={n}>
+                        {n > 0 && ' + '}
+                        <span className={thaiFont}>{part.thai}</span>
+                        {part.english && !NOUN_MAKERS.has(part.thai) && ` (${part.english})`}
+                      </Fragment>
+                    ))}
+                  </span>
+                )}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

@@ -119,6 +119,11 @@ account or backend required.
   A question's hint leaves them out until you answer.
 - **Tappable sentences** — tap any word of an example sentence to open its
   card. In Fill in questions this works once you've answered.
+- **Word by word** — after an answer, a list says what each word means in that
+  sentence, not just what its card says: ให้ is "to give" on its card but often
+  "to have (someone do)" in a sentence. Words that belong together share a line
+  (การบันทึก, a record) with their parts under it, and a "Literally" line is
+  there for the few sentences where the words still don't add up.
 - **Classifiers** — the back of a noun's flashcard (and its details sheet)
   shows the classifier used to count it, with an example: หมา → ตัว
   (หมา สอง ตัว, two dogs). About 370 nouns are mapped to 38 classifiers
